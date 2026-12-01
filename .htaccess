@@ -1,0 +1,47 @@
+# EasyRide Clubs SaaS — Apache URL Rewriting & Folder-Based Tenant Dispatcher
+Options -Indexes +FollowSymLinks
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct web access to Git internals, local configs, SQL schemas, logs, env, markdown
+    RewriteRule ^\.git(/|$) - [F,L]
+    <FilesMatch "(\.(sql|log|md|env|gitignore|gitkeep)$|^config\.local\.php$)">
+        Require all denied
+    </FilesMatch>
+
+    # Legacy path aliases: /club/{slug}, /clubs/{slug}, /c/{slug}, and /billing/{slug}
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(?:club|clubs|c)/([a-z0-9-]+)/?$ app/index.php?club=$1 [QSA,L]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^billing/([a-z0-9-]+)/?$ saas/club_billing.php?club=$1 [QSA,L]
+
+    # Folder-based club billing route: /{slug}/billing
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/billing/?$ saas/club_billing.php?club=$1 [QSA,L]
+
+    # Folder-based per-tenant uploads: /{slug}/uploads/... -> app/uploads/tenants/{slug}/...
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/uploads/(.+)$ app/uploads/tenants/$1/$2 [L]
+
+    # Folder-based static assets for EasyRide app: /{slug}/(assets|downloads|exports|manifest.json|offline.html|sw.js)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/(assets|downloads|exports|manifest\.json|offline\.html|sw\.js)(/.*)?$ app/$2$3 [L]
+
+    # Folder-based EasyRide app PHP endpoints: /{slug}/{script}.php
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/([a-zA-Z0-9_/-]+\.php)$ app/$2?club=$1 [QSA,L]
+
+    # Primary folder-based club app route: /{slug} (e.g. theeasyride.eu/creteriders)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^([a-z0-9-]+)/?$ app/index.php?club=$1 [QSA,L]
+</IfModule>

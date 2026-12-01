@@ -1,0 +1,116 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Shared Provisioning & Checkout Modal Component
+ */
+require_once __DIR__ . '/../saas/config.php';
+require_once __DIR__ . '/../saas/catalog.php';
+$modalRootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'easyrider.club';
+$modalPackages = saas_get_packages(true);
+$modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
+?>
+<!-- Interactive Provisioning & Setup Modal -->
+<div class="modal-overlay" id="checkoutModal">
+  <div class="modal-card">
+    <button class="modal-close" id="modalCloseBtn" aria-label="Close modal">&times;</button>
+    
+    <!-- Input Form Wrap -->
+    <div id="modalFormWrap">
+      <h3 class="modal-title"><?= __('checkout_title') ?></h3>
+      <p class="modal-desc"><?= __('checkout_desc') ?></p>
+
+      <form id="provisioningForm">
+        <div class="form-group">
+          <label class="form-label" for="modalClubName"><?= __('checkout_club_name') ?></label>
+          <input type="text" id="modalClubName" class="form-input" placeholder="e.g. Athens Iron Riders MC" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalClubSlug"><?= __('checkout_subdomain') ?></label>
+          <div style="display:flex; align-items:center; background:#090b0e; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0 12px;">
+            <span style="color:var(--accent-amber); font-family:monospace; font-size:0.9rem; white-space:nowrap;"><?= htmlspecialchars($modalRootDomain) ?>/</span>
+            <input type="text" id="modalClubSlug" class="form-input" style="border:none; padding-inline:2px;" placeholder="creteriders" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalPlanSelect"><?= __('checkout_plan_tier') ?></label>
+          <select id="modalPlanSelect" class="form-input" style="background:#090b0e;">
+            <?php foreach ($modalPackages as $mp):
+              $mpName = $modalIsEl ? $mp['name_el'] : $mp['name_en'];
+              $mpCap = $mp['max_members'] >= 9999
+                ? ($modalIsEl ? 'Απεριόριστοι' : 'Unlimited')
+                : ($mp['max_members'] == 1 ? ($modalIsEl ? '1 Αναβάτης' : '1 Rider') : (($modalIsEl ? 'Έως ' : 'Up to ') . $mp['max_members'] . ($modalIsEl ? ' Αναβάτες' : ' Riders')));
+              $mpPrice = '€' . rtrim(rtrim(number_format($mp['monthly_eur'], 2, '.', ''), '0'), '.') . '/mo';
+            ?>
+              <option value="<?= htmlspecialchars($mp['slug']) ?>"
+                      data-price="<?= htmlspecialchars((string)$mp['monthly_eur']) ?>"
+                      <?= $mp['is_popular'] ? 'selected' : '' ?>>
+                <?= htmlspecialchars($mpName) ?> (<?= htmlspecialchars($mpCap) ?>) — <?= htmlspecialchars($mpPrice) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+          <div>
+            <label class="form-label" for="modalGatewaySelect"><?= __('checkout_payment_method') ?></label>
+            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e;">
+              <option value="apple_pay" selected>🍎 Apple Pay (Instant FaceID / TouchID)</option>
+              <option value="google_pay">🌐 Google Pay (1-Click Wallet)</option>
+              <option value="paypal">🅿️ PayPal (Express / Cards / Account)</option>
+              <option value="stripe">💳 Stripe (Cards)</option>
+              <option value="bank_deposit">🏦 <?= $modalIsEl ? 'Τραπεζική Κατάθεση (IBAN / Έμβασμα)' : 'Bank Deposit (IBAN / Wire Transfer)' ?></option>
+              <?php if (function_exists('site_lang') && site_lang() === 'el'): ?>
+                <option value="iris">🇬🇷 Ελληνικό IRIS QR</option>
+              <?php endif; ?>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="modalCycleSelect"><?= __('checkout_billing_cycle') ?></label>
+            <select id="modalCycleSelect" class="form-input" style="background:#090b0e;">
+              <option value="monthly"><?= __('pricing_monthly') ?></option>
+              <option value="annual"><?= __('pricing_annual') ?></option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modalAdminEmail"><?= __('checkout_president_email') ?></label>
+          <input type="email" id="modalAdminEmail" class="form-input" placeholder="president@yourclub.com" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" id="btnSubmitProvision" style="width:100%; margin-top:12px;"><?= __('checkout_btn_submit') ?></button>
+      </form>
+    </div>
+
+    <!-- Provisioning Animation View -->
+    <div class="provisioning-view" id="provisioningView">
+      <h3 class="modal-title">Provisioning Your Club Instance...</h3>
+      <p class="modal-desc" id="provSlugDisplay">https://<?= htmlspecialchars($modalRootDomain) ?>/iron-riders</p>
+      
+      <div class="spinner-wrap"></div>
+
+      <ul class="steps-list">
+        <li class="step-item current" id="step-1">
+          <span>●</span> Initializing private encrypted club vault...
+        </li>
+        <li class="step-item" id="step-2">
+          <span>○</span> Activating ride mode, multi-day tours &amp; officer roles...
+        </li>
+        <li class="step-item" id="step-3">
+          <span>○</span> Securing club portal path with bank-grade encryption...
+        </li>
+        <li class="step-item" id="step-4">
+          <span>○</span> Creating Road Captain &amp; Officer credentials...
+        </li>
+      </ul>
+
+      <div id="provSuccessBox" style="display:none; margin-top:24px; text-align:center;">
+        <div style="font-size:1.1rem; color:var(--success); font-weight:700; margin-bottom:12px;">🎉 Instance Successfully Created!</div>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;">Your dedicated club portal is now live and waiting for your first ride dispatch.</p>
+        <a href="#" id="provEnterClubBtn" class="btn btn-primary" style="width:100%;">Enter Club Dashboard</a>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,506 @@
+<title>Ride Control vs Ride Mode — Πλήρης Αναφορά</title>
+<style>
+  :root {
+    --ink-900: #141110;
+    --ink-800: #2a2119;
+    --ink-700: #4a3d30;
+    --paper-50: #faf6ef;
+    --paper-100: #f1ead9;
+    --line: #ddd2b8;
+    --accent-500: #e8792c;
+    --accent-400: #f2b134;
+    --ok: #2f9e58;
+    --ok-bg: #e6f6ec;
+    --warn: #b9790a;
+    --warn-bg: #fdf1dd;
+    --danger: #c73e3e;
+    --danger-bg: #fbe9e9;
+    --info: #4c6a86;
+    --info-bg: #e9eff5;
+    --neutral: #6b6255;
+    --neutral-bg: #eee8da;
+    --surface: #ffffff;
+    --shadow: 0 1px 2px rgba(20,17,16,.06), 0 8px 24px rgba(20,17,16,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper-50: #17140f;
+      --paper-100: #201b14;
+      --line: #3a3226;
+      --ink-900: #f3ede0;
+      --ink-800: #e4dcc9;
+      --ink-700: #c9bfa8;
+      --surface: #221d16;
+      --ok-bg: #16281d;
+      --warn-bg: #2c2110;
+      --danger-bg: #2e1717;
+      --info-bg: #182430;
+      --neutral-bg: #241f17;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper-50: #17140f;
+    --paper-100: #201b14;
+    --line: #3a3226;
+    --ink-900: #f3ede0;
+    --ink-800: #e4dcc9;
+    --ink-700: #c9bfa8;
+    --surface: #221d16;
+    --ok-bg: #16281d;
+    --warn-bg: #2c2110;
+    --danger-bg: #2e1717;
+    --info-bg: #182430;
+    --neutral-bg: #241f17;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper-50);
+    color: var(--ink-800);
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* ---- Top band ---- */
+  .topband {
+    background: linear-gradient(135deg, var(--ink-900), #23180f);
+    color: #f6efe0;
+    padding: 46px 20px 40px;
+    margin-bottom: 36px;
+  }
+  .topband-inner { max-width: 1080px; margin: 0 auto; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--accent-400);
+    margin: 0 0 14px;
+  }
+  .eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--accent-400); display: inline-block; }
+  h1 {
+    font-size: clamp(1.6rem, 3.2vw, 2.35rem);
+    font-weight: 800; letter-spacing: -.01em; margin: 0 0 10px;
+    text-wrap: balance;
+  }
+  .topband p.lede {
+    color: #d9cdb8; max-width: 62ch; margin: 0; font-size: 1.02rem;
+  }
+  .topband p.lede code { color: #f6efe0; background: rgba(246,239,224,.12); border-color: rgba(246,239,224,.28); }
+
+  h2 {
+    font-size: 1.4rem; font-weight: 800; letter-spacing: -.005em;
+    margin: 0 0 6px; color: var(--ink-900);
+    text-wrap: balance;
+  }
+  .section-sub { color: var(--ink-700); margin: 0 0 22px; max-width: 68ch; font-size: .96rem; }
+  section { margin-bottom: 52px; }
+  section > .section-head { margin-bottom: 22px; }
+
+  code, .mono { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .88em; }
+  code {
+    background: var(--paper-100); border: 1px solid var(--line);
+    padding: .1em .38em; border-radius: 4px;
+  }
+
+  /* ---- Controller criteria strip ---- */
+  .criteria-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  .criteria-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 16px 15px; box-shadow: var(--shadow);
+  }
+  .criteria-card .n { font-size: .72rem; font-weight: 800; color: var(--accent-500); letter-spacing: .08em; text-transform: uppercase; }
+  .criteria-card p { margin: 6px 0 0; font-size: .9rem; color: var(--ink-700); }
+  .criteria-card strong { color: var(--ink-900); font-size: 1.02rem; display: block; margin-top: 2px; }
+  .criteria-or { text-align: center; color: var(--ink-700); font-size: .8rem; font-weight: 700; letter-spacing: .06em; margin: 10px 0; text-transform: uppercase; }
+
+  /* ---- Phone mockups ---- */
+  .compare-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  }
+  @media (max-width: 760px) { .compare-grid { grid-template-columns: 1fr; } }
+  .persona {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    overflow: hidden; box-shadow: var(--shadow);
+  }
+  .persona-head {
+    padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .persona-head.control { background: linear-gradient(120deg, #2a2119, #3a2c1c); }
+  .persona-head.rider { background: linear-gradient(120deg, #1f2a24, #24352c); }
+  .persona-head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #f6efe0; }
+  .persona-head span.tag { font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d9cdb8; }
+  .persona-badge {
+    font-size: .68rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .persona-badge.control { background: var(--accent-500); color: #241708; }
+  .persona-badge.rider { background: #3f8a5e; color: #f2fbf4; }
+
+  .mock { padding: 16px 18px 18px; }
+  .mock-card {
+    background: var(--paper-100); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 13px; margin-bottom: 10px; font-size: .84rem;
+  }
+  .mock-card .lbl { font-weight: 700; color: var(--ink-900); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .mock-card .lbl .dot { width: 7px; height: 7px; border-radius: 999px; background: var(--neutral); flex-shrink: 0; }
+  .mock-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; color: var(--ink-700); }
+  .mock-row b { color: var(--ink-900); font-weight: 700; }
+  .mock-row .masked { font-style: italic; color: var(--neutral); }
+  .mini-btn-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: 8px; }
+  .mini-btn {
+    text-align: center; font-size: .68rem; font-weight: 700; padding: 7px 4px; border-radius: 6px;
+    border: 1px solid var(--line); color: var(--ink-800); background: var(--surface);
+  }
+  .mini-btn.on { border-color: var(--accent-500); color: var(--accent-500); background: color-mix(in srgb, var(--accent-500) 10%, var(--surface)); }
+  .resolve-chip {
+    display: inline-flex; align-items: center; gap: 4px; font-size: .68rem; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; background: var(--ok-bg); color: var(--ok);
+  }
+  .diff-tag {
+    font-size: .66rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--accent-500); border: 1px dashed var(--accent-500); border-radius: 999px;
+    padding: 2px 8px; margin-left: 6px;
+  }
+
+  /* ---- Tables ---- */
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); }
+  table { border-collapse: collapse; width: 100%; font-size: .89rem; min-width: 620px; }
+  thead th {
+    text-align: left; font-size: .7rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase;
+    color: var(--ink-700); padding: 12px 14px; background: var(--paper-100); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  tbody td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-800); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent-500) 4%, transparent); }
+  td.num, th.num { font-variant-numeric: tabular-nums; }
+  .btn-name { font-weight: 800; color: var(--ink-900); white-space: nowrap; }
+  .who-pill {
+    display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 700;
+    padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .who-pill.both { background: var(--info-bg); color: var(--info); }
+  .who-pill.control-only { background: var(--paper-100); color: var(--accent-500); border: 1px solid var(--accent-500); }
+
+  /* ---- Severity chips ---- */
+  .sev {
+    display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 800;
+    padding: 3px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .sev .dot { width: 8px; height: 8px; border-radius: 999px; }
+  .sev.danger { background: var(--danger-bg); color: var(--danger); }
+  .sev.danger .dot { background: var(--danger); }
+  .sev.warn { background: var(--warn-bg); color: var(--warn); }
+  .sev.warn .dot { background: var(--warn); }
+  .sev.neutral { background: var(--neutral-bg); color: var(--neutral); }
+  .sev.neutral .dot { background: var(--neutral); }
+  .sev.ok { background: var(--ok-bg); color: var(--ok); }
+  .sev.ok .dot { background: var(--ok); }
+
+  .persists { font-size: .78rem; font-weight: 700; }
+  .persists.yes { color: var(--ok); }
+  .persists.no { color: var(--neutral); }
+
+  /* ---- Ideas section ---- */
+  .ideas-box {
+    border: 1.5px dashed var(--accent-500); border-radius: 14px; background: color-mix(in srgb, var(--accent-500) 5%, var(--surface));
+    padding: 6px 22px 18px;
+  }
+  .ideas-box > .section-head { margin-bottom: 4px; }
+  .idea-list { display: grid; gap: 14px; margin-top: 14px; }
+  .idea {
+    display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+  }
+  .idea .ico {
+    width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    background: var(--paper-100); color: var(--accent-500); font-size: 1.05rem; flex-shrink: 0;
+  }
+  .idea h4 { margin: 0 0 3px; font-size: .96rem; font-weight: 800; color: var(--ink-900); }
+  .idea p { margin: 0; font-size: .87rem; color: var(--ink-700); }
+  .idea .why { font-size: .78rem; color: var(--ink-700); font-style: italic; margin-top: 5px; }
+
+  .note {
+    font-size: .84rem; color: var(--ink-700); background: var(--paper-100); border: 1px solid var(--line);
+    border-radius: 10px; padding: 12px 15px; margin-top: 16px;
+  }
+  .note strong { color: var(--ink-900); }
+
+  footer { text-align: center; color: var(--ink-700); font-size: .78rem; padding-top: 18px; border-top: 1px solid var(--line); }
+</style>
+
+<div class="topband">
+  <div class="topband-inner">
+    <div class="eyebrow">EasyRide · Internal reference</div>
+    <h1>Ride Control εναντίον Ride Mode</h1>
+    <p class="lede">Είναι <strong>η ίδια σελίδα</strong> — <code>ride-mode.php</code> — που αλλάζει μορφή ανάλογα με το ποιος τη βλέπει. Ό,τι ξεχωρίζει τον «ελεγκτή» (admin / υπεύθυνος δράσης / Road Captain) από το απλό μέλος περιγράφεται εδώ: τι βλέπει ο καθένας, τι κάνει κάθε κουμπί, και ποιοι έλεγχοι ασφαλείας τρέχουν ήδη στο παρασκήνιο.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <section>
+    <div class="section-head">
+      <h2>Ποιος μετράει ως «Ελεγκτής» (Ride Control)</h2>
+      <p class="section-sub">Η σελίδα ελέγχει αυτόματα 5 διαφορετικές συνθήκες· αν <em>οποιαδήποτε</em> ισχύει, βλέπεις την έκδοση Ride Control αντί για Ride Mode.</p>
+    </div>
+    <div class="criteria-grid">
+      <div class="criteria-card"><span class="n">Ρόλος</span><strong>Διαχειριστής Συστήματος</strong><p>Πάντα ελεγκτής, σε κάθε δράση.</p></div>
+      <div class="criteria-card"><span class="n">Ρόλος</span><strong>Διαχειριστής Τμήματος</strong><p>Πάντα ελεγκτής, σε κάθε δράση.</p></div>
+      <div class="criteria-card"><span class="n">Δικαίωμα</span><strong>«Live Επιχειρησιακό»</strong><p>Custom role με ρητή χορήγηση του δικαιώματος <code>ops_dashboard</code>.</p></div>
+      <div class="criteria-card"><span class="n">Ρόλος</span><strong>Road Captain</strong><p>Ο βασικός ρόλος <code>SHIFT_LEADER</code>, σε κάθε δράση.</p></div>
+      <div class="criteria-card"><span class="n">Ανάθεση</span><strong>Υπεύθυνος αυτής της δράσης</strong><p>Όποιος έχει οριστεί <code>responsible_user_id</code> — έστω κι αν είναι απλό μέλος.</p></div>
+    </div>
+    <p class="note">Όποιος <strong>δεν</strong> πληροί καμία από τις παραπάνω αλλά έχει εγκεκριμένη συμμετοχή στη δράση, βλέπει το Ride Mode ως απλός αναβάτης.</p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Τι βλέπει ο καθένας — δίπλα-δίπλα</h2>
+      <p class="section-sub">Ίδια δομή καρτών και για τους δύο· οι πορτοκαλί ετικέτες <span class="diff-tag">διαφορά</span> σημειώνουν πού αλλάζει πραγματικά η συμπεριφορά.</p>
+    </div>
+    <div class="compare-grid">
+
+      <div class="persona">
+        <div class="persona-head control">
+          <h3>Ride Control</h3>
+          <span class="persona-badge control">Control</span>
+        </div>
+        <div class="mock">
+          <div class="mock-card">
+            <div class="lbl"><span class="dot" style="background:var(--accent-500)"></span>Μέλη στη δράση</div>
+            <div class="mock-row">Γιώργος Ν. <b>Κίνηση</b></div>
+            <div class="mock-row">Τηλ: <b>697•••4567</b></div>
+            <span class="diff-tag">Βλέπει τηλέφωνα</span>
+          </div>
+          <div class="mock-card">
+            <div class="lbl"><span class="dot" style="background:var(--warn)"></span>Συμβάντα Διαδρομής</div>
+            <div class="mock-row">Ακίνητος ~5': Σοφία Δ. <span class="resolve-chip">✓ Επίλυση</span></div>
+            <span class="diff-tag">Μόνο αυτός λύνει συμβάντα</span>
+          </div>
+          <div class="mock-card">
+            <div class="lbl"><span class="dot"></span>Μετάδοση στίγματος (δικού του)</div>
+            <div class="mini-btn-grid">
+              <div class="mini-btn on">SOS</div><div class="mini-btn on">Βλάβη</div><div class="mini-btn on">Πίσω</div>
+              <div class="mini-btn on">Στάση</div><div class="mini-btn on">Κίνηση</div><div class="mini-btn on">OK</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="persona">
+        <div class="persona-head rider">
+          <h3>Ride Mode</h3>
+          <span class="persona-badge rider">Rider</span>
+        </div>
+        <div class="mock">
+          <div class="mock-card">
+            <div class="lbl"><span class="dot" style="background:var(--accent-500)"></span>Μέλη στη δράση</div>
+            <div class="mock-row">Γιώργος Ν. <b>Κίνηση</b></div>
+            <div class="mock-row">Τηλ: <span class="masked">— κρυφό —</span></div>
+            <span class="diff-tag">Τηλέφωνα κρυμμένα</span>
+          </div>
+          <div class="mock-card">
+            <div class="lbl"><span class="dot" style="background:var(--warn)"></span>Συμβάντα Διαδρομής</div>
+            <div class="mock-row">Ακίνητος ~5': Σοφία Δ. <span class="mock-row masked" style="padding:0">(χωρίς κουμπί)</span></div>
+            <span class="diff-tag">Βλέπει, δεν λύνει</span>
+          </div>
+          <div class="mock-card">
+            <div class="lbl"><span class="dot"></span>Μετάδοση στίγματος (δικού του)</div>
+            <div class="mini-btn-grid">
+              <div class="mini-btn on">SOS</div><div class="mini-btn on">Βλάβη</div><div class="mini-btn on">Πίσω</div>
+              <div class="mini-btn on">Στάση</div><div class="mini-btn on">Κίνηση</div><div class="mini-btn on">OK</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <p class="note"><strong>Όλα τα υπόλοιπα είναι κοινά:</strong> ζωντανός χάρτης, λίστα μελών (θέση/κατάσταση/GPS ορατά σε όλους), readiness μετρικές, checklist εκκίνησης, κοντινοί συνεργάτες. Το Ride Control δεν «βλέπει περισσότερα μέλη» — βλέπει τα ίδια δεδομένα με ένα κουμπί επίλυσης παραπάνω και τα τηλέφωνα ξεκλειδωμένα.</p>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Κάθε κουμπί, τι κάνει πραγματικά</h2>
+      <p class="section-sub">Οι 6 «κατάσταση» + Έναρξη/Τέλος στέλνουν στίγμα GPS· η στήλη «Ποιος το πατά» δείχνει ποιος έχει το κουμπί ενεργό, «Ποιος το βλέπει» ποιος βλέπει το αποτέλεσμα.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Κουμπί</th><th>Τι κάνει όταν πατηθεί</th><th>Ποιος το πατά</th><th>Πού εμφανίζεται</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="btn-name">Έναρξη</td>
+            <td>Ξεκινά αυτόματη αποστολή στίγματος GPS κάθε λίγα δευτερόλεπτα όσο η οθόνη μένει ανοιχτή. Δεν μπλοκάρεται από ημιτελές checklist — μόνο απαιτεί εγκεκριμένη συμμετοχή.</td>
+            <td><span class="who-pill both">Αναβάτης &amp; Ελεγκτής</span></td>
+            <td>Ενημερώνει τη θέση στον χάρτη για όλους</td>
+          </tr>
+          <tr>
+            <td class="btn-name">Τέλος</td>
+            <td>Σταματά τη μετάδοση στίγματος από αυτή τη συσκευή.</td>
+            <td><span class="who-pill both">Αναβάτης &amp; Ελεγκτής</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td class="btn-name">🆘 SOS</td>
+            <td>Καταγράφει <strong>μόνιμο</strong> συμβάν σοβαρότητας «κόκκινο», ενημερώνει την κατάστασή του σε όλη τη λίστα μελών, εμφανίζει ειδοποίηση πάνω-πάνω.</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Alert card + Συμβάντα, ορατό σε όλους</td>
+          </tr>
+          <tr>
+            <td class="btn-name">🔧 Βλάβη</td>
+            <td>Ίδια λογική με SOS, σοβαρότητα «κίτρινο». Ενεργοποιεί αναζήτηση <strong>κοντινών συνεργατών</strong> (συνεργεία/βενζινάδικα) γύρω από τη θέση του.</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Alert + Κοντινοί Συνεργάτες + Συμβάντα</td>
+          </tr>
+          <tr>
+            <td class="btn-name">👤 Πίσω</td>
+            <td>Δηλώνει «έμεινα πίσω από την ομάδα» — ίδια λογική με Βλάβη.</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Alert + Κοντινοί Συνεργάτες + Συμβάντα</td>
+          </tr>
+          <tr>
+            <td class="btn-name">☕ Στάση</td>
+            <td>Δηλώνει «είμαι σε στάση» — <strong>εξαιρεί</strong> τον χρήστη από τον αυτόματο έλεγχο «ακίνητος για πολλή ώρα» όσο η κατάσταση αυτή είναι ενεργή.</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Ενημερώνει τη λίστα μελών</td>
+          </tr>
+          <tr>
+            <td class="btn-name">➡️ Κίνηση</td>
+            <td>Δηλώνει «ξαναμπήκα σε κίνηση».</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Ενημερώνει τη λίστα μελών</td>
+          </tr>
+          <tr>
+            <td class="btn-name">✅ OK</td>
+            <td>Καθαρίζει προηγούμενη κατάσταση («όλα καλά»).</td>
+            <td><span class="who-pill both">Ο ίδιος για τον εαυτό του</span></td>
+            <td>Ενημερώνει τη λίστα μελών</td>
+          </tr>
+          <tr>
+            <td class="btn-name">✓ Επίλυση συμβάντος</td>
+            <td>Σημειώνει ένα καταγεγραμμένο συμβάν (SOS/Βλάβη/Πίσω/εκτός διαδρομής/ακίνητος) ως λυμένο, με το όνομα όποιου το έλυσε.</td>
+            <td><span class="who-pill control-only">Μόνο Ελεγκτής</span></td>
+            <td>Καρτέλα «Συμβάντα Διαδρομής»</td>
+          </tr>
+          <tr>
+            <td class="btn-name">🧭 Πλοήγηση</td>
+            <td>Ανοίγει Google Maps με τη διαδρομή. Για ~2 λεπτά μετά, το σύστημα δεν σημαίνει «ακίνητος/stale» γι' αυτόν — υποθέτει ότι κοιτά τον χάρτη, όχι ότι έπαθε κάτι.</td>
+            <td><span class="who-pill both">Αναβάτης &amp; Ελεγκτής</span></td>
+            <td>Ίδιο badge «Στην πλοήγηση» για όλους</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Τι ελέγχουμε ήδη αυτόματα</h2>
+      <p class="section-sub">Τρέχει σε κάθε ανανέωση δεδομένων (κάθε <strong>10 δευτερόλεπτα</strong> όσο η σελίδα είναι ανοιχτή). Οι πρώτες τρεις γραμμές είναι <em>ζωντανές</em> — υπολογίζονται φρέσκες κάθε φορά και εξαφανίζονται μόνες τους όταν η συνθήκη πάψει να ισχύει· δεν «μένουν» πουθενά για να τις λύσει κανείς.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Έλεγχος</th><th>Κατώφλι</th><th>Σοβαρότητα</th><th>Καταγράφεται μόνιμα;</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="btn-name">Εκτός διαδρομής</td>
+            <td class="num">Στίγμα &gt; <b>350 μ.</b> από τη σχεδιασμένη διαδρομή</td>
+            <td><span class="sev warn"><span class="dot"></span>Προειδοποίηση</span></td>
+            <td><span class="persists no">Όχι — ζωντανό</span></td>
+          </tr>
+          <tr>
+            <td class="btn-name">Ακίνητος / πιθανή βλάβη</td>
+            <td class="num">Κίνηση &lt; <b>35 μ.</b> μέσα σε <b>5 λεπτά</b>, με φρέσκο στίγμα (≤2') και χωρίς ήδη δηλωμένη Στάση/SOS/Βλάβη</td>
+            <td><span class="sev warn"><span class="dot"></span>Προειδοποίηση</span></td>
+            <td><span class="persists no">Όχι — ζωντανό</span></td>
+          </tr>
+          <tr>
+            <td class="btn-name">Χωρίς πρόσφατο στίγμα</td>
+            <td class="num">Τελευταίο στίγμα &gt; <b>2 λεπτά</b> πριν, και δεν είναι «Στην πλοήγηση»</td>
+            <td><span class="sev neutral"><span class="dot"></span>Ενημερωτικό</span></td>
+            <td><span class="persists no">Όχι — ζωντανό</span></td>
+          </tr>
+          <tr>
+            <td class="btn-name">SOS (χειροκίνητο)</td>
+            <td class="num">Το μέλος πάτησε το κουμπί</td>
+            <td><span class="sev danger"><span class="dot"></span>Κρίσιμο</span></td>
+            <td><span class="persists yes">Ναι — μέχρι να λυθεί</span></td>
+          </tr>
+          <tr>
+            <td class="btn-name">Βλάβη / Έμεινε πίσω (χειροκίνητο)</td>
+            <td class="num">Το μέλος πάτησε το κουμπί</td>
+            <td><span class="sev warn"><span class="dot"></span>Προειδοποίηση</span></td>
+            <td><span class="persists yes">Ναι — μέχρι να λυθεί</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><strong>Σημαντικό κενό σήμερα:</strong> όλα τα παραπάνω είναι <em>οπτικά, μέσα στη σελίδα</em>. Δεν υπάρχει ήχος, δόνηση ή push notification όταν εμφανιστεί κάτι κρίσιμο — αν ο ελεγκτής δεν κοιτάει την οθόνη εκείνη τη στιγμή, το SOS περιμένει μέχρι να το δει, μέχρι και ~10 δευτερόλεπτα καθυστέρηση ανίχνευσης και απεριόριστο χρόνο μέχρι να το προσέξει κανείς.</p>
+  </section>
+
+  <section class="ideas-box">
+    <div class="section-head">
+      <h2>Τι θα μπορούσαμε να προσθέσουμε</h2>
+      <p class="section-sub">Και οι έξι υλοποιήθηκαν στο v3.93.5.</p>
+    </div>
+    <div class="idea-list">
+      <div class="idea">
+        <div class="ico">🔔</div>
+        <div>
+          <h4>Push notification στον ελεγκτή για SOS/Βλάβη</h4>
+          <p>Σήμερα το SOS φαίνεται μόνο αν κοιτάς τη σελίδα. Μια πραγματική ειδοποίηση συσκευής (με ήχο) θα έφτανε τον ελεγκτή ακόμα κι αν έχει κλειδωμένο το κινητό.</p>
+        </div>
+      </div>
+      <div class="idea">
+        <div class="ico">🔊</div>
+        <div>
+          <h4>Ηχητικό sound/vibration μέσα στη σελίδα</h4>
+          <p>Απλούστερο από push: ένας ήχος συναγερμού όταν εμφανίζεται κρίσιμο alert ενώ η σελίδα Ride Control είναι ανοιχτή μπροστά.</p>
+        </div>
+      </div>
+      <div class="idea">
+        <div class="ico">⏱️</div>
+        <div>
+          <h4>Ρυθμιζόμενα κατώφλια ανά τύπο δράσης</h4>
+          <p>Τα 350μ./5λεπτά/35μ. είναι σταθερά νούμερα σήμερα. Μια νυχτερινή αργή βόλτα και ένα ράλι θέλουν διαφορετική ευαισθησία.</p>
+          <p class="why">Γιατί: μια βόλτα με φωτογραφικές στάσεις θα «σήμαινε» ακίνητος συνέχεια χωρίς αυτό.</p>
+        </div>
+      </div>
+      <div class="idea">
+        <div class="ico">📶</div>
+        <div>
+          <h4>Ξεχωριστό σήμα «Χωρίς σήμα» εναντίον «Ακίνητος»</h4>
+          <p>Σήμερα ένα παρατεταμένο stale μπορεί να σημαίνει είτε πραγματικά ακίνητος, είτε απλά χάθηκε το δίκτυο. Αν η συσκευή γνωρίζει πότε δεν έχει σήμα (και όχι μόνο ότι δεν έστειλε), μπορεί να το ξεχωρίσει.</p>
+        </div>
+      </div>
+      <div class="idea">
+        <div class="ico">🗺️</div>
+        <div>
+          <h4>Ιστορικό διαδρομής σε επανάληψη, ζωντανά</h4>
+          <p>Το Ride Replay υπάρχει ήδη μετά τη δράση· ένα mini «τελευταία 15 λεπτά» ίχνος μέσα στο ίδιο το Ride Control θα βοηθούσε να δει κανείς αν κάποιος σταμάτησε ξαφνικά ή απλά επιβράδυνε σταδιακά.</p>
+        </div>
+      </div>
+      <div class="idea">
+        <div class="ico">🚨</div>
+        <div>
+          <h4>Αυτόματη κλιμάκωση αν το SOS μείνει ανοιχτό πολύ</h4>
+          <p>Αν κανείς δεν το λύσει μέσα σε Χ λεπτά, δεύτερη ειδοποίηση σε όλους τους Ελεγκτές (όχι μόνο τον υπεύθυνο της συγκεκριμένης δράσης).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>EasyRide — εσωτερική τεχνική αναφορά, βασισμένη στον τρέχοντα κώδικα του <code>ride-mode.php</code>, <code>api-ride-data.php</code> και <code>includes/ride-functions.php</code>.</footer>
+</div>

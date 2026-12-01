@@ -1,0 +1,828 @@
+<?php
+/**
+ * EasyRide - Helper Functions
+ */
+
+if (!defined('VOLUNTEEROPS')) {
+    die('Direct access not permitted');
+}
+
+/**
+ * Redirect to a page.
+ * Relative paths are resolved against BASE_URL so the Location header
+ * is always an absolute URI (required by RFC 7231).
+ */
+function redirect($url) {
+    if (!preg_match('/^https?:\/\//i', $url)) {
+        $url = rtrim(BASE_URL, '/') . '/' . ltrim($url, '/');
+    }
+    header("Location: $url");
+    exit;
+}
+
+/**
+ * Set flash message
+ */
+function setFlash($type, $message) {
+    $_SESSION['flash'][$type] = $message;
+}
+
+/**
+ * Get and clear flash messages
+ */
+function getFlash() {
+    $flash = $_SESSION['flash'] ?? [];
+    unset($_SESSION['flash']);
+    return $flash;
+}
+
+/**
+ * Block access to a whole module when its *_nav_enabled setting is off.
+ * The sidebar/settings-tab links already hide themselves based on this
+ * same flag; this closes the matching gap where the page itself was
+ * still directly reachable by URL regardless of the flag.
+ */
+function requireModuleEnabled($settingKey) {
+    if (getSetting($settingKey, '0') !== '1') {
+        setFlash('warning', 'Αυτή η λειτουργία δεν είναι ενεργή.');
+        redirect('dashboard.php');
+    }
+}
+
+/**
+ * Display flash messages as Bootstrap alerts
+ */
+function displayFlash() {
+    $flash = getFlash();
+    foreach ($flash as $type => $message) {
+        $alertClass = $type === 'error' ? 'danger' : $type;
+        echo '<div class="alert alert-' . h($alertClass) . ' alert-dismissible fade show">';
+        echo h($message);
+        echo '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+        echo '</div>';
+    }
+}
+
+/**
+ * Return flash messages as HTML string
+ */
+function showFlash() {
+    ob_start();
+    displayFlash();
+    return ob_get_clean();
+}
+
+/**
+ * Escape HTML
+ */
+function h($string) {
+    return htmlspecialchars($string ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Format date in Greek
+ */
+function formatDate($date, $format = 'd/m/Y') {
+    if (empty($date)) return '-';
+    $dt = is_string($date) ? new DateTime($date) : $date;
+    return $dt->format($format);
+}
+
+/**
+ * Return localized short/full day name
+ */
+function formatDayShort($date) {
+    if (empty($date)) return '';
+    $dt = is_string($date) ? new DateTime($date) : $date;
+    if (function_exists('app_lang') && app_lang() !== 'el') {
+        $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        return $days[(int)$dt->format('w')];
+    }
+    $days = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+    return $days[(int)$dt->format('w')];
+}
+
+/**
+ * Format datetime
+ */
+function formatDateTime($date, $format = 'd/m/Y H:i') {
+    if (empty($date)) return '-';
+    $dt = is_string($date) ? new DateTime($date) : $date;
+    return $dt->format($format);
+}
+
+/**
+ * Format date with day name (localized)
+ */
+function formatDateGreek($date) {
+    if (empty($date)) return '-';
+    $dt = is_string($date) ? new DateTime($date) : $date;
+    
+    if (function_exists('app_lang') && app_lang() !== 'el') {
+        $days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        $months = ['', 'January', 'February', 'March', 'April', 'May', 'June', 
+                   'July', 'August', 'September', 'October', 'November', 'December'];
+        $dayName = $days[(int)$dt->format('w')];
+        $day = $dt->format('j');
+        $month = $months[(int)$dt->format('n')];
+        $year = $dt->format('Y');
+        return "$dayName, $day $month $year";
+    }
+
+    $days = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+    $months = ['', 'Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 
+               'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
+    
+    $dayName = $days[(int)$dt->format('w')];
+    $day = $dt->format('j');
+    $month = $months[(int)$dt->format('n')];
+    $year = $dt->format('Y');
+    
+    return "$dayName, $day $month $year";
+}
+
+/**
+ * Add whole months to an ISO date, clamping to the last valid day of the target month.
+ */
+function addMonthsToDate($date, $months) {
+    if (empty($date)) {
+        return null;
+    }
+
+    $parts = explode('-', (string)$date);
+    if (count($parts) !== 3) {
+        return null;
+    }
+
+    [$year, $month, $day] = array_map('intval', $parts);
+    if (!checkdate($month, $day, $year)) {
+        return null;
+    }
+
+    $months = max(1, (int)$months);
+    $targetMonthIndex = ($month - 1) + $months;
+    $targetYear = $year + intdiv($targetMonthIndex, 12);
+    $targetMonth = ($targetMonthIndex % 12) + 1;
+    $targetDay = min($day, cal_days_in_month(CAL_GREGORIAN, $targetMonth, $targetYear));
+
+    return sprintf('%04d-%02d-%02d', $targetYear, $targetMonth, $targetDay);
+}
+
+/**
+ * Calculate hours between two times
+ */
+function calculateHours($start, $end) {
+    $startDt = new DateTime($start);
+    $endDt = new DateTime($end);
+    $diff = $startDt->diff($endDt);
+    return round($diff->h + ($diff->days * 24) + ($diff->i / 60), 2);
+}
+
+/**
+ * Build a Google Calendar "Add Event" link for a shift.
+ */
+function buildGcalLink(string $title, string $startTime, string $endTime, string $location = ''): string {
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+        . '&text=' . rawurlencode($title)
+        . '&dates=' . date('Ymd\THis', strtotime($startTime)) . '/' . date('Ymd\THis', strtotime($endTime))
+        . '&details=' . rawurlencode('Κύκλος Συμμετοχών Λέσχης')
+        . '&location=' . rawurlencode($location);
+}
+
+/**
+ * Get localized status labels
+ */
+function getLocalizedStatusLabels(): array {
+    return [
+        STATUS_DRAFT     => function_exists('__') ? __('status_draft') : 'Draft',
+        STATUS_OPEN      => function_exists('__') ? __('status_open') : 'Open',
+        STATUS_CLOSED    => function_exists('__') ? __('status_closed') : 'Closed',
+        STATUS_COMPLETED => function_exists('__') ? __('status_completed') : 'Completed',
+        STATUS_CANCELED  => function_exists('__') ? __('status_canceled') : 'Canceled',
+    ];
+}
+
+/**
+ * Get localized participation labels
+ */
+function getLocalizedParticipationLabels(): array {
+    return [
+        PARTICIPATION_PENDING           => function_exists('__') ? __('participation_pending') : 'Pending',
+        PARTICIPATION_APPROVED          => function_exists('__') ? __('participation_approved') : 'Approved',
+        PARTICIPATION_REJECTED          => function_exists('__') ? __('participation_rejected') : 'Rejected',
+        PARTICIPATION_CANCELED_BY_USER  => function_exists('__') ? __('participation_canceled_by_user') : 'Canceled by user',
+        PARTICIPATION_CANCELED_BY_ADMIN => function_exists('__') ? __('participation_canceled_by_admin') : 'Canceled by admin',
+    ];
+}
+
+/**
+ * Get localized member type labels
+ */
+function getLocalizedMemberTypeLabels(): array {
+    return [
+        VTYPE_TRAINEE => function_exists('__') ? __('member_type_trainee') : 'Candidate Member',
+        VTYPE_RESCUER => function_exists('__') ? __('member_type_rescuer') : 'Club Member',
+    ];
+}
+
+/**
+ * Get status badge HTML
+ */
+function statusBadge($status, $type = 'status') {
+    if ($type === 'participation') {
+        $colors = PARTICIPATION_COLORS;
+        $labels = getLocalizedParticipationLabels();
+    } else {
+        $colors = STATUS_COLORS;
+        $labels = getLocalizedStatusLabels();
+    }
+
+    $color = $colors[$status] ?? 'secondary';
+    $label = $labels[$status] ?? $status;
+
+    return '<span class="badge bg-' . $color . '" style="white-space:nowrap">' . h($label) . '</span>';
+}
+
+/**
+ * Get role badge HTML
+ */
+function roleBadge($role) {
+    $colors = [
+        ROLE_SYSTEM_ADMIN     => 'danger',
+        ROLE_DEPARTMENT_ADMIN => 'warning',
+        ROLE_SHIFT_LEADER     => 'info',
+        ROLE_MEMBER           => 'primary',
+    ];
+
+    $localizedRoles = [
+        ROLE_SYSTEM_ADMIN     => function_exists('__') ? __('role_system_admin') : 'System Admin',
+        ROLE_DEPARTMENT_ADMIN => function_exists('__') ? __('role_department_admin') : 'Section Admin',
+        ROLE_SHIFT_LEADER     => function_exists('__') ? __('role_shift_leader') : 'Ride Leader',
+        ROLE_MEMBER           => function_exists('__') ? __('role_member') : 'Member',
+    ];
+
+    $color = $colors[$role] ?? 'secondary';
+    $label = $localizedRoles[$role] ?? (ROLE_LABELS[$role] ?? $role);
+
+    return '<span class="badge bg-' . $color . '">' . h($label) . '</span>';
+}
+
+/**
+ * Get member type badge HTML (returns empty string for plain MEMBER)
+ */
+function memberTypeBadge($type) {
+    if (empty($type)) {
+        return '';
+    }
+    $color = MEMBER_TYPE_COLORS[$type] ?? 'secondary';
+    $icon = MEMBER_TYPE_ICONS[$type] ?? '';
+    $labels = getLocalizedMemberTypeLabels();
+    $label = $labels[$type] ?? (MEMBER_TYPE_LABELS[$type] ?? $type);
+    
+    return ' <span class="badge bg-' . $color . '">' . $icon . ' ' . h($label) . '</span>';
+}
+
+function positionBadge($name) {
+    if (empty($name)) return '';
+    return ' <span class="badge" style="background-color:#6f42c1" title="Θέση στην ομάδα"><i class="bi bi-award-fill"></i> ' . h($name) . '</span>';
+}
+
+/**
+ * Check if user is a trainee rescuer
+ */
+function isTraineeRescuer($user = null) {
+    if ($user === null) {
+        $user = getCurrentUser();
+    }
+    return ($user['member_type'] ?? VTYPE_RESCUER) === VTYPE_TRAINEE;
+}
+
+/**
+ * Check if user is a rescuer (graduated)
+ */
+function isRescuer($user = null) {
+    if ($user === null) {
+        $user = getCurrentUser();
+    }
+    return ($user['member_type'] ?? VTYPE_RESCUER) === VTYPE_RESCUER;
+}
+
+/**
+ * CSRF token generation
+ */
+function csrfToken() {
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+/**
+ * CSRF token input field
+ */
+function csrfField() {
+    return '<input type="hidden" name="csrf_token" value="' . csrfToken() . '">';
+}
+
+/**
+ * Verify CSRF token
+ */
+/**
+ * Verify CSRF token.
+ */
+function verifyCsrf() {
+    // Block all writes during role preview mode
+    if (function_exists('isPreviewMode') && isPreviewMode()) {
+        setFlash('error', 'Δεν μπορείτε να κάνετε αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.');
+        redirect('dashboard.php');
+    }
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
+    $submittedToken = $_POST['csrf_token'] ?? '';
+    if ($sessionToken === '' || !hash_equals($sessionToken, (string)$submittedToken)) {
+        setFlash('error', 'Μη έγκυρο αίτημα. Παρακαλώ δοκιμάστε ξανά.');
+        // Do NOT use HTTP_REFERER — it is attacker-controlled and enables open redirect
+        redirect('dashboard.php');
+    }
+}
+
+/**
+ * Verify CSRF token for AJAX / API endpoints.
+ * Validates header (X-CSRF-TOKEN) or POST/JSON parameter against session token.
+ */
+function verifyCsrfAjax(): void {
+    if (function_exists('isPreviewMode') && isPreviewMode()) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => 'Δεν επιτρέπονται αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $sessionToken = $_SESSION['csrf_token'] ?? '';
+    $raw = file_get_contents('php://input');
+    $input = null;
+    if ($raw && str_starts_with(trim($raw), '{')) {
+        $input = json_decode($raw, true);
+    }
+    $submittedToken = $_SERVER['HTTP_X_CSRF_TOKEN']
+        ?? ($_POST['csrf_token']
+        ?? ($input['csrf_token'] ?? ''));
+
+    if ($sessionToken === '' || !hash_equals($sessionToken, (string)$submittedToken)) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok' => false, 'error' => 'Μη έγκυρο αίτημα (CSRF). Ανανεώστε τη σελίδα.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
+/**
+ * Sanitize input — trims whitespace only.
+ * Do NOT strip HTML here: data must be stored as-is and escaped at output
+ * with h(). Stripping tags here corrupts rich-text fields (email templates,
+ * mission descriptions with formatting, etc.).
+ */
+function sanitize($input) {
+    if (is_array($input)) {
+        return array_map('sanitize', $input);
+    }
+    return trim($input ?? '');
+}
+
+/**
+ * Get POST value
+ */
+function post($key, $default = '') {
+    return isset($_POST[$key]) ? sanitize($_POST[$key]) : $default;
+}
+
+/**
+ * Get GET value
+ */
+function get($key, $default = '') {
+    return isset($_GET[$key]) ? sanitize($_GET[$key]) : $default;
+}
+
+/**
+ * Log audit trail
+ */
+function logAudit($action, $tableName = null, $recordId = null, $oldData = null, $newData = null) {
+    $userId = getCurrentUserId();
+    
+    // If newData is provided, convert both oldData and newData to JSON for notes
+    $notes = null;
+    if ($newData !== null) {
+        $notes = json_encode(['old' => $oldData, 'new' => $newData]);
+    } elseif (is_array($oldData)) {
+        // If oldData is array but no newData, treat oldData as additional data
+        $notes = json_encode($oldData);
+    } else {
+        // Otherwise, oldData is just notes text
+        $notes = $oldData;
+    }
+    
+    try {
+        dbInsert(
+            "INSERT INTO audit_logs (user_id, action, table_name, record_id, notes, ip_address, created_at) 
+             VALUES (?, ?, ?, ?, ?, ?, NOW())",
+            [
+                $userId,
+                $action,
+                $tableName,
+                $recordId,
+                $notes,
+                $_SERVER['REMOTE_ADDR'] ?? null
+            ]
+        );
+    } catch (Exception $e) {
+        // Don't crash the app if audit_logs table is missing or broken
+        error_log("[logAudit] Failed: " . $e->getMessage());
+    }
+}
+
+/**
+ * Pagination helper
+ */
+function paginate($totalItems, $currentPage = 1, $perPage = 20) {
+    $totalPages = ceil($totalItems / $perPage);
+    $currentPage = max(1, min($currentPage, $totalPages));
+    $offset = ($currentPage - 1) * $perPage;
+    
+    return [
+        'total' => $totalItems,
+        'per_page' => $perPage,
+        'current_page' => $currentPage,
+        'total_pages' => $totalPages,
+        'offset' => $offset,
+        'has_prev' => $currentPage > 1,
+        'has_next' => $currentPage < $totalPages,
+    ];
+}
+
+/**
+ * Render pagination links.
+ * Automatically preserves all current GET query parameters so filters are
+ * never lost when clicking to a different page.
+ * The legacy $baseUrl parameter is accepted but ignored.
+ */
+function paginationLinks($pagination, $baseUrl = null) {
+    if ($pagination['total_pages'] <= 1) return '';
+
+    // Build base URL from current request, stripping any existing 'page' param
+    $params = $_GET;
+    unset($params['page']);
+    $base = '?' . ($params ? http_build_query($params) . '&' : '');
+
+    $html  = '<nav aria-label="Σελιδοποίηση"><ul class="pagination justify-content-center">';
+
+    // Previous
+    if ($pagination['has_prev']) {
+        $html .= '<li class="page-item"><a class="page-link" href="' . h($base) . 'page=' . ($pagination['current_page'] - 1) . '">«</a></li>';
+    } else {
+        $html .= '<li class="page-item disabled"><span class="page-link">«</span></li>';
+    }
+
+    // Pages — collapse long ranges with ellipsis
+    $current    = $pagination['current_page'];
+    $total      = $pagination['total_pages'];
+    $showAlways = [1, $total];
+
+    for ($i = 1; $i <= $total; $i++) {
+        $near = abs($i - $current) <= 2;
+        if (!$near && !in_array($i, $showAlways)) {
+            // Show a single ellipsis placeholder (only once per gap)
+            if ($i === 2 || $i === $total - 1) {
+                $html .= '<li class="page-item disabled"><span class="page-link">…</span></li>';
+            }
+            continue;
+        }
+        if ($i === $current) {
+            $html .= '<li class="page-item active"><span class="page-link">' . $i . '</span></li>';
+        } else {
+            $html .= '<li class="page-item"><a class="page-link" href="' . h($base) . 'page=' . $i . '">' . $i . '</a></li>';
+        }
+    }
+
+    // Next
+    if ($pagination['has_next']) {
+        $html .= '<li class="page-item"><a class="page-link" href="' . h($base) . 'page=' . ($pagination['current_page'] + 1) . '">»</a></li>';
+    } else {
+        $html .= '<li class="page-item disabled"><span class="page-link">»</span></li>';
+    }
+
+    $html .= '</ul></nav>';
+    return $html;
+}
+
+/**
+ * Check if request is POST
+ */
+function isPost() {
+    return $_SERVER['REQUEST_METHOD'] === 'POST';
+}
+
+/**
+ * Check if request is AJAX
+ */
+function isAjax() {
+    return !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
+           strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+}
+
+/**
+ * JSON response
+ */
+function jsonResponse($data, $statusCode = 200) {
+    http_response_code($statusCode);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+/**
+ * Path of the cross-request settings cache file. Lives inside the app (not the
+ * shared system temp dir) because settings can contain secrets (SMTP, VAPID).
+ * The cache/ directory is created web-unreachable (.htaccess deny).
+ */
+function settingsCacheFile(): string {
+    $dir = __DIR__ . '/../cache';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0750, true);
+        @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+    }
+    return $dir . '/settings.json';
+}
+
+/**
+ * Get application setting.
+ * Lookup order: per-request static cache → 60s file cache → database.
+ * The file cache removes one settings-table query from every request;
+ * clearSettingsCache() (called on save) plus the short TTL keep it fresh.
+ */
+function getSetting($key, $default = null) {
+    static $cache = null;
+
+    if ($cache === null) {
+        $file = settingsCacheFile();
+        if (is_file($file) && (time() - (int) @filemtime($file)) < 60) {
+            $data = json_decode((string) @file_get_contents($file), true);
+            if (is_array($data)) {
+                $cache = $data;
+            }
+        }
+    }
+
+    if ($cache === null) {
+        $cache = [];
+        try {
+            $rows = dbFetchAll("SELECT setting_key, setting_value FROM settings");
+            foreach ($rows as $row) {
+                $cache[$row['setting_key']] = $row['setting_value'];
+            }
+            // Atomic write so a concurrent request never reads a torn file
+            $file = settingsCacheFile();
+            $tmp  = $file . '.' . getmypid() . '.tmp';
+            if (@file_put_contents($tmp, json_encode($cache, JSON_UNESCAPED_UNICODE)) !== false) {
+                @chmod($tmp, 0640);
+                @rename($tmp, $file);
+            }
+        } catch (Exception $e) {
+            // Database might not be ready
+            return $default;
+        }
+    }
+
+    return $cache[$key] ?? $default;
+}
+
+/**
+ * Clear settings cache (forces DB reload on the next request).
+ * Called by settings.php after every save.
+ */
+function clearSettingsCache() {
+    @unlink(settingsCacheFile());
+}
+
+/**
+ * Absolute base URL for links placed in emails (verification, password reset).
+ * Prefers the app_url setting so those links never depend on the spoofable
+ * Host header of the request that triggered the email. Falls back to BASE_URL
+ * (override it in config.local.php on production if app_url is unset).
+ */
+function appBaseUrl(): string {
+    $url = trim((string) getSetting('app_url', ''));
+    return rtrim($url !== '' ? $url : BASE_URL, '/');
+}
+
+/**
+ * Input validation helpers
+ */
+function validateRequired($value, $fieldName = 'Πεδίο') {
+    if (empty($value)) {
+        return "$fieldName είναι υποχρεωτικό";
+    }
+    return null;
+}
+
+function validateEmail($email) {
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return "Μη έγκυρη διεύθυνση email";
+    }
+    return null;
+}
+
+function validateLength($value, $min, $max, $fieldName = 'Πεδίο') {
+    $len = mb_strlen($value);
+    if ($len < $min) {
+        return "$fieldName πρέπει να είναι τουλάχιστον $min χαρακτήρες";
+    }
+    if ($len > $max) {
+        return "$fieldName δεν μπορεί να υπερβαίνει τους $max χαρακτήρες";
+    }
+    return null;
+}
+
+function validateNumber($value, $min = null, $max = null, $fieldName = 'Πεδίο') {
+    if (!is_numeric($value)) {
+        return "$fieldName πρέπει να είναι αριθμός";
+    }
+    $num = (float)$value;
+    if ($min !== null && $num < $min) {
+        return "$fieldName πρέπει να είναι τουλάχιστον $min";
+    }
+    if ($max !== null && $num > $max) {
+        return "$fieldName δεν μπορεί να υπερβαίνει το $max";
+    }
+    return null;
+}
+
+function validateDate($date, $fieldName = 'Ημερομηνία') {
+    $d = DateTime::createFromFormat('Y-m-d', $date);
+    if (!$d || $d->format('Y-m-d') !== $date) {
+        return "$fieldName δεν είναι έγκυρη";
+    }
+    return null;
+}
+
+function validateDateTime($datetime, $fieldName = 'Ημερομηνία/Ώρα') {
+    $d = DateTime::createFromFormat('Y-m-d H:i', $datetime);
+    if (!$d || $d->format('Y-m-d H:i') !== $datetime) {
+        return "$fieldName δεν είναι έγκυρη";
+    }
+    return null;
+}
+
+/**
+ * Validate multiple fields and return all errors
+ */
+function validateFields($validations) {
+    $errors = [];
+    foreach ($validations as $validation) {
+        $error = call_user_func_array($validation[0], array_slice($validation, 1));
+        if ($error !== null) {
+            $errors[] = $error;
+        }
+    }
+    return $errors;
+}
+
+/**
+ * Get all application settings.
+ * Reuses getSetting()'s per-request cache — no duplicate DB query.
+ */
+function getSettings() {
+    $defaults = [
+        'app_name' => 'EasyRide',
+        'app_description' => 'Σύστημα Διαχείρισης Μελών',
+        'app_logo' => '',
+        'admin_email' => '',
+        'timezone' => 'Europe/Athens',
+        'date_format' => 'd/m/Y',
+    ];
+    
+    $result = [];
+    foreach ($defaults as $key => $defaultValue) {
+        $result[$key] = getSetting($key, $defaultValue);
+    }
+    return $result;
+}
+
+// Training module functions moved to includes/training-functions.php
+
+/**
+ * Return mission_type IDs from a CSV setting key, with fallback DB lookup.
+ */
+function getPrereqMissionTypeIds(string $settingKey, string $fallbackSql = '', array $fallbackParams = []): array {
+    static $cache = [];
+    if (isset($cache[$settingKey])) return $cache[$settingKey];
+
+    $csv = getSetting($settingKey, '');
+    if ($csv !== '') {
+        $cache[$settingKey] = array_map('intval', array_filter(explode(',', $csv), 'strlen'));
+    } elseif ($fallbackSql) {
+        $cache[$settingKey] = array_map('intval', array_column(dbFetchAll($fallbackSql, $fallbackParams), 'id'));
+    } else {
+        $cache[$settingKey] = [];
+    }
+    return $cache[$settingKey];
+}
+
+/**
+ * Return the mission_type id for Τ.Ε.Π. (cached per request).
+ */
+function getTepMissionTypeId(): int {
+    $ids = getPrereqMissionTypeIds('prereq_tep_mission_types', "SELECT id FROM mission_types WHERE name = 'Τ.Ε.Π.' LIMIT 1");
+    return $ids[0] ?? 0;
+}
+
+/**
+ * Return the mission_type id for Επανεκπαίδευση Μελών missions (cached per request).
+ */
+function getEduMissionTypeId(): int {
+    $ids = getPrereqMissionTypeIds('prereq_edu_mission_types', "SELECT id FROM mission_types WHERE name = 'Επανεκπαίδευση Μελών' LIMIT 1");
+    return $ids[0] ?? 0;
+}
+
+/**
+ * Return mission_type IDs that count for annual attendance.
+ *
+ * Configured by an admin via the `prereq_mission_types` setting. There used
+ * to be a fallback here that looked up two mission types by name, both
+ * inherited from the rescue org this app was forked from. Neither name
+ * exists in the club's mission types, so the fallback already matched
+ * nothing and this returned an empty array. Dropping it changes no
+ * behaviour and stops dead names from reading like a live rule; if annual
+ * attendance should count something, set that setting rather than
+ * reinstating a name lookup.
+ */
+function getAttendanceMissionTypeIds(): array {
+    return getPrereqMissionTypeIds('prereq_mission_types');
+}
+
+/**
+ * Return true if the given mission_type_id is the Τ.Ε.Π. type.
+ */
+function isTepMission(int $missionTypeId): bool {
+    return $missionTypeId === getTepMissionTypeId();
+}
+
+/**
+ * Return true if the current user can see Τ.Ε.Π. missions.
+ * Admins, trainees (TRAINEE_RESCUER), and the responsible person always can.
+ */
+function canSeeTep(?int $responsibleUserId = null): bool {
+    if (isAdmin()) return true;
+    if (hasPagePermission('missions_view')) return true;
+    if (isTraineeRescuer()) return true;
+    if ($responsibleUserId && $responsibleUserId === getCurrentUserId()) return true;
+    return false;
+}
+
+/**
+ * Resolve a motorcycle brand name to its id, reusing any existing row
+ * (approved or pending) by case-insensitive match. Creates a new pending
+ * (is_approved = 0) row if no match exists. Returns null for empty input.
+ */
+function resolveMotorcycleBrandId(?string $brandName, int $createdBy): ?int {
+    $brandName = trim((string) $brandName);
+    if ($brandName === '') {
+        return null;
+    }
+
+    $existingId = dbFetchValue(
+        "SELECT id FROM motorcycle_brands WHERE LOWER(name) = LOWER(?)",
+        [$brandName]
+    );
+    if ($existingId) {
+        return (int) $existingId;
+    }
+
+    return (int) dbInsert(
+        "INSERT INTO motorcycle_brands (name, is_approved, created_by, created_at) VALUES (?, 0, ?, NOW())",
+        [$brandName, $createdBy]
+    );
+}
+
+/**
+ * Resolve a motorcycle model name (scoped to a brand id) to its id, reusing
+ * any existing row (approved or pending) by case-insensitive match within
+ * that brand. Creates a new pending (is_approved = 0) row if no match
+ * exists. Returns null if the model name or brand id is missing.
+ */
+function resolveMotorcycleModelId(?string $modelName, ?int $brandId, int $createdBy): ?int {
+    $modelName = trim((string) $modelName);
+    if ($modelName === '' || !$brandId) {
+        return null;
+    }
+
+    $existingId = dbFetchValue(
+        "SELECT id FROM motorcycle_models WHERE brand_id = ? AND LOWER(name) = LOWER(?)",
+        [$brandId, $modelName]
+    );
+    if ($existingId) {
+        return (int) $existingId;
+    }
+
+    return (int) dbInsert(
+        "INSERT INTO motorcycle_models (brand_id, name, is_approved, created_by, created_at) VALUES (?, ?, 0, ?, NOW())",
+        [$brandId, $modelName, $createdBy]
+    );
+}

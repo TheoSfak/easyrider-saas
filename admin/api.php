@@ -1,0 +1,738 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Superadmin API Endpoint
+ */
+
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../saas/config.php';
+require_once __DIR__ . '/../saas/catalog.php';
+require_once __DIR__ . '/../saas/provision_tenant.php';
+require_once __DIR__ . '/../saas/payments.php';
+require_once __DIR__ . '/../saas/mailer.php';
+
+if (!saas_is_admin_logged_in()) {
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized. Superadmin session required.']);
+    exit;
+}
+
+$raw = file_get_contents('php://input');
+$input = json_decode($raw, true) ?: $_POST;
+$action = $input['action'] ?? $_GET['action'] ?? '';
+
+$db = get_saas_master_db();
+saas_ensure_catalog_tables($db);
+saas_ensure_payment_tables($db);
+
+try {
+    switch ($action) {
+
+        // 1. Update Global Grace Period Duration
+        case 'update_grace_days':
+            $days = max(1, min(90, (int)($input['days'] ?? 14)));
+            $stmt = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`) 
+                VALUES ('grace_period_default_days', ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            $stmt->execute([(string)$days]);
+
+            echo json_encode(['status' => 'success', 'grace_period_days' => $days, 'message' => "Default grace period updated to {$days} days."]);
+            break;
+
+        // 1b. Update PayPal Gateway Settings
+        case 'update_paypal_settings':
+            $enabled = !empty($input['paypal_enabled']) ? '1' : '0';
+            $mode = ($input['paypal_mode'] ?? 'sandbox') === 'live' ? 'live' : 'sandbox';
+            $clientId = trim((string)($input['paypal_client_id'] ?? ''));
+            $clientSecret = trim((string)($input['paypal_client_secret'] ?? ''));
+            $webhookId = trim((string)($input['paypal_webhook_id'] ?? ''));
+            $currency = strtoupper(trim((string)($input['paypal_currency'] ?? 'EUR')));
+            if (!in_array($currency, ['EUR', 'USD', 'GBP'], true)) {
+                $currency = 'EUR';
+            }
+
+            $settingsToSave = [
+                'paypal_enabled'       => $enabled,
+                'paypal_mode'          => $mode,
+                'paypal_client_id'     => $clientId,
+                'paypal_client_secret' => $clientSecret,
+                'paypal_webhook_id'    => $webhookId,
+                'paypal_currency'      => $currency
+            ];
+
+            $stmt = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`) 
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+
+            foreach ($settingsToSave as $k => $v) {
+                $stmt->execute([$k, $v]);
+            }
+
+            echo json_encode([
+                'status'  => 'success',
+                'message' => 'PayPal Gateway configuration saved successfully.',
+                'data'    => [
+                    'paypal_enabled'   => $enabled === '1',
+                    'paypal_mode'      => $mode,
+                    'paypal_client_id' => $clientId,
+                    'paypal_webhook_id'=> $webhookId,
+                    'paypal_currency'  => $currency
+                ]
+            ]);
+            break;
+
+        // 1c. Test PayPal Credentials & API Connectivity
+        case 'test_paypal_credentials':
+            $mode = ($input['paypal_mode'] ?? 'sandbox') === 'live' ? 'live' : 'sandbox';
+            $clientId = trim((string)($input['paypal_client_id'] ?? ''));
+            $clientSecret = trim((string)($input['paypal_client_secret'] ?? ''));
+
+            if (empty($clientId) || empty($clientSecret)) {
+                echo json_encode([
+                    'status' => 'warning',
+                    'message' => 'PayPal Client ID and Secret are empty or in mock mode. Enter live/sandbox credentials to verify with PayPal OAuth.'
+                ]);
+                break;
+            }
+
+            $endpoint = $mode === 'live'
+                ? 'https://api-m.paypal.com/v1/oauth2/token'
+                : 'https://api-m.sandbox.paypal.com/v1/oauth2/token';
+
+            if (function_exists('curl_init')) {
+                $ch = curl_init($endpoint);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_POST           => true,
+                    CURLOPT_POSTFIELDS     => 'grant_type=client_credentials',
+                    CURLOPT_USERPWD        => "{$clientId}:{$clientSecret}",
+                    CURLOPT_HTTPHEADER     => ['Accept: application/json', 'Accept-Language: en_US'],
+                    CURLOPT_TIMEOUT        => 10,
+                    CURLOPT_SSL_VERIFYPEER => true
+                ]);
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $err = curl_error($ch);
+                curl_close($ch);
+
+                if ($httpCode === 200) {
+                    $json = json_decode($response, true);
+                    echo json_encode([
+                        'status'  => 'success',
+                        'message' => '✓ PayPal authentication successful! Verified with ' . strtoupper($mode) . ' endpoint.',
+                        'scope'   => $json['scope'] ?? 'standard'
+                    ]);
+                } else {
+                    $errObj = json_decode($response, true);
+                    $errMsg = $errObj['error_description'] ?? ($errObj['message'] ?? ($err ?: "HTTP status {$httpCode}"));
+                    echo json_encode([
+                        'status'  => 'error',
+                        'message' => "PayPal API returned {$errMsg} (HTTP {$httpCode})"
+                    ]);
+                }
+            } else {
+                echo json_encode([
+                    'status'  => 'notice',
+                    'message' => 'cURL not available on server, credentials stored.'
+                ]);
+            }
+            break;
+
+        // 1d. Update Google Pay & Apple Pay Digital Wallet Settings
+        case 'update_wallet_settings':
+            $gpayEnabled = !empty($input['google_pay_enabled']) ? '1' : '0';
+            $gpayEnv = ($input['google_pay_environment'] ?? 'TEST') === 'PRODUCTION' ? 'PRODUCTION' : 'TEST';
+            $gpayMerchantId = trim((string)($input['google_pay_merchant_id'] ?? ''));
+            $gpayMerchantName = trim((string)($input['google_pay_merchant_name'] ?? 'EasyRide Clubs'));
+
+            $applePayEnabled = !empty($input['apple_pay_enabled']) ? '1' : '0';
+            $applePayMerchantId = trim((string)($input['apple_pay_merchant_id'] ?? ''));
+            $applePayDisplayName = trim((string)($input['apple_pay_display_name'] ?? 'EasyRide Motorcycle Clubs'));
+
+            $walletSettings = [
+                'google_pay_enabled'       => $gpayEnabled,
+                'google_pay_environment'   => $gpayEnv,
+                'google_pay_merchant_id'   => $gpayMerchantId,
+                'google_pay_merchant_name' => $gpayMerchantName,
+                'apple_pay_enabled'        => $applePayEnabled,
+                'apple_pay_merchant_id'    => $applePayMerchantId,
+                'apple_pay_display_name'   => $applePayDisplayName
+            ];
+
+            $stmt = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`) 
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+
+            foreach ($walletSettings as $k => $v) {
+                $stmt->execute([$k, $v]);
+            }
+
+            echo json_encode([
+                'status'  => 'success',
+                'message' => 'Google Pay & Apple Pay digital wallet settings saved successfully.',
+                'data'    => $walletSettings
+            ]);
+            break;
+
+        // 2. Toggle Module for a Tenant
+        case 'toggle_tenant_module':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $module = preg_replace('/[^a-z0-9_]/', '', strtolower($input['module'] ?? ''));
+
+            if ($tenantId <= 0 || empty($module)) {
+                throw new InvalidArgumentException("Tenant ID and module slug required.");
+            }
+
+            $stmt = $db->prepare("SELECT `modules` FROM `saas_tenants` WHERE `id` = ?");
+            $stmt->execute([$tenantId]);
+            $currentModules = json_decode($stmt->fetchColumn() ?: '[]', true) ?: [];
+
+            if (in_array($module, $currentModules, true)) {
+                // Remove module (Core cannot be removed)
+                if ($module !== 'core') {
+                    $currentModules = array_values(array_diff($currentModules, [$module]));
+                    $toggledState = false;
+                } else {
+                    $toggledState = true;
+                }
+            } else {
+                // Add module
+                $currentModules[] = $module;
+                $toggledState = true;
+            }
+
+            $update = $db->prepare("UPDATE `saas_tenants` SET `modules` = ? WHERE `id` = ?");
+            $update->execute([json_encode(array_values(array_unique($currentModules))), $tenantId]);
+
+            echo json_encode([
+                'status'         => 'success',
+                'tenant_id'      => $tenantId,
+                'module'         => $module,
+                'is_active'      => $toggledState,
+                'active_modules' => $currentModules,
+                'message'        => "Module '{$module}' " . ($toggledState ? 'activated' : 'deactivated') . " successfully."
+            ]);
+            break;
+
+        // 3. Update Tenant Status (Active / Grace / Suspended)
+        case 'update_tenant_status':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $newStatus = strtolower($input['status'] ?? 'active');
+            $allowed = ['active', 'grace_period', 'suspended', 'archived'];
+
+            if (!in_array($newStatus, $allowed, true) || $tenantId <= 0) {
+                throw new InvalidArgumentException("Invalid status or tenant ID.");
+            }
+
+            $graceStart = ($newStatus === 'grace_period') ? date('Y-m-d H:i:s') : null;
+            $stmt = $db->prepare("UPDATE `saas_tenants` SET `status` = ?, `grace_start_at` = ? WHERE `id` = ?");
+            $stmt->execute([$newStatus, $graceStart, $tenantId]);
+
+            echo json_encode([
+                'status'     => 'success',
+                'tenant_id'  => $tenantId,
+                'new_status' => $newStatus,
+                'message'    => "Tenant status updated to: " . strtoupper($newStatus)
+            ]);
+            break;
+
+        // 4. Extend Grace Period (+7 Days)
+        case 'extend_grace':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $stmt = $db->prepare("UPDATE `saas_tenants` SET `grace_period_days` = `grace_period_days` + 7 WHERE `id` = ?");
+            $stmt->execute([$tenantId]);
+
+            $getDays = $db->prepare("SELECT `grace_period_days` FROM `saas_tenants` WHERE `id` = ?");
+            $getDays->execute([$tenantId]);
+            $newDays = (int)$getDays->fetchColumn();
+
+            echo json_encode([
+                'status'            => 'success',
+                'tenant_id'         => $tenantId,
+                'grace_period_days' => $newDays,
+                'message'           => "Grace period extended by +7 days (Total: {$newDays} days)."
+            ]);
+            break;
+
+        // 5. Run Dunning & Grace Period Automation
+        case 'run_dunning_cron':
+            require_once __DIR__ . '/../saas/cron_dunning.php';
+            $cronResult = EasyRideDunningCron::run();
+            echo json_encode($cronResult);
+            break;
+
+        // 6. Generate Superadmin Magic Login Token (Impersonation)
+        case 'generate_magic_token':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            if ($tenantId <= 0) {
+                throw new InvalidArgumentException("Tenant ID is required.");
+            }
+
+            // Verify tenant exists
+            $tStmt = $db->prepare("SELECT id, slug, club_name, admin_email FROM saas_tenants WHERE id = ?");
+            $tStmt->execute([$tenantId]);
+            $tenant = $tStmt->fetch();
+
+            if (!$tenant) {
+                throw new RuntimeException("Tenant not found.");
+            }
+
+            // Generate cryptographically secure one-time token
+            $token = bin2hex(random_bytes(32));
+            $adminEmail = $_SESSION['saas_admin_email'] ?? 'superadmin';
+
+            $tokenStmt = $db->prepare("
+                INSERT INTO saas_magic_tokens (token, tenant_id, created_by, expires_at)
+                VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
+            ");
+            $tokenStmt->execute([$token, $tenantId, $adminEmail]);
+
+            // Construct relative redirect URL
+            $magicUrl = "../saas/magic_login.php?token={$token}";
+
+            echo json_encode([
+                'status'     => 'success',
+                'tenant_id'  => $tenantId,
+                'club_name'  => $tenant['club_name'],
+                'slug'       => $tenant['slug'],
+                'magic_url'  => $magicUrl,
+                'expires_in' => '15 minutes',
+                'message'    => "Impersonation magic token generated for {$tenant['club_name']}."
+            ]);
+            break;
+
+        // 7. Packages CRUD (Create / Update)
+        case 'save_package':
+            $id = (int)($input['id'] ?? 0);
+            $slug = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
+            $nameEn = trim((string)($input['name_en'] ?? ''));
+            $nameEl = trim((string)($input['name_el'] ?? $nameEn));
+            $descEn = trim((string)($input['desc_en'] ?? ''));
+            $descEl = trim((string)($input['desc_el'] ?? $descEn));
+            $maxMembers = max(1, (int)($input['max_members'] ?? 25));
+            $monthlyCents = max(0, (int)round((float)($input['monthly_eur'] ?? 0) * 100));
+            $annualCents = max(0, (int)round((float)($input['annual_eur'] ?? ($monthlyCents / 100 * 10)) * 100));
+            $badgeEn = trim((string)($input['badge_en'] ?? ''));
+            $badgeEl = trim((string)($input['badge_el'] ?? $badgeEn));
+            $isPopular = !empty($input['is_popular']) ? 1 : 0;
+            $sortOrder = (int)($input['sort_order'] ?? 50);
+            $isActive = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
+
+            $mods = $input['included_modules'] ?? ['core'];
+            if (is_string($mods)) {
+                $mods = array_filter(array_map('trim', explode(',', $mods)));
+            }
+            if (!in_array('core', $mods, true)) {
+                array_unshift($mods, 'core');
+            }
+            $modsJson = json_encode(array_values(array_unique($mods)));
+
+            if ($slug === '' || $nameEn === '') {
+                throw new InvalidArgumentException("Package slug and English name are required.");
+            }
+
+            if ($id > 0) {
+                $stmt = $db->prepare("
+                    UPDATE `saas_packages`
+                    SET `slug` = ?, `name_en` = ?, `name_el` = ?, `desc_en` = ?, `desc_el` = ?,
+                        `max_members` = ?, `monthly_price_cents` = ?, `annual_price_cents` = ?,
+                        `included_modules` = ?, `badge_en` = ?, `badge_el` = ?,
+                        `is_popular` = ?, `sort_order` = ?, `is_active` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$slug, $nameEn, $nameEl, $descEn, $descEl, $maxMembers, $monthlyCents, $annualCents, $modsJson, $badgeEn, $badgeEl, $isPopular, $sortOrder, $isActive, $id]);
+                $msg = "Package '{$nameEn}' updated.";
+            } else {
+                $stmt = $db->prepare("
+                    INSERT INTO `saas_packages`
+                    (`slug`, `name_en`, `name_el`, `desc_en`, `desc_el`, `max_members`, `monthly_price_cents`, `annual_price_cents`, `included_modules`, `badge_en`, `badge_el`, `is_popular`, `sort_order`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([$slug, $nameEn, $nameEl, $descEn, $descEl, $maxMembers, $monthlyCents, $annualCents, $modsJson, $badgeEn, $badgeEl, $isPopular, $sortOrder, $isActive]);
+                $id = (int)$db->lastInsertId();
+                $msg = "Package '{$nameEn}' created.";
+            }
+
+            echo json_encode(['status' => 'success', 'id' => $id, 'message' => $msg]);
+            break;
+
+        // 8. Delete Package
+        case 'delete_package':
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException("Package ID required.");
+            }
+            $slugStmt = $db->prepare("SELECT `slug` FROM `saas_packages` WHERE `id` = ?");
+            $slugStmt->execute([$id]);
+            $pkgSlug = $slugStmt->fetchColumn();
+            if ($pkgSlug) {
+                $inUse = $db->prepare("SELECT COUNT(*) FROM `saas_tenants` WHERE `plan_id` = ?");
+                $inUse->execute([$pkgSlug]);
+                if ((int)$inUse->fetchColumn() > 0) {
+                    throw new RuntimeException("Cannot delete package '{$pkgSlug}' while clubs are assigned to it. Reassign those clubs first or deactivate the package.");
+                }
+            }
+            $db->prepare("DELETE FROM `saas_packages` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Package deleted.']);
+            break;
+
+        // 9. Add-On Plugins CRUD (Create / Update)
+        case 'save_addon':
+            $id = (int)($input['id'] ?? 0);
+            $moduleKey = preg_replace('/[^a-z0-9_]/', '', strtolower((string)($input['module_key'] ?? '')));
+            $icon = trim((string)($input['icon'] ?? '🔌')) ?: '🔌';
+            $nameEn = trim((string)($input['name_en'] ?? ''));
+            $nameEl = trim((string)($input['name_el'] ?? $nameEn));
+            $descEn = trim((string)($input['desc_en'] ?? ''));
+            $descEl = trim((string)($input['desc_el'] ?? $descEn));
+            $monthlyCents = max(0, (int)round((float)($input['monthly_eur'] ?? 0) * 100));
+            $sortOrder = (int)($input['sort_order'] ?? 50);
+            $isActive = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
+
+            if ($moduleKey === '' || $nameEn === '') {
+                throw new InvalidArgumentException("Module key and English name are required.");
+            }
+
+            if ($id > 0) {
+                $stmt = $db->prepare("
+                    UPDATE `saas_addons`
+                    SET `module_key` = ?, `icon` = ?, `name_en` = ?, `name_el` = ?, `desc_en` = ?, `desc_el` = ?,
+                        `monthly_price_cents` = ?, `sort_order` = ?, `is_active` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$moduleKey, $icon, $nameEn, $nameEl, $descEn, $descEl, $monthlyCents, $sortOrder, $isActive, $id]);
+                $msg = "Add-on '{$nameEn}' updated.";
+            } else {
+                $stmt = $db->prepare("
+                    INSERT INTO `saas_addons`
+                    (`module_key`, `icon`, `name_en`, `name_el`, `desc_en`, `desc_el`, `monthly_price_cents`, `sort_order`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([$moduleKey, $icon, $nameEn, $nameEl, $descEn, $descEl, $monthlyCents, $sortOrder, $isActive]);
+                $id = (int)$db->lastInsertId();
+                $msg = "Add-on '{$nameEn}' created.";
+            }
+
+            echo json_encode(['status' => 'success', 'id' => $id, 'message' => $msg]);
+            break;
+
+        // 10. Delete Add-On
+        case 'delete_addon':
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException("Add-on ID required.");
+            }
+            $db->prepare("DELETE FROM `saas_addons` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Add-on deleted.']);
+            break;
+
+        // 11. Create Customer (Tenant) from Backoffice
+        case 'create_tenant':
+            $slug = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
+            $clubName = trim((string)($input['club_name'] ?? ''));
+            $adminEmail = trim((string)($input['admin_email'] ?? ''));
+            $planId = strtolower(trim((string)($input['plan_id'] ?? 'cruiser')));
+
+            if ($slug === '' || $clubName === '' || $adminEmail === '') {
+                throw new InvalidArgumentException("Club name, folder slug, and admin email are required.");
+            }
+
+            $res = EasyRideProvisioner::provision([
+                'slug'  => $slug,
+                'name'  => $clubName,
+                'email' => $adminEmail,
+                'plan'  => $planId,
+            ]);
+            echo json_encode([
+                'status'  => 'success',
+                'message' => "Club '{$clubName}' provisioned at " . saas_club_display_url($slug),
+                'data'    => $res
+            ]);
+            break;
+
+        // 12. Update Customer (Tenant) Details & Package
+        case 'update_tenant':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $clubName = trim((string)($input['club_name'] ?? ''));
+            $adminEmail = trim((string)($input['admin_email'] ?? ''));
+            $planId = strtolower(trim((string)($input['plan_id'] ?? 'rookie')));
+            $maxMembers = max(1, (int)($input['max_members'] ?? 25));
+            $customDomain = trim((string)($input['custom_domain'] ?? ''));
+            $status = strtolower(trim((string)($input['status'] ?? 'active')));
+            $graceDays = max(1, min(90, (int)($input['grace_period_days'] ?? 14)));
+
+            if ($tenantId <= 0 || $clubName === '' || $adminEmail === '') {
+                throw new InvalidArgumentException("Tenant ID, club name, and admin email are required.");
+            }
+            if (!in_array($status, ['active', 'grace_period', 'suspended', 'archived'], true)) {
+                $status = 'active';
+            }
+
+            $graceStart = ($status === 'grace_period') ? date('Y-m-d H:i:s') : null;
+            $stmt = $db->prepare("
+                UPDATE `saas_tenants`
+                SET `club_name` = ?, `admin_email` = ?, `plan_id` = ?, `max_members` = ?,
+                    `custom_domain` = ?, `status` = ?, `grace_period_days` = ?,
+                    `grace_start_at` = IF(? = 'grace_period', COALESCE(`grace_start_at`, NOW()), NULL)
+                WHERE `id` = ?
+            ");
+            $stmt->execute([
+                $clubName,
+                $adminEmail,
+                $planId,
+                $maxMembers,
+                $customDomain !== '' ? $customDomain : null,
+                $status,
+                $graceDays,
+                $status,
+                $tenantId
+            ]);
+
+            echo json_encode(['status' => 'success', 'message' => "Customer '{$clubName}' updated successfully."]);
+            break;
+
+        // 13. Delete Customer (Tenant)
+        case 'delete_tenant':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $dropDb = !empty($input['drop_db']);
+            if ($tenantId <= 0) {
+                throw new InvalidArgumentException("Tenant ID is required.");
+            }
+            $tStmt = $db->prepare("SELECT `club_name`, `db_name` FROM `saas_tenants` WHERE `id` = ?");
+            $tStmt->execute([$tenantId]);
+            $tRow = $tStmt->fetch();
+            if (!$tRow) {
+                throw new RuntimeException("Customer not found.");
+            }
+
+            $db->prepare("DELETE FROM `saas_tenants` WHERE `id` = ?")->execute([$tenantId]);
+
+            if ($dropDb && !empty($tRow['db_name']) && preg_match('/^easyride_tenant_[a-z0-9_]+$/', $tRow['db_name'])) {
+                $rootDb = get_saas_root_db();
+                $rootDb->exec("DROP DATABASE IF EXISTS `{$tRow['db_name']}`");
+            }
+
+            echo json_encode(['status' => 'success', 'message' => "Customer '{$tRow['club_name']}' removed."]);
+            break;
+
+        // 14. Record Manual Payment / Invoice
+        case 'record_invoice':
+            $tenantId = (int)($input['tenant_id'] ?? 0);
+            $amountCents = max(0, (int)round((float)($input['amount_eur'] ?? 0) * 100));
+            $gateway = strtolower(trim((string)($input['payment_gateway'] ?? 'manual')));
+            $status = strtolower(trim((string)($input['status'] ?? 'paid')));
+            $ref = trim((string)($input['gateway_invoice_id'] ?? ('MAN-' . time())));
+
+            if ($tenantId <= 0 || $amountCents <= 0) {
+                throw new InvalidArgumentException("Valid customer and positive amount are required.");
+            }
+            if (!in_array($gateway, ['stripe', 'iris', 'paypal', 'google_pay', 'apple_pay', 'manual'], true)) {
+                $gateway = 'manual';
+            }
+            if (!in_array($status, ['paid', 'open', 'uncollectible', 'refunded'], true)) {
+                $status = 'paid';
+            }
+
+            $paidAt = ($status === 'paid') ? date('Y-m-d H:i:s') : null;
+            $stmt = $db->prepare("
+                INSERT INTO `saas_invoices` (`tenant_id`, `amount_cents`, `currency`, `payment_gateway`, `gateway_invoice_id`, `status`, `paid_at`)
+                VALUES (?, ?, 'EUR', ?, ?, ?, ?)
+            ");
+            $stmt->execute([$tenantId, $amountCents, $gateway, $ref, $status, $paidAt]);
+
+            if ($status === 'paid') {
+                $db->prepare("UPDATE `saas_tenants` SET `status` = 'active', `grace_start_at` = NULL, `current_period_end` = DATE_ADD(NOW(), INTERVAL 1 MONTH) WHERE `id` = ?")->execute([$tenantId]);
+                $tRow = $db->prepare("SELECT id, slug, club_name, admin_email FROM `saas_tenants` WHERE `id` = ? LIMIT 1");
+                $tRow->execute([$tenantId]);
+                if ($tData = $tRow->fetch()) {
+                    saas_send_payment_receipt_email((int)$tData['id'], (string)$tData['admin_email'], (string)$tData['club_name'], (string)$tData['slug'], $amountCents, $gateway, $ref);
+                }
+            }
+
+            echo json_encode(['status' => 'success', 'id' => (int)$db->lastInsertId(), 'message' => "Payment recorded (€" . number_format($amountCents / 100, 2) . ")."]);
+            break;
+
+        // 15. Update Invoice Status
+        case 'update_invoice_status':
+            $invId = (int)($input['invoice_id'] ?? 0);
+            $status = strtolower(trim((string)($input['status'] ?? 'paid')));
+            if ($invId <= 0 || !in_array($status, ['paid', 'open', 'uncollectible', 'refunded'], true)) {
+                throw new InvalidArgumentException("Valid invoice ID and status required.");
+            }
+            $stmt = $db->prepare("UPDATE `saas_invoices` SET `status` = ?, `paid_at` = IF(? = 'paid', COALESCE(`paid_at`, NOW()), `paid_at`) WHERE `id` = ?");
+            $stmt->execute([$status, $status, $invId]);
+            echo json_encode(['status' => 'success', 'message' => "Invoice #{$invId} marked as " . strtoupper($status) . "."]);
+            break;
+
+        // 16. Update Platform Domain & Superadmin Credentials
+        case 'update_platform_settings':
+            $rootDomain = strtolower(trim((string)($input['app_root_domain'] ?? '')));
+            $graceDays = max(1, min(90, (int)($input['grace_period_default_days'] ?? 14)));
+            $adminEmail = trim((string)($input['admin_email'] ?? ''));
+            $newPass = trim((string)($input['admin_new_password'] ?? ''));
+
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            if ($rootDomain !== '') {
+                $up->execute(['app_root_domain', $rootDomain]);
+            }
+            $up->execute(['grace_period_default_days', (string)$graceDays]);
+            if ($adminEmail !== '') {
+                $up->execute(['admin_email', $adminEmail]);
+                $_SESSION['saas_admin_email'] = $adminEmail;
+            }
+            if ($newPass !== '') {
+                if (strlen($newPass) < 6) {
+                    throw new InvalidArgumentException("New admin password must be at least 6 characters.");
+                }
+                $up->execute(['admin_password_hash', password_hash($newPass, PASSWORD_BCRYPT)]);
+            }
+
+            echo json_encode(['status' => 'success', 'message' => 'Platform & security settings saved.']);
+            break;
+
+        // 17. Update Stripe & Bank Deposit (IBAN) Settings
+        case 'update_stripe_bank_settings':
+            $pairs = [
+                'stripe_enabled'         => !empty($input['stripe_enabled']) ? '1' : '0',
+                'stripe_mode'            => (($input['stripe_mode'] ?? 'test') === 'live') ? 'live' : 'test',
+                'stripe_publishable_key' => trim((string)($input['stripe_publishable_key'] ?? '')),
+                'stripe_secret_key'      => trim((string)($input['stripe_secret_key'] ?? '')),
+                'stripe_webhook_secret'  => trim((string)($input['stripe_webhook_secret'] ?? '')),
+                'bank_deposit_enabled'   => !empty($input['bank_deposit_enabled']) ? '1' : '0',
+                'bank_account_holder'    => trim((string)($input['bank_account_holder'] ?? 'EasyRide Clubs SaaS')),
+                'bank_name'              => trim((string)($input['bank_name'] ?? '')),
+                'bank_iban'              => strtoupper(preg_replace('/\s+/', '', (string)($input['bank_iban'] ?? ''))),
+                'bank_bic'               => strtoupper(trim((string)($input['bank_bic'] ?? ''))),
+            ];
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            foreach ($pairs as $k => $v) {
+                $up->execute([$k, $v]);
+            }
+            echo json_encode(['status' => 'success', 'message' => 'Stripe & Bank Deposit settings saved successfully.']);
+            break;
+
+        // 18. Approve Pending Bank Deposit & Provision Club
+        case 'approve_pending_order':
+            $orderId = (int)($input['order_id'] ?? 0);
+            if ($orderId <= 0) {
+                throw new InvalidArgumentException("Pending order ID is required.");
+            }
+            $oStmt = $db->prepare("SELECT * FROM `saas_pending_orders` WHERE `id` = ? LIMIT 1");
+            $oStmt->execute([$orderId]);
+            $order = $oStmt->fetch();
+            if (!$order) {
+                throw new RuntimeException("Pending order not found.");
+            }
+            if ($order['status'] !== 'pending') {
+                throw new RuntimeException("Order is already {$order['status']}.");
+            }
+
+            $meta = [
+                'slug'        => $order['slug'],
+                'club_name'   => $order['club_name'],
+                'admin_email' => $order['admin_email'],
+                'plan_id'     => $order['plan_id'],
+                'modules'     => json_decode((string)$order['modules'], true) ?: ['core'],
+                'cycle'       => $order['cycle'],
+            ];
+
+            $res = saas_complete_provision_and_login(
+                $meta,
+                (string)$order['gateway'],
+                (int)$order['amount_cents'],
+                (string)$order['order_ref'],
+                [],
+                (string)$order['currency']
+            );
+
+            echo json_encode([
+                'status'  => 'success',
+                'message' => "Deposit {$order['order_ref']} confirmed & '{$order['club_name']}' provisioned!",
+                'data'    => $res
+            ]);
+            break;
+
+        // 19. Cancel Pending Bank Deposit Order
+        case 'cancel_pending_order':
+            $orderId = (int)($input['order_id'] ?? 0);
+            if ($orderId <= 0) {
+                throw new InvalidArgumentException("Pending order ID is required.");
+            }
+            $db->prepare("UPDATE `saas_pending_orders` SET `status` = 'cancelled' WHERE `id` = ? AND `status` = 'pending'")->execute([$orderId]);
+            echo json_encode(['status' => 'success', 'message' => 'Pending order cancelled.']);
+            break;
+
+        // 20. Save SMTP Transactional Email Settings
+        case 'update_smtp_settings':
+            $pairs = [
+                'smtp_enabled'    => !empty($input['smtp_enabled']) ? '1' : '0',
+                'smtp_host'       => trim((string)($input['smtp_host'] ?? '')),
+                'smtp_port'       => (string)max(1, min(65535, (int)($input['smtp_port'] ?? 587))),
+                'smtp_encryption' => in_array(strtolower((string)($input['smtp_encryption'] ?? 'tls')), ['tls', 'ssl', 'none'], true)
+                    ? strtolower((string)$input['smtp_encryption'])
+                    : 'tls',
+                'smtp_user'       => trim((string)($input['smtp_user'] ?? '')),
+                'smtp_pass'       => (string)($input['smtp_pass'] ?? ''),
+                'smtp_from_email' => trim((string)($input['smtp_from_email'] ?? '')),
+                'smtp_from_name'  => trim((string)($input['smtp_from_name'] ?? 'EasyRide Clubs')),
+            ];
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            foreach ($pairs as $k => $v) {
+                $up->execute([$k, $v]);
+            }
+            echo json_encode(['status' => 'success', 'message' => 'SMTP transactional email settings saved.']);
+            break;
+
+        // 21. Send Test Transactional Email
+        case 'send_test_email':
+            $toEmail = trim((string)($input['recipient'] ?? ($_SESSION['saas_admin_email'] ?? '')));
+            if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Please enter a valid recipient email address for the test.');
+            }
+            $html = saas_wrap_email_layout(
+                'SMTP Connectivity Verified',
+                'TEST EMAIL',
+                '<p>This is a live test email from your <strong>EasyRide Clubs SaaS</strong> Backoffice.</p><p>Sent at: <code>' . date('Y-m-d H:i:s') . '</code></p>'
+            );
+            $mailRes = saas_send_email($toEmail, 'EasyRide Clubs — SMTP Test Message', $html, 'test', null);
+            $msg = ($mailRes['status'] === 'sent')
+                ? "Test email dispatched via SMTP to {$toEmail}."
+                : (($mailRes['status'] === 'logged')
+                    ? "SMTP is disabled — message safely recorded in Email Delivery Log for {$toEmail}."
+                    : "SMTP delivery failed: " . ($mailRes['error'] ?? 'Unknown error'));
+            echo json_encode([
+                'status' => $mailRes['status'] === 'failed' ? 'error' : 'success',
+                'delivery_status' => $mailRes['status'],
+                'message' => $msg,
+            ]);
+            break;
+
+        default:
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => "Unknown action: {$action}"]);
+            break;
+    }
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+}

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyRide Portal Design Mockups (Choose 1 of 3)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07090e;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      padding: 44px 24px 64px;
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; }
+    .top { text-align: center; max-width: 740px; margin: 0 auto 44px; }
+    .tag {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 14px;
+    }
+    h1 { font-family: 'Outfit', sans-serif; font-size: clamp(2rem, 4vw, 2.9rem); font-weight: 900; margin-bottom: 12px; }
+    .top p { color: #94a3b8; font-size: 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .card {
+      background: #10141e;
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: rgba(245, 158, 11, 0.5); }
+    .thumb { height: 200px; position: relative; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.8); }
+    .num {
+      position: absolute; top: 14px; left: 14px;
+      background: linear-gradient(135deg, #e8792c, #f59e0b);
+      color: #090b0e; font-weight: 900; font-size: 0.78rem;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .body { padding: 22px; }
+    .body h2 { font-family: 'Outfit', sans-serif; font-size: 1.3rem; margin-bottom: 8px; }
+    .body p { color: #94a3b8; font-size: 0.88rem; line-height: 1.55; margin-bottom: 14px; }
+    .list { list-style: none; display: grid; gap: 6px; font-size: 0.82rem; color: #cbd5e1; margin-bottom: 20px; }
+    .btn {
+      display: block; text-align: center; text-decoration: none;
+      background: linear-gradient(135deg, #e8792c, #f59e0b);
+      color: #0b0e14; font-weight: 800; padding: 12px 16px; border-radius: 10px;
+    }
+    .back { text-align: center; margin-top: 34px; font-size: 0.88rem; }
+    .back a { color: #fbbf24; text-decoration: none; font-weight: 600; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="tag">EasyRide Clubs SaaS &bull; Full-Page Portal Mockups</div>
+      <h1>Choose Your Portal Design Direction</h1>
+      <p>
+        Each full-page mockup showcases all app capabilities, member-count packages (managed in Portal Backoffice), optional add-on modules, folder-based registration (<code>mydomain.com/creteriders</code>), and direct club app login.
+      </p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div>
+          <div class="thumb">
+            <img src="../assets/images/hero-motorcycle-action.jpg" alt="Mockup 1">
+            <span class="num">MOCKUP 01</span>
+          </div>
+          <div class="body">
+            <h2>Tactical Telemetry Command</h2>
+            <p>Dark cockpit theme with live telemetry HUD, tabbed capability deck, member-count slider + sticky order summary.</p>
+            <ul class="list">
+              <li>&#10003; Best for: Motorsport &amp; tech-forward feel</li>
+              <li>&#10003; Interactive 6-capability cockpit stage</li>
+              <li>&#10003; Slider auto-selects Backoffice member tier</li>
+            </ul>
+          </div>
+        </div>
+        <div style="padding:0 22px 22px;">
+          <a href="mockup-1-tactical-command.html" class="btn">Open Full-Page Mockup 1 &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="thumb">
+            <img src="../assets/images/riders-brotherhood-summit.jpg" alt="Mockup 2">
+            <span class="num">MOCKUP 02</span>
+          </div>
+          <div class="body">
+            <h2>Editorial Brotherhood &amp; Expedition</h2>
+            <p>Full-bleed mountain hero with quick club login bar, asymmetric Bento capability grid, and 2-column package builder.</p>
+            <ul class="list">
+              <li>&#10003; Best for: Community, touring &amp; visual storytelling</li>
+              <li>&#10003; Header quick-jump to existing club folder</li>
+              <li>&#10003; Live itemized receipt + instant signup preview</li>
+            </ul>
+          </div>
+        </div>
+        <div style="padding:0 22px 22px;">
+          <a href="mockup-2-editorial-expedition.html" class="btn">Open Full-Page Mockup 2 &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="thumb">
+            <img src="../assets/images/offroad-mountain-trail.jpg" alt="Mockup 3">
+            <span class="num">MOCKUP 03</span>
+          </div>
+          <div class="body">
+            <h2>High-Contrast Hybrid SaaS Studio</h2>
+            <p>Crisp light-mode landing + dark embedded Club App preview frame, role-based capability switcher, and real-time add-on pricing matrix.</p>
+            <ul class="list">
+              <li>&#10003; Best for: Clean European B2B/SaaS clarity</li>
+              <li>&#10003; Shows logged-in Club App right in Hero</li>
+              <li>&#10003; Add-on toggles update all 5 tiers live</li>
+            </ul>
+          </div>
+        </div>
+        <div style="padding:0 22px 22px;">
+          <a href="mockup-3-hybrid-studio.html" class="btn">Open Full-Page Mockup 3 &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="back">
+      <a href="../">&larr; Back to Live Portal Homepage</a> &nbsp;&bull;&nbsp;
+      <a href="../admin/login.php">Open Portal Backoffice &rarr;</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# EasyRide Clubs SaaS — Root Gitignore
+
+# Secrets & Environment Config (never overwrite on Hostinger Git auto-deploy)
+.env
+.env.*
+config.local.php
+saas/config.local.php
+app/config.local.php
+.private/
+
+# Runtime Logs & Schema Markers
+*.log
+logs/
+app/logs/*
+!app/logs/.gitkeep
+!app/logs/.htaccess
+
+# Per-Tenant User Uploads (runtime data)
+app/uploads/tenants/*
+!app/uploads/tenants/.gitkeep
+app/uploads/subscription-receipts/*
+!app/uploads/subscription-receipts/.htaccess
+
+# Caches & Backups
+*.cache
+backups/
+app/backups/
+app/cache/
+*.bak
+*.backup
+*.sql.gz
+*.tmp
+*.temp
+
+# Local Windows / XAMPP Tooling & Old Artifacts
+sync-xampp.ps1
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+EasyRide_Subdomain_Hostinger_Guide.*

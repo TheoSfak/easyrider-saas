@@ -1,0 +1,435 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Checkout Session Handler
+ *
+ * Supports:
+ *   - Free Tier (€0) -> Instant Provisioning + Magic Login
+ *   - PayPal (Live REST Orders v2 or Sandbox)
+ *   - Stripe (Live Checkout Sessions or Sandbox)
+ *   - Bank Deposit (IBAN / Wire Transfer -> Pending Approval Queue)
+ *   - Apple Pay & Google Pay (Wallet Sessions)
+ *   - Greek IRIS QR (EL language)
+ */
+
+declare(strict_types=1);
+
+header('Content-Type: application/json; charset=utf-8');
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/provision_tenant.php';
+require_once __DIR__ . '/payments.php';
+
+$rawInput = file_get_contents('php://input');
+$input    = json_decode($rawInput, true) ?: $_POST;
+
+$masterDb = get_saas_master_db();
+saas_ensure_payment_tables($masterDb);
+
+// Optional sub-action: attach customer deposit reference note to a pending Bank Deposit order
+if (($input['action'] ?? '') === 'submit_deposit_note') {
+    $orderRef = trim((string)($input['order_ref'] ?? ''));
+    $note     = trim((string)($input['deposit_note'] ?? ''));
+    if ($orderRef === '') {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Order reference is required.']);
+        exit;
+    }
+    $stmt = $masterDb->prepare("UPDATE `saas_pending_orders` SET `deposit_note` = ? WHERE `order_ref` = ? AND `status` = 'pending'");
+    $stmt->execute([$note !== '' ? $note : 'Customer confirmed transfer sent', $orderRef]);
+    echo json_encode([
+        'status'  => 'success',
+        'message' => 'Transfer notice recorded. Our team will activate your club as soon as the deposit clears (or approve it in Backoffice).'
+    ]);
+    exit;
+}
+
+$addonPriceMap = saas_get_addon_price_map(true);
+
+$slug       = trim(preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)($input['slug'] ?? '')))), '-');
+$clubName   = trim((string)($input['name'] ?? ''));
+$adminEmail = trim((string)($input['email'] ?? ''));
+$planId     = strtolower(trim((string)($input['plan'] ?? 'cruiser')));
+$cycle      = strtolower(trim((string)($input['cycle'] ?? 'monthly')));
+$gateway    = strtolower(trim((string)($input['gateway'] ?? 'stripe')));
+
+if ($slug === '' || $clubName === '' || $adminEmail === '') {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Club Name, Club URL Slug, and Admin Email are required.']);
+    exit;
+}
+
+if (saas_is_reserved_slug($slug)) {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => "The club address '/{$slug}' is reserved by the platform. Please choose a different slug."]);
+    exit;
+}
+
+$pkg = saas_get_package($planId);
+if (!$pkg) {
+    $pkg = saas_get_package('cruiser');
+    $planId = $pkg ? $pkg['slug'] : 'cruiser';
+}
+
+// Check if slug is already registered
+try {
+    $checkStmt = $masterDb->prepare("SELECT id FROM saas_tenants WHERE slug = ?");
+    $checkStmt->execute([$slug]);
+    if ($checkStmt->fetch()) {
+        http_response_code(409);
+        echo json_encode(['status' => 'error', 'message' => "The club address '" . saas_club_display_url($slug) . "' is already registered."]);
+        exit;
+    }
+} catch (Exception $e) {
+    // Proceed
+}
+
+// Compute Modules & Total Price dynamically from MySQL catalog
+$selectedModules = $input['modules'] ?? [];
+if (is_string($selectedModules)) {
+    $selectedModules = array_filter(array_map('trim', explode(',', $selectedModules)));
+}
+
+$baseMonthly = $pkg ? (float)$pkg['monthly_eur'] : 39.0;
+$baseAnnual  = $pkg ? (float)$pkg['annual_eur'] : ($baseMonthly * 10);
+
+$addonsMonthly = 0.0;
+foreach ($selectedModules as $mod) {
+    if (isset($addonPriceMap[$mod])) {
+        $addonsMonthly += (float)$addonPriceMap[$mod];
+    }
+}
+
+$monthlyTotal = $baseMonthly + $addonsMonthly;
+$totalCharge  = ($cycle === 'annual') ? ($baseAnnual + ($addonsMonthly * 10)) : $monthlyTotal;
+$totalCents   = (int)round($totalCharge * 100);
+
+// CASE 1: Free Tier (€0) -> Instant Provisioning
+if ($baseMonthly <= 0 && $addonsMonthly <= 0) {
+    try {
+        $provisionResult = saas_complete_provision_and_login([
+            'slug'        => $slug,
+            'club_name'   => $clubName,
+            'admin_email' => $adminEmail,
+            'plan_id'     => $planId,
+            'modules'     => $pkg ? $pkg['included_modules'] : ['core'],
+            'cycle'       => $cycle,
+        ], 'manual', 0, 'FREE-' . strtoupper($slug) . '-' . time());
+
+        echo json_encode([
+            'status'       => 'success',
+            'type'         => 'free_instant',
+            'message'      => 'Free club instance provisioned instantly!',
+            'instance_url' => $provisionResult['url'],
+            'details'      => $provisionResult
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        exit;
+    } catch (Exception $e) {
+        http_response_code(500);
+        echo json_encode(['status' => 'error', 'message' => 'Provisioning failed: ' . $e->getMessage()]);
+        exit;
+    }
+}
+
+$metadata = [
+    'slug'        => $slug,
+    'club_name'   => $clubName,
+    'admin_email' => $adminEmail,
+    'plan_id'     => $planId,
+    'modules'     => implode(',', $selectedModules),
+    'cycle'       => $cycle,
+    'total_cents' => $totalCents,
+];
+
+$originBase = saas_public_origin_base();
+
+// CASE 2: Bank Deposit (SEPA / IBAN Wire Transfer -> Pending Approval)
+if ($gateway === 'bank_deposit') {
+    if (get_saas_setting('bank_deposit_enabled', '1') !== '1') {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Bank Deposit is currently disabled by administrator.']);
+        exit;
+    }
+
+    $orderRef = saas_save_pending_order([
+        'slug'         => $slug,
+        'club_name'    => $clubName,
+        'admin_email'  => $adminEmail,
+        'plan_id'      => $planId,
+        'modules'      => $selectedModules,
+        'cycle'        => $cycle,
+        'amount_cents' => $totalCents,
+        'currency'     => 'EUR',
+        'gateway'      => 'bank_deposit',
+    ]);
+
+    echo json_encode([
+        'status'         => 'checkout_ready',
+        'gateway'        => 'bank_deposit',
+        'order_ref'      => $orderRef,
+        'amount_eur'     => number_format($totalCharge, 2, '.', ''),
+        'currency'       => 'EUR',
+        'cycle'          => $cycle,
+        'bank_name'      => get_saas_setting('bank_name', 'Eurobank / SEPA Business'),
+        'account_holder' => get_saas_setting('bank_account_holder', 'EasyRide Clubs SaaS'),
+        'iban'           => get_saas_setting('bank_iban', 'GR1601401010101002320000123'),
+        'bic'            => get_saas_setting('bank_bic', 'ERBKGRAA'),
+        'metadata'       => $metadata,
+        'message'        => 'Bank deposit order created. Transfer with the reference code to activate your club.'
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// CASE 3: PayPal (Live REST v2 or Sandbox)
+if ($gateway === 'paypal') {
+    $paypalEnabled  = (get_saas_setting('paypal_enabled', '1') === '1');
+    $paypalMode     = get_saas_setting('paypal_mode', 'sandbox');
+    $paypalClientId = get_saas_setting('paypal_client_id', '');
+    $paypalCurrency = get_saas_setting('paypal_currency', 'EUR');
+
+    if (!$paypalEnabled) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'PayPal payment gateway is currently disabled by administrator.']);
+        exit;
+    }
+
+    if (saas_paypal_has_live_creds()) {
+        try {
+            $returnUrl = $originBase . '/saas/checkout_return.php?gateway=paypal';
+            $cancelUrl = $originBase . '/index.php?checkout=cancelled';
+            $ppRes = saas_paypal_api('POST', '/v2/checkout/orders', [
+                'intent'         => 'CAPTURE',
+                'purchase_units' => [[
+                    'reference_id' => $slug,
+                    'custom_id'    => json_encode($metadata),
+                    'description'  => "EasyRide Clubs — {$clubName} ({$planId}, {$cycle})",
+                    'amount'       => [
+                        'currency_code' => $paypalCurrency,
+                        'value'         => number_format($totalCharge, 2, '.', ''),
+                    ],
+                ]],
+                'application_context' => [
+                    'brand_name'          => 'EasyRide Clubs',
+                    'landing_page'        => 'LOGIN',
+                    'user_action'         => 'PAY_NOW',
+                    'return_url'          => $returnUrl,
+                    'cancel_url'          => $cancelUrl,
+                ],
+            ]);
+
+            if ($ppRes['code'] >= 200 && $ppRes['code'] < 300 && !empty($ppRes['json']['id'])) {
+                $orderId = (string)$ppRes['json']['id'];
+                $approveUrl = '';
+                foreach ($ppRes['json']['links'] ?? [] as $lnk) {
+                    if (($lnk['rel'] ?? '') === 'approve') {
+                        $approveUrl = (string)$lnk['href'];
+                        break;
+                    }
+                }
+                saas_save_pending_order([
+                    'slug'               => $slug,
+                    'club_name'          => $clubName,
+                    'admin_email'        => $adminEmail,
+                    'plan_id'            => $planId,
+                    'modules'            => $selectedModules,
+                    'cycle'              => $cycle,
+                    'amount_cents'       => $totalCents,
+                    'currency'           => $paypalCurrency,
+                    'gateway'            => 'paypal',
+                    'gateway_session_id' => $orderId,
+                ]);
+
+                echo json_encode([
+                    'status'        => 'checkout_ready',
+                    'gateway'       => 'paypal',
+                    'live_redirect' => true,
+                    'mode'          => $paypalMode,
+                    'order_id'      => $orderId,
+                    'approval_url'  => $approveUrl,
+                    'amount_eur'    => $totalCharge,
+                    'currency'      => $paypalCurrency,
+                    'cycle'         => $cycle,
+                    'metadata'      => $metadata,
+                    'message'       => 'PayPal Checkout order created. Redirecting to PayPal approval.'
+                ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+        } catch (Throwable $e) {
+            // Fall through with explicit error if live credentials failed
+            http_response_code(502);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+            exit;
+        }
+    }
+
+    // Sandbox / Demo Fallback when PayPal REST Client Secret isn't configured yet
+    $orderId = 'ORDER-EZR-' . strtoupper(bin2hex(random_bytes(6)));
+    $approvalUrl = ($paypalMode === 'live')
+        ? "https://www.paypal.com/checkoutnow?token={$orderId}"
+        : "https://www.sandbox.paypal.com/checkoutnow?token={$orderId}";
+
+    echo json_encode([
+        'status'        => 'checkout_ready',
+        'gateway'       => 'paypal',
+        'live_redirect' => false,
+        'mode'          => $paypalMode,
+        'client_id'     => $paypalClientId,
+        'order_id'      => $orderId,
+        'approval_url'  => $approvalUrl,
+        'amount_eur'    => $totalCharge,
+        'currency'      => $paypalCurrency,
+        'cycle'         => $cycle,
+        'metadata'      => $metadata,
+        'message'       => 'PayPal sandbox session ready (enter REST keys in Backoffice for live PayPal redirect).'
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// CASE 4: Apple Pay
+if ($gateway === 'apple_pay') {
+    if (get_saas_setting('apple_pay_enabled', '1') !== '1') {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Apple Pay is currently disabled by administrator.']);
+        exit;
+    }
+
+    $walletSessionId = 'ap_sess_' . bin2hex(random_bytes(8));
+    echo json_encode([
+        'status'                => 'checkout_ready',
+        'gateway'               => 'apple_pay',
+        'session_id'            => $walletSessionId,
+        'merchant_id'           => get_saas_setting('apple_pay_merchant_id', 'merchant.club.easyrider.saas'),
+        'display_name'          => get_saas_setting('apple_pay_display_name', 'EasyRide Motorcycle Clubs'),
+        'country_code'          => 'GR',
+        'currency_code'         => 'EUR',
+        'amount_eur'            => $totalCharge,
+        'supported_networks'    => ['visa', 'masterCard', 'amex'],
+        'merchant_capabilities' => ['supports3DS'],
+        'metadata'              => $metadata,
+        'message'               => 'Apple Pay authorization ready for FaceID / TouchID confirmation.'
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// CASE 5: Google Pay
+if ($gateway === 'google_pay') {
+    if (get_saas_setting('google_pay_enabled', '1') !== '1') {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Google Pay is currently disabled by administrator.']);
+        exit;
+    }
+
+    $walletSessionId = 'gp_sess_' . bin2hex(random_bytes(8));
+    echo json_encode([
+        'status'                => 'checkout_ready',
+        'gateway'               => 'google_pay',
+        'session_id'            => $walletSessionId,
+        'environment'           => get_saas_setting('google_pay_environment', 'TEST'),
+        'merchant_id'           => get_saas_setting('google_pay_merchant_id', 'BCR2DN4TXEXAMPLE'),
+        'merchant_name'         => get_saas_setting('google_pay_merchant_name', 'EasyRide Clubs SaaS'),
+        'currency_code'         => 'EUR',
+        'amount_eur'            => $totalCharge,
+        'allowed_auth_methods'  => ['PAN_ONLY', 'CRYPTOGRAM_3DS'],
+        'allowed_card_networks' => ['VISA', 'MASTERCARD', 'AMEX', 'DISCOVER'],
+        'metadata'              => $metadata,
+        'message'               => 'Google Pay authorization ready for 1-click wallet confirmation.'
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// CASE 6: Greek IRIS QR (Greek UI)
+if ($gateway === 'iris') {
+    $irisRef = 'EZR-' . strtoupper($slug) . '-' . time();
+    $qrPayload = 'IRIS://PAY?MERCHANT=' . SAAS_IRIS_MERCHANT_ID . "&AMOUNT={$totalCharge}.00&REF={$irisRef}";
+
+    echo json_encode([
+        'status'       => 'checkout_ready',
+        'gateway'      => 'iris',
+        'payment_ref'  => $irisRef,
+        'amount_eur'   => $totalCharge,
+        'qr_data'      => $qrPayload,
+        'metadata'     => $metadata,
+        'instructions' => 'Scan via your Greek Banking App (Alpha Bank, Eurobank, NBG, Piraeus) using IRIS Payments.'
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// CASE 7: Stripe Checkout (Live API when secret key is configured, otherwise sandbox simulation)
+if (get_saas_setting('stripe_enabled', '1') !== '1') {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => 'Stripe payment gateway is currently disabled by administrator.']);
+    exit;
+}
+
+if (saas_stripe_has_live_key()) {
+    try {
+        $successUrl = $originBase . '/saas/checkout_return.php?gateway=stripe&session_id={CHECKOUT_SESSION_ID}';
+        $cancelUrl  = $originBase . '/index.php?checkout=cancelled';
+        $stripeParams = [
+            'mode'                                          => 'payment',
+            'success_url'                                   => $successUrl,
+            'cancel_url'                                    => $cancelUrl,
+            'customer_email'                                => $adminEmail,
+            'client_reference_id'                           => $slug,
+            'line_items[0][quantity]'                       => 1,
+            'line_items[0][price_data][currency]'           => 'eur',
+            'line_items[0][price_data][unit_amount]'        => $totalCents,
+            'line_items[0][price_data][product_data][name]' => "EasyRide Clubs — {$clubName} ({$planId}, {$cycle})",
+            'metadata[slug]'                                => $slug,
+            'metadata[club_name]'                           => $clubName,
+            'metadata[admin_email]'                         => $adminEmail,
+            'metadata[plan_id]'                             => $planId,
+            'metadata[modules]'                             => implode(',', $selectedModules),
+            'metadata[cycle]'                               => $cycle,
+            'metadata[total_cents]'                         => (string)$totalCents,
+        ];
+
+        $stRes = saas_stripe_api('POST', '/checkout/sessions', $stripeParams);
+        if ($stRes['code'] >= 200 && $stRes['code'] < 300 && !empty($stRes['json']['url'])) {
+            $sessionId = (string)$stRes['json']['id'];
+            saas_save_pending_order([
+                'slug'               => $slug,
+                'club_name'          => $clubName,
+                'admin_email'        => $adminEmail,
+                'plan_id'            => $planId,
+                'modules'            => $selectedModules,
+                'cycle'              => $cycle,
+                'amount_cents'       => $totalCents,
+                'currency'           => 'EUR',
+                'gateway'            => 'stripe',
+                'gateway_session_id' => $sessionId,
+            ]);
+
+            echo json_encode([
+                'status'        => 'checkout_ready',
+                'gateway'       => 'stripe',
+                'live_redirect' => true,
+                'session_id'    => $sessionId,
+                'checkout_url'  => (string)$stRes['json']['url'],
+                'amount_eur'    => $totalCharge,
+                'cycle'         => $cycle,
+                'metadata'      => $metadata,
+                'message'       => 'Stripe Checkout session created. Redirecting to Stripe.'
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        $errMsg = $stRes['json']['error']['message'] ?? ('Stripe HTTP ' . $stRes['code']);
+        throw new RuntimeException($errMsg);
+    } catch (Throwable $e) {
+        http_response_code(502);
+        echo json_encode(['status' => 'error', 'message' => 'Stripe API Error: ' . $e->getMessage()]);
+        exit;
+    }
+}
+
+$sessionId = 'cs_ezr_' . bin2hex(random_bytes(10));
+echo json_encode([
+    'status'        => 'checkout_ready',
+    'gateway'       => 'stripe',
+    'live_redirect' => false,
+    'session_id'    => $sessionId,
+    'checkout_url'  => "https://checkout.stripe.com/c/pay/{$sessionId}",
+    'amount_eur'    => $totalCharge,
+    'cycle'         => $cycle,
+    'metadata'      => $metadata,
+    'message'       => 'Stripe sandbox session ready (enter sk_test_/sk_live_ key in Backoffice for live Stripe redirect).'
+], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

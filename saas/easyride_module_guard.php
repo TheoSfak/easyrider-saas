@@ -1,0 +1,214 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Modular Licensing & Feature Guard Helper
+ *
+ * Include this file in EasyRide core (e.g. includes/bootstrap.php or includes/functions.php):
+ *   require_once __DIR__ . '/../saas/easyride_module_guard.php';
+ */
+
+declare(strict_types=1);
+
+/**
+ * Checks if a specific SaaS module is active for the current tenant.
+ *
+ * Available modules:
+ *   - 'core'        : Basic Roster, Calendar & Static GPX Route Planning (Always enabled)
+ *   - 'live_radar'  : Real-time Sweeper/Buddy GPS Telemetry & Android Companion App
+ *   - 'academy'     : Rider Academy, Safety Quizzes, Exams & Certificates
+ *   - 'treasury'    : Club Dues Billing, IRIS QR bank payments & Automated PDF Receipts
+ *   - 'inventory'   : Club Gear, Radios, Vests & Shelf Barcodes
+ *   - 'domain'      : Custom White-Label Domain
+ */
+function easyride_has_module(string $module): bool {
+    // In local dev/standalone mode, default to true
+    if (!defined('EASYRIDE_SAAS_TENANT')) {
+        return true;
+    }
+
+    $activeModules = $GLOBALS['EASYRIDE_TENANT_CONFIG']['modules'] ?? ['core'];
+    if ($module === 'live_radar' || $module === 'radar') {
+        return in_array('live_radar', $activeModules, true) || in_array('radar', $activeModules, true);
+    }
+    return in_array($module, $activeModules, true);
+}
+
+/**
+ * Checks whether adding a non-guest member would exceed the tenant's plan limit.
+ * Returns null if allowed, or an actionable error message if the quota is reached.
+ */
+function easyride_member_limit_error(?PDO $pdo = null): ?string {
+    if (!defined('EASYRIDE_SAAS_TENANT')) {
+        return null;
+    }
+    $maxMembers = (int)($GLOBALS['EASYRIDE_TENANT_CONFIG']['max_members'] ?? 0);
+    if ($maxMembers <= 0) {
+        return null;
+    }
+    $db = $pdo ?? ($GLOBALS['pdo'] ?? null);
+    if (!$db instanceof PDO) {
+        return null;
+    }
+    $currentCount = (int)$db->query("SELECT COUNT(*) FROM `users` WHERE COALESCE(`is_guest`, 0) = 0")->fetchColumn();
+    if ($currentCount >= $maxMembers) {
+        $slug = $GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '';
+        $billingHint = ($slug !== '' && function_exists('saas_club_href'))
+            ? saas_club_href($slug, 'billing')
+            : '';
+        return "Το όριο μελών του πακέτου σας ({$currentCount}/{$maxMembers}) έχει συμπληρωθεί. Αναβαθμίστε το πακέτο σας"
+            . ($billingHint ? " ({$billingHint})" : "") . " για να προσθέσετε περισσότερα μέλη.";
+    }
+    return null;
+}
+
+/**
+ * Guard function to protect a page. If the module is not active,
+ * halts execution or renders an elegant upgrade prompt.
+ */
+function easyride_require_module(string $module, string $moduleTitle = '', string $upgradeUrl = ''): void {
+    if (easyride_has_module($module)) {
+        return;
+    }
+
+    if ($upgradeUrl === '') {
+        $slug = $GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '';
+        $upgradeUrl = ($slug !== '' && function_exists('saas_club_href'))
+            ? saas_club_href($slug, 'billing')
+            : '/saas/club_billing.php';
+    }
+
+    $title = $moduleTitle ?: ucfirst(str_replace('_', ' ', $module));
+    
+    // Render upgrade modal / screen
+    ?>
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>Module Required — <?= htmlspecialchars($title) ?></title>
+        <style>
+            body {
+                background: #0d1017;
+                color: #f8fafc;
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 100vh;
+                margin: 0;
+                padding: 20px;
+                box-sizing: border-box;
+            }
+            .lock-card {
+                background: #141722;
+                border: 1px solid rgba(232, 121, 44, 0.4);
+                border-radius: 16px;
+                max-width: 520px;
+                width: 100%;
+                padding: 36px;
+                text-align: center;
+                box-shadow: 0 20px 50px rgba(0,0,0,0.8), 0 0 30px rgba(232, 121, 44, 0.15);
+            }
+            .lock-icon {
+                font-size: 3rem;
+                margin-bottom: 16px;
+            }
+            h2 {
+                color: #f2b134;
+                margin: 0 0 12px;
+                font-size: 1.6rem;
+            }
+            p {
+                color: #94a3b8;
+                font-size: 0.95rem;
+                line-height: 1.6;
+                margin-bottom: 24px;
+            }
+            .upgrade-btn {
+                display: inline-block;
+                background: linear-gradient(135deg, #e8792c 0%, #f2b134 100%);
+                color: #120e0a;
+                font-weight: 700;
+                text-decoration: none;
+                padding: 12px 28px;
+                border-radius: 10px;
+                font-size: 1rem;
+                transition: transform 0.2s ease;
+            }
+            .upgrade-btn:hover {
+                transform: translateY(-2px);
+            }
+            .back-link {
+                display: block;
+                margin-top: 16px;
+                color: #64748b;
+                text-decoration: none;
+                font-size: 0.85rem;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="lock-card">
+            <div class="lock-icon">🔒</div>
+            <h2><?= htmlspecialchars($title) ?> Module Locked</h2>
+            <p>
+                Your club subscription currently does not include the <strong><?= htmlspecialchars($title) ?></strong> module.
+                Activate this add-on to unlock live formation tracking, GPS radar, and high-frequency telemetry for all members.
+            </p>
+            <a href="<?= htmlspecialchars($upgradeUrl) ?>" class="upgrade-btn">Activate Module in Club Portal</a>
+            <a href="javascript:history.back()" class="back-link">← Return to Dashboard</a>
+        </div>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+
+/**
+ * Renders a grace period alert banner at the top of the club dashboard
+ * if the tenant's payment renewal is overdue.
+ */
+function easyride_render_grace_period_banner(): void {
+    if (!isset($GLOBALS['EASYRIDE_TENANT_CONFIG']['status']) || $GLOBALS['EASYRIDE_TENANT_CONFIG']['status'] !== 'grace_period') {
+        return;
+    }
+
+    $daysLeft = $GLOBALS['EASYRIDE_TENANT_CONFIG']['grace_days_remaining'] ?? 7;
+    $slug = $GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '';
+    $billingHref = function_exists('saas_club_href')
+        ? saas_club_href($slug, 'billing')
+        : ('club_billing.php?club=' . urlencode($slug));
+    ?>
+    <div style="background:linear-gradient(90deg, #b45309 0%, #d97706 100%); color:#fff; padding:10px 20px; font-size:0.9rem; font-weight:600; text-align:center; position:sticky; top:0; z-index:9999; box-shadow:0 2px 10px rgba(0,0,0,0.3);">
+        ⚠️ <strong>Subscription Notice:</strong> Your monthly renewal is overdue. Your club instance is in a <strong>Grace Period (<?= (int)$daysLeft ?> days remaining)</strong>. 
+        <a href="<?= htmlspecialchars($billingHref) ?>" style="color:#fef08a; text-decoration:underline; margin-left:8px; font-weight:700;">Update Payment Method</a>
+    </div>
+    <?php
+}
+
+/**
+ * Renders a sticky impersonation topbar if Superadmin is logged in as Club President
+ */
+function easyride_render_impersonation_banner(): void {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    if (empty($_SESSION['is_impersonating'])) {
+        return;
+    }
+
+    $presName = $_SESSION['user_name'] ?? 'Road Captain';
+    $slug = $_SESSION['tenant_slug'] ?? ($GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '');
+    $billingHref = function_exists('saas_club_href')
+        ? saas_club_href($slug, 'billing')
+        : ('club_billing.php?club=' . urlencode($slug));
+    $exitHref = (function_exists('saas_base_path') ? saas_base_path() : '') . '/saas/magic_login.php?exit_impersonation=1&club=' . urlencode($slug);
+    ?>
+    <div style="background:linear-gradient(90deg, #3730a3 0%, #6366f1 100%); color:#fff; padding:8px 16px; font-size:0.85rem; font-weight:600; text-align:center; position:sticky; top:0; z-index:10001; box-shadow:0 3px 12px rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;">
+        <span>👑 <strong>Superadmin Mode:</strong> Impersonating <strong><?= htmlspecialchars($presName) ?></strong> (President)</span>
+        <a href="<?= htmlspecialchars($billingHref) ?>" style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; transition:background 0.2s;">💳 Club Billing Portal</a>
+        <a href="<?= htmlspecialchars($exitHref) ?>" style="background:#dc2626; color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; font-weight:700;">🚪 Return to Superadmin</a>
+    </div>
+    <?php
+}
+

@@ -1,0 +1,21 @@
+# ==============================================================================
+# EasyRide Clubs SaaS — Apache Wildcard Subdomain & Path Rewrites
+# ==============================================================================
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. Forward Subdomain to Tenant Router if not admin or www
+    RewriteCond %{HTTP_HOST} ^([a-z0-9-]+)\.easyrider\.club$ [NC]
+    RewriteCond %1 !^(www|admin|api)$ [NC]
+    RewriteRule ^(.*)$ saas/tenant_router.php?club=%1 [QSA,L]
+
+    # 2. Forward /clubs/{slug}/ path alias to Tenant Router
+    RewriteRule ^clubs/([a-z0-9-]+)/?$ saas/tenant_router.php?club=$1 [QSA,L]
+
+    # 3. Security: Deny direct access to SQL schemas & sensitive files
+    <FilesMatch "\.(sql|log|md|env)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>

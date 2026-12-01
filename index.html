@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyRide Clubs SaaS — The Operating System for Motorcycle Clubs</title>
+  <meta name="description" content="Turn your motorcycle club into a connected community. Real-time GPS ride mode, sweeper tracking, GPX route dispatch, member rosters, and automated dues billing.">
+  <link rel="icon" type="image/png" href="assets/images/logo.png">
+  <meta http-equiv="refresh" content="0; url=index.php">
+  <script>window.location.replace("index.php");</script>
+
+  <!-- Google Fonts: Outfit (Bold Headings) & Plus Jakarta Sans (Readable UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="#" class="brand-logo" id="navLogo">
+        <img src="assets/images/logo.png" alt="EasyRide Clubs Logo" onerror="this.src='https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=80&q=80'">
+        <span>EasyRide <span class="highlight">Clubs</span></span>
+        <span class="brand-badge">SaaS</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#convoy-showcase" class="nav-link">Pack Convoy</a></li>
+        <li><a href="#showcase" class="nav-link">Ride Mode Radar</a></li>
+        <li><a href="#pricing" class="nav-link">Packages & Plans</a></li>
+        <li><a href="#admin-preview" class="nav-link">SaaS Control Room</a></li>
+        <li><a href="#faq" class="nav-link">FAQ</a></li>
+      </ul>
+
+      <div class="nav-actions">
+        <a href="#admin-preview" class="btn btn-secondary btn-sm" id="btnSaaSPreview">SaaS Admin Demo</a>
+        <button class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser" id="btnLaunchClubNav">Start Your Club</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero" id="hero">
+    <div class="container">
+      <div class="hero-pill">
+        <span class="hero-pill-dot"></span>
+        <span>Multi-Tenant Cloud Platform for Motorcycle Clubs & Touring Groups</span>
+      </div>
+
+      <h1 class="hero-title">
+        The Ultimate Operating System for <br>
+        <span class="text-gradient">Motorcycle Clubs & Federations</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Empower your pack with real-time GPS formation radar, buddy & sweeper safety tracking, GPX route planning, member rosters, and automated monthly dues collection. Each club gets their own private instance and dedicated domain.
+      </p>
+
+      <!-- Instant Club Subdomain / Slug Finder Widget -->
+      <div class="subdomain-checker-card" id="domainChecker">
+        <label class="checker-label" for="clubSlugInput">Claim Your Dedicated Club Address</label>
+        <div class="checker-input-group">
+          <span class="checker-prefix">https://</span>
+          <input type="text" id="clubSlugInput" class="checker-input" placeholder="iron-riders" value="iron-riders" spellcheck="false" autocomplete="off">
+          <span class="checker-suffix">.easyrider.club</span>
+          <button class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser" id="btnClaimDomain">Claim Club Domain</button>
+        </div>
+        <div class="checker-feedback" id="checkerFeedback">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span><strong>iron-riders.easyrider.club</strong> is available for instant launch!</span>
+        </div>
+      </div>
+
+      <!-- Multi-Vehicle Fleet Slider (Motorcycles, 4x4 Overland, Mud Trophy, Desert Safari) -->
+      <div class="hero-visual-col" style="margin-top: 30px;">
+        
+        <!-- Mode Tabs / Pills -->
+        <div class="hero-slider-tabs" id="heroSliderTabs">
+          <button class="hero-slider-tab active" data-slide="0" id="heroTabMotors">
+            <span>🏍️ Motor Clubs</span>
+          </button>
+          <button class="hero-slider-tab" data-slide="1" id="heroTabOverland">
+            <span>🚙 4x4 Overland</span>
+          </button>
+          <button class="hero-slider-tab" data-slide="2" id="heroTabMud">
+            <span>🚜 Mud Trophy</span>
+          </button>
+          <button class="hero-slider-tab" data-slide="3" id="heroTabSafari">
+            <span>🏜️ Desert Safari</span>
+          </button>
+        </div>
+
+        <div class="hero-photo-card" id="heroSliderCard">
+          
+          <!-- Slides Track / Wrapper -->
+          <div class="hero-slides-wrapper" id="heroSlidesWrapper">
+            
+            <!-- Slide 0: Motorcycle Clubs & Pack Formation -->
+            <div class="hero-slide active" data-slide-index="0">
+              <div class="hero-telemetry-badge">
+                <span class="telemetry-pulse"></span>
+                <span>96 KM/H • 42° LEAN</span>
+              </div>
+              <div class="hero-captain-badge">
+                <span>⚡ ROAD CAPTAIN LEAD</span>
+              </div>
+              <img src="assets/images/hero-motorcycle-action.jpg" alt="Motorcycle Pack Leaning on Alpine Mountain Hairpin" class="hero-action-photo">
+              <div class="hero-photo-hud">
+                <div class="hud-item">
+                  <div class="hud-label">Formation Speed</div>
+                  <div class="hud-val" style="color:#10b981;">96 km/h</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Pack Spread</div>
+                  <div class="hud-val">340 meters</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Sweeper Guard</div>
+                  <div class="hud-val" style="color:#10b981;">CONNECTED</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Elevation</div>
+                  <div class="hud-val">2,504m Pass</div>
+                </div>
+              </div>
+              <div class="hero-mini-radar" title="Live Sweeper Radar Blip Active">
+                <div class="mini-radar-sweep"></div>
+                <div class="mini-blip lead" style="top:30%; left:62%;"></div>
+                <div class="mini-blip wing" style="top:48%; left:45%;"></div>
+                <div class="mini-blip sweeper" style="top:74%; left:28%;"></div>
+              </div>
+            </div>
+
+            <!-- Slide 1: 4x4 Overland & High Ridge Convoys -->
+            <div class="hero-slide" data-slide-index="1">
+              <div class="hero-telemetry-badge">
+                <span class="telemetry-pulse" style="background:#38bdf8; box-shadow:0 0 12px #38bdf8;"></span>
+                <span style="color:#38bdf8;">LEAD SCOUT 4X4 • 2,640M ELEVATION</span>
+              </div>
+              <div class="hero-captain-badge" style="border-color:rgba(56,189,248,0.4); color:#bae6fd;">
+                <span>🚙 4X4 CONVOY COMMAND</span>
+              </div>
+              <img src="assets/images/safari-overland-fleet.jpg" alt="Alpine 4x4 Overland Rigs Crossing Mountain River" class="hero-action-photo">
+              <div class="hero-photo-hud">
+                <div class="hud-item">
+                  <div class="hud-label">Convoy Spacing</div>
+                  <div class="hud-val" style="color:#38bdf8;">45m Buffer</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Water Fording</div>
+                  <div class="hud-val">65cm Cleared</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Winch Sweeper</div>
+                  <div class="hud-val" style="color:#10b981;">LOCKED (80M)</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Topo GPX</div>
+                  <div class="hud-val">PASS 2,640M</div>
+                </div>
+              </div>
+              <div class="hero-mini-radar" title="4x4 Staggered Convoy Radar">
+                <div class="mini-radar-sweep"></div>
+                <div class="mini-blip lead" style="top:25%; left:50%; background:#38bdf8; color:#38bdf8;"></div>
+                <div class="mini-blip wing" style="top:44%; left:40%; background:#38bdf8; color:#38bdf8;"></div>
+                <div class="mini-blip wing" style="top:58%; left:55%; background:#38bdf8; color:#38bdf8;"></div>
+                <div class="mini-blip sweeper" style="top:76%; left:35%;"></div>
+              </div>
+            </div>
+
+            <!-- Slide 2: Mud Trophy & Extreme Winch Crawl -->
+            <div class="hero-slide" data-slide-index="2">
+              <div class="hero-telemetry-badge">
+                <span class="telemetry-pulse" style="background:#f59e0b; box-shadow:0 0 12px #f59e0b;"></span>
+                <span style="color:#fcd34d;">12,000 LBS WINCH • ANCHOR LOCKED</span>
+              </div>
+              <div class="hero-captain-badge" style="border-color:rgba(245,158,11,0.4); color:#fef3c7;">
+                <span>🚜 HEAVY RECOVERY UNIMOG</span>
+              </div>
+              <img src="assets/images/offroad-mud-trophy.jpg" alt="Extreme 4x4 Mud Trophy Winch Obstacle" class="hero-action-photo">
+              <div class="hero-photo-hud">
+                <div class="hud-item">
+                  <div class="hud-label">Vehicle Tilt</div>
+                  <div class="hud-val" style="color:#f59e0b;">28° Roll (Safe)</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Obstacle Stage</div>
+                  <div class="hud-val">Gate 04 / 06</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Tire Deflation</div>
+                  <div class="hud-val" style="color:#10b981;">12 PSI ROCK</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Sweeper Extraction</div>
+                  <div class="hud-val" style="color:#10b981;">ON-SCENE</div>
+                </div>
+              </div>
+              <div class="hero-mini-radar" title="Extreme Mud Trophy Radar">
+                <div class="mini-radar-sweep"></div>
+                <div class="mini-blip lead" style="top:35%; left:48%; background:#f59e0b; color:#f59e0b;"></div>
+                <div class="mini-blip wing" style="top:52%; left:36%; background:#f59e0b; color:#f59e0b;"></div>
+                <div class="mini-blip sweeper" style="top:70%; left:65%;"></div>
+              </div>
+            </div>
+
+            <!-- Slide 3: Desert Dunes Safari & Buggy Rally -->
+            <div class="hero-slide" data-slide-index="3">
+              <div class="hero-telemetry-badge">
+                <span class="telemetry-pulse" style="background:#ef4444; box-shadow:0 0 12px #ef4444;"></span>
+                <span style="color:#fca5a5;">DESERT STAGE 04 • 84 KM/H</span>
+              </div>
+              <div class="hero-captain-badge" style="border-color:rgba(239,68,68,0.4); color:#fee2e2;">
+                <span>🚩 SAFARI GUIDE BEACON</span>
+              </div>
+              <img src="assets/images/desert-safari-rally.jpg" alt="Commercial Desert Safari Convoys and Dune Buggies" class="hero-action-photo">
+              <div class="hero-photo-hud">
+                <div class="hud-item">
+                  <div class="hud-label">Guest Manifest</div>
+                  <div class="hud-val" style="color:#34d399;">28 PAX / 3 Guides</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Dune Bearing</div>
+                  <div class="hud-val">198° SSW Crest</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Engine Oil &amp; Coolant</div>
+                  <div class="hud-val" style="color:#10b981;">88°C OPTIMAL</div>
+                </div>
+                <div class="hud-item">
+                  <div class="hud-label">Fleet Sweeper</div>
+                  <div class="hud-val" style="color:#10b981;">DUAL RIGS</div>
+                </div>
+              </div>
+              <div class="hero-mini-radar" title="Desert Dune Radar">
+                <div class="mini-radar-sweep"></div>
+                <div class="mini-blip lead" style="top:28%; left:60%; background:#f59e0b; color:#f59e0b;"></div>
+                <div class="mini-blip wing" style="top:42%; left:35%; background:#10b981; color:#10b981;"></div>
+                <div class="mini-blip wing" style="top:55%; left:68%; background:#10b981; color:#10b981;"></div>
+                <div class="mini-blip sweeper" style="top:76%; left:45%;"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Arrow Navigation Buttons -->
+          <button class="hero-slider-arrow prev" id="heroSlidePrev" aria-label="Previous Vehicle Slide">‹</button>
+          <button class="hero-slider-arrow next" id="heroSlideNext" aria-label="Next Vehicle Slide">›</button>
+
+          <!-- Dots -->
+          <div class="hero-slider-dots" id="heroSlideDots">
+            <span class="hero-dot active" data-slide="0"></span>
+            <span class="hero-dot" data-slide="1"></span>
+            <span class="hero-dot" data-slide="2"></span>
+            <span class="hero-dot" data-slide="3"></span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- High-Octane Convoy & Mountain Expedition Showcase -->
+  <section class="section convoy-expedition-section" id="convoy-showcase">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Tested on High Mountain Passes &amp; Open Highways</span>
+        <h2 class="section-title">Engineered for the Road Captain, Sweeper &amp; Pack</h2>
+        <p class="section-desc">
+          Whether leading a 15-bike local Sunday sprint or organizing a 150-rider trans-continental expedition, EasyRide keeps the pack in formation, synchronized and connected.
+        </p>
+      </div>
+
+      <div class="convoy-grid">
+        <!-- Showcase Card 1: The Pack Formation Convoy -->
+        <div class="convoy-card">
+          <div class="convoy-img-wrap">
+            <img src="assets/images/convoy-pack-ride.jpg" alt="Tight Convoy Formation of Motorcycle Club Riders at Sunset" class="convoy-img">
+            <div class="convoy-img-badge">
+              <span class="convoy-live-dot"></span>
+              <span>STAGGERED FORMATION • 18 BIKES IN PACK</span>
+            </div>
+          </div>
+          <div class="convoy-card-body">
+            <div class="convoy-card-tag">BROTHERHOOD FORMATION RIDE</div>
+            <h3 class="convoy-card-title">Real-Time Pack Formation Telemetry</h3>
+            <p class="convoy-card-desc">
+              Keep every motorcycle in sight. The Road Captain sets convoy pacing while the Sweeper (rear guard) automatically reports convoy gap, dropped riders, or traffic splits through real-time telemetry.
+            </p>
+            <div class="convoy-pills">
+              <span class="convoy-pill">⚡ Staggered Pack Radar</span>
+              <span class="convoy-pill">📡 Sweeper Proximity Guard</span>
+              <span class="convoy-pill">🎙️ Voice Alert Intercom</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Showcase Card 2: Wild Mountain & Offroad Trail -->
+        <div class="convoy-card">
+          <div class="convoy-img-wrap">
+            <img src="assets/images/offroad-mountain-trail.jpg" alt="Dual Sport Adventure Motorcycle on Mountain Dirt Trail at Sunset" class="convoy-img">
+            <div class="convoy-img-badge">
+              <span class="convoy-live-dot" style="background:#10b981; box-shadow:0 0 10px #10b981;"></span>
+              <span>OFFLINE TRAIL GPX • ELEVATION 2,480M</span>
+            </div>
+          </div>
+          <div class="convoy-card-body">
+            <div class="convoy-card-tag">HIGH-ALPINE ADVENTURE &amp; DUAL-SPORT</div>
+            <h3 class="convoy-card-title">Zero-Signal Mountain Trail Caching</h3>
+            <p class="convoy-card-desc">
+              Cell towers disappear in deep mountain valleys and alpine ridges. EasyRide caches full GPX breadcrumb paths and member locations offline, syncing automatically when coverage returns.
+            </p>
+            <div class="convoy-pills">
+              <span class="convoy-pill">🗺️ Offline GPX Trail Maps</span>
+              <span class="convoy-pill">🏔️ Mountain Incline Telemetry</span>
+              <span class="convoy-pill">🆘 Offline SOS Beacon</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Safari Runs, 4x4 Fleets & Off-Road Expeditions Section -->
+  <section class="safari-fleets-section" id="safari-fleets">
+    <div class="container">
+      
+      <!-- Section Header -->
+      <div class="section-header text-center">
+        <div class="safari-badge-pulse">
+          <span>🚙 Beyond Two Wheels • 4x4, Overland &amp; Fleet Operations</span>
+        </div>
+        <h2 class="section-title">Engineered for 4x4 Fleets, Safari Runs &amp; Off-Road Convoys</h2>
+        <p class="section-desc">
+          EasyRide is not just for motorcycle packs. Whether you operate a commercial safari tour fleet ("στόλος 4x4"), lead high-alpine overland expeditions, or manage extreme mud trophy exhibitions, EasyRide gives your vehicles unified GPS radar, sweeper winch recovery, passenger manifests, and radio telemetry.
+        </p>
+      </div>
+
+      <!-- Interactive Mockup Chooser Tabs -->
+      <div class="safari-tab-bar" id="safariTabBar">
+        <button class="safari-tab-btn" data-mockup="overland" id="tabMockupOverland">
+          🏔️ Mockup 1: Alpine Overland &amp; River Fleet
+        </button>
+        <button class="safari-tab-btn" data-mockup="desert" id="tabMockupDesert">
+          🏜️ Mockup 2: Desert Dunes Safari &amp; Buggy Rally
+        </button>
+        <button class="safari-tab-btn active" data-mockup="mud" id="tabMockupMud">
+          🚜 Mockup 3: Extreme Mud Trophy &amp; Winch Crawl
+        </button>
+      </div>
+
+      <!-- Active Mockup Featured Viewer (Dynamic Display) -->
+      <div class="safari-featured-viewer" id="safariFeaturedViewer">
+        <!-- Visual with Floating Telemetry HUD -->
+        <div class="safari-featured-visual">
+          <div class="safari-hud-tag-top" id="safariHudTop">
+            <span class="telemetry-pulse" style="background:#f59e0b; box-shadow:0 0 12px #f59e0b;"></span>
+            <span id="safariHudTopText">WINCH ANCHOR DEPLOYED • 12,000 LBS</span>
+          </div>
+
+          <div class="safari-hud-tag-right" id="safariHudRight">
+            <span id="safariHudRightText">⚠️ EXTREME MUD BOG STAGE</span>
+          </div>
+
+          <img src="assets/images/offroad-mud-trophy.jpg" alt="Extreme 4x4 Mud Trophy Winch Expedition" id="safariFeaturedImg" class="safari-featured-img">
+
+          <!-- Bottom Cockpit HUD Overlay -->
+          <div class="safari-hud-cockpit-overlay" id="safariCockpitOverlay">
+            <div class="hud-stat-box">
+              <span class="hud-stat-lbl">Vehicle Tilt / Roll</span>
+              <span class="hud-stat-val" id="hudStat1">28° Roll • 32° Pitch (Safe)</span>
+            </div>
+            <div class="hud-stat-box">
+              <span class="hud-stat-lbl">Obstacle Progression</span>
+              <span class="hud-stat-val" id="hudStat2">Gate 04 / 06 Cleared</span>
+            </div>
+            <div class="hud-stat-box">
+              <span class="hud-stat-lbl">Recovery Sweeper Status</span>
+              <span class="hud-stat-val" id="hudStat3" style="color:var(--accent-amber);">On-Scene (Unimog 6x6)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Featured Details Column -->
+        <div class="safari-featured-details">
+          <div>
+            <div class="safari-tag-indicator" id="safariDetailTag">
+              <span>⚡ MOCKUP 03 • OFF-ROAD TROPHY &amp; EXHIBITIONS</span>
+            </div>
+            <h3 class="safari-featured-title" id="safariDetailTitle">
+              Extreme Mud Trophy Exhibitions &amp; Heavy Winch Recovery Ops
+            </h3>
+            <p class="safari-featured-desc" id="safariDetailDesc">
+              Tailored for extreme 4x4 challenge trials, winch competitions, rock crawling, and heavy recovery coordination. Coordinates technical obstacle bottlenecks, winch anchor safety perimeters, roll-angle alerts, and sweeper tractor recovery dispatch.
+            </p>
+
+            <div class="safari-specs-list" id="safariSpecsList">
+              <div class="safari-spec-item">
+                <span class="safari-spec-k">Fleet / Stolos Type</span>
+                <span class="safari-spec-v" id="specVal1">Modified Crawlers &amp; Trophy Trucks</span>
+              </div>
+              <div class="safari-spec-item">
+                <span class="safari-spec-k">Radar Spacing</span>
+                <span class="safari-spec-v" id="specVal2">Obstacle Gate Staggered Queue</span>
+              </div>
+              <div class="safari-spec-item">
+                <span class="safari-spec-k">Map &amp; Topography</span>
+                <span class="safari-spec-v" id="specVal3">Contour Elevation &amp; Winch Anchor Points</span>
+              </div>
+              <div class="safari-spec-item">
+                <span class="safari-spec-k">Emergency Support</span>
+                <span class="safari-spec-v" id="specVal4">Heavy Tractor / Unimog 6x6 Extraction</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="safari-action-row">
+            <button class="btn btn-primary open-checkout-btn" data-plan="cruiser" id="btnLaunchFleet">
+              🚀 Launch Fleet Instance for 4x4 / Safari
+            </button>
+            <a href="#safari-mockups-grid" class="btn btn-outline btn-sm">
+              Compare 3 Mockups Below ↓
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Mockup Side-by-Side Comparison Showcase -->
+      <div style="text-align: center; margin-bottom: 24px;">
+        <span class="section-tag">Mockup Options to Choose From</span>
+        <h3 style="font-size: 1.5rem; font-weight: 800; color: #fff;">Choose Your Preferred 4x4 / Safari Layout</h3>
+        <p style="color: var(--text-muted); font-size: 0.9rem;">Click any mockup card to preview live or choose the design that fits your fleet best.</p>
+      </div>
+
+      <div class="safari-mockups-grid" id="safari-mockups-grid">
+        
+        <!-- Mockup 1 Card -->
+        <div class="safari-mockup-card" data-mockup-target="overland" id="cardMockup1">
+          <div class="safari-mockup-img-wrap">
+            <span class="safari-mockup-badge">🏔️ Mockup 1</span>
+            <span class="safari-mockup-choice-pill">Alpine &amp; River</span>
+            <img src="assets/images/safari-overland-fleet.jpg" alt="Mockup 1 Alpine Overland">
+          </div>
+          <div class="safari-mockup-body">
+            <div>
+              <h4 class="safari-mockup-title">Overland Rig &amp; River Convoys</h4>
+              <p class="safari-mockup-desc">
+                Ideal for 4x4 expedition clubs, high-pass touring, and multi-vehicle wilderness crossings with roof tents and recovery gear.
+              </p>
+              <ul class="safari-mockup-features">
+                <li><span class="bullet">✓</span> Real-time vehicle pitch, roll &amp; water depth markers</li>
+                <li><span class="bullet">✓</span> VHF / UHF radio frequency coordination channel</li>
+                <li><span class="bullet">✓</span> Offline GPX topo breadcrumb for zero-signal ridges</li>
+              </ul>
+            </div>
+            <button class="safari-card-btn" onclick="selectSafariMockup('overland')">
+              Preview / Choose Mockup 1 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Mockup 2 Card -->
+        <div class="safari-mockup-card" data-mockup-target="desert" id="cardMockup2">
+          <div class="safari-mockup-img-wrap">
+            <span class="safari-mockup-badge">🏜️ Mockup 2</span>
+            <span class="safari-mockup-choice-pill">Desert &amp; Dunes</span>
+            <img src="assets/images/desert-safari-rally.jpg" alt="Mockup 2 Desert Safari">
+          </div>
+          <div class="safari-mockup-body">
+            <div>
+              <h4 class="safari-mockup-title">Desert Safari &amp; Buggy Rallies</h4>
+              <p class="safari-mockup-desc">
+                Engineered for commercial desert tour operators, dune buggy fleets, and open-sand rally stages with passenger manifests.
+              </p>
+              <ul class="safari-mockup-features">
+                <li><span class="bullet">✓</span> Digital passenger manifest &amp; safety waiver sign-off</li>
+                <li><span class="bullet">✓</span> Wide-radius dune radar with high-speed dust tracking</li>
+                <li><span class="bullet">✓</span> Engine heat, coolant &amp; tire deflation status logging</li>
+              </ul>
+            </div>
+            <button class="safari-card-btn" onclick="selectSafariMockup('desert')">
+              Preview / Choose Mockup 2 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Mockup 3 Card (Active / Selected Default) -->
+        <div class="safari-mockup-card selected" data-mockup-target="mud" id="cardMockup3">
+          <div class="safari-mockup-img-wrap">
+            <span class="safari-mockup-badge">🚜 Mockup 3</span>
+            <span class="safari-mockup-choice-pill" style="background:#f59e0b; color:#0b0d10;">★ Selected Choice</span>
+            <img src="assets/images/offroad-mud-trophy.jpg" alt="Mockup 3 Mud Trophy">
+          </div>
+          <div class="safari-mockup-body">
+            <div>
+              <h4 class="safari-mockup-title">Off-Road Trophy &amp; Mud Trials</h4>
+              <p class="safari-mockup-desc">
+                Tailored for extreme 4x4 challenge trials, winch competitions, boulder crawling, and heavy recovery coordination.
+              </p>
+              <ul class="safari-mockup-features">
+                <li><span class="bullet">✓</span> Winch anchor line tension &amp; safety perimeter warnings</li>
+                <li><span class="bullet">✓</span> Extreme rollover tilt sensor telemetry &amp; live beacon</li>
+                <li><span class="bullet">✓</span> Sweeper tractor &amp; heavy unimog recovery dispatch</li>
+              </ul>
+            </div>
+            <button class="safari-card-btn" onclick="selectSafariMockup('mud')">
+              Active Selection (Mockup 3) ✓
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Fleet ("Στόλος") Core Capabilities Strip -->
+      <div class="stolos-features-strip">
+        <div class="stolos-feat-col">
+          <div class="stolos-feat-icon">🚙</div>
+          <h4 class="stolos-feat-title">Multi-Vehicle Fleet Registry</h4>
+          <p class="stolos-feat-desc">
+            Manage your entire "Στόλος" in one ledger: VIN, plate numbers, tire specs, lift height, winch rating, and inspection roadworthiness certificates.
+          </p>
+        </div>
+
+        <div class="stolos-feat-col">
+          <div class="stolos-feat-icon">📡</div>
+          <h4 class="stolos-feat-title">Dynamic 4x4 Spacing Radar</h4>
+          <p class="stolos-feat-desc">
+            Automated convoy formation radar tuned for heavy vehicles: safety buffer alerts for blinding dust clouds, sudden stops, and steep switchbacks.
+          </p>
+        </div>
+
+        <div class="stolos-feat-col">
+          <div class="stolos-feat-icon">📋</div>
+          <h4 class="stolos-feat-title">Commercial Safari Manifests</h4>
+          <p class="stolos-feat-desc">
+            Tour operators can register guest manifests, allocate seats per vehicle, record digital liability waivers, and verify headcounts at every checkpoint.
+          </p>
+        </div>
+
+        <div class="stolos-feat-col">
+          <div class="stolos-feat-icon">🛟</div>
+          <h4 class="stolos-feat-title">Heavy Winch Recovery Sweeper</h4>
+          <p class="stolos-feat-desc">
+            Dedicated sweeper dashboard for recovery trucks: pinpoint stranded vehicles with exact topographical elevation, winch anchors, and ditch angles.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Feature Showcase & App Mockups -->
+  <section class="section" id="showcase">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Tested on the Open Road</span>
+        <h2 class="section-title">Built Specially for Riding Clubs, Not Generic Spreadsheets</h2>
+        <p class="section-desc">From weekend brotherhood breakfast rides to trans-continental 7-day rallies, EasyRide gives Road Captains and Members the dedicated tools they need.</p>
+      </div>
+
+      <div class="showcase-tabs">
+        <button class="tab-btn active" data-tab="radar" id="tabRadar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+          Live Ride Radar
+        </button>
+        <button class="tab-btn" data-tab="routes" id="tabRoutes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+          GPX Route Planner
+        </button>
+        <button class="tab-btn" data-tab="roster" id="tabRoster">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          Club Roster & Garage
+        </button>
+        <button class="tab-btn" data-tab="treasury" id="tabTreasury">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+          Automated Dues & IRIS/Stripe
+        </button>
+      </div>
+
+      <div class="showcase-display">
+        <div class="showcase-screen-wrap" id="showcaseScreenWrap">
+          <!-- Default: Interactive Radar Simulation -->
+          <div class="ui-mockup-radar">
+            <div class="radar-header">
+              <span class="radar-live-indicator"><span class="radar-live-dot"></span> LIVE RIDE MODE</span>
+              <span style="font-size:0.8rem; color:var(--text-muted); font-family:monospace;">GPS: 38.0492° N, 23.8211° E</span>
+            </div>
+            <div class="radar-map-sim" id="radarMapSim">
+              <div class="rider-marker" style="top:25%; left:65%;">
+                <div class="marker-dot" style="background:#f59e0b; color:#f59e0b;"></div>
+                <span class="marker-label" style="color:#f59e0b;">Road Captain (Theo)</span>
+              </div>
+              <div class="rider-marker" style="top:48%; left:45%;">
+                <div class="marker-dot" style="background:#10b981; color:#10b981;"></div>
+                <span class="marker-label" style="color:#10b981;">Buddy 1 (Kostas)</span>
+              </div>
+              <div class="rider-marker" style="top:75%; left:28%;">
+                <div class="marker-dot" style="background:#ef4444; color:#ef4444;"></div>
+                <span class="marker-label" style="color:#ef4444;">Sweeper (George - Rear Guard)</span>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:var(--text-dim); border-top:1px solid rgba(255,255,255,0.08); padding-top:12px;">
+              <span>Pack Speed: 92 km/h</span>
+              <span>Formation Gap: 340m</span>
+              <span>Next Stop: Delphi Mountain Pass (42km)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-info-wrap">
+          <span class="showcase-info-tag" id="showcaseTag">Live Ride Mode & Dispatch</span>
+          <h3 class="showcase-info-title" id="showcaseTitle">Real-Time Radar & Sweeper Telemetry</h3>
+          <p class="showcase-info-desc" id="showcaseDesc">
+            Never lose a rider in twisties or traffic. EasyRide provides live GPS beaconing, automatic sweeper distance monitoring, road hazard warnings, and quick voice memo broadcasts directly through helmet communicators.
+          </p>
+          <ul class="showcase-bullets" id="showcaseBullets">
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Sweeper & Road Captain live map position overlay</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Instant "Pack Halted" or "Mechanical Breakdown" alert buttons</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Offline trail breadcrumbs when cellular signal drops in mountains</span>
+            </li>
+            <li>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>PWA & Native Android companion app with background GPS tracking</span>
+            </li>
+          </ul>
+          <div>
+            <button class="btn btn-outline-flame open-checkout-btn" data-plan="cruiser">Try Live Ride Mode</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Packages Section -->
+  <section class="section pricing-section" id="pricing">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Predictable Monthly Subscription</span>
+        <h2 class="section-title">Transparent Packages Scaled to Your Club Size</h2>
+        <p class="section-desc">Start for free with solo exploration, or scale up as your riding chapter expands. No surprise fees. Cancel or switch plans anytime.</p>
+      </div>
+
+      <!-- Pricing Mode Tabs (Bundles vs Modular Stack) -->
+      <div class="pricing-mode-tabs">
+        <button class="mode-tab-btn active" id="modeBundlesBtn" type="button" onclick="switchPricingMode('bundles')">Pre-Configured Bundles</button>
+        <button class="mode-tab-btn" id="modeCustomBtn" type="button" onclick="switchPricingMode('custom')">Build Your Club Stack (Modular Add-ons)</button>
+      </div>
+
+      <!-- View 1: Pre-Configured Bundles -->
+      <div id="bundlesPricingView">
+        <!-- Monthly / Annual Toggle -->
+        <div class="billing-toggle-wrapper">
+          <span class="toggle-label active" id="monthlyLabel">Monthly Billing</span>
+          <label class="switch">
+            <input type="checkbox" id="billingSwitch">
+            <span class="slider"></span>
+          </label>
+          <span class="toggle-label" id="annualLabel">Annual Billing</span>
+          <span class="save-pill">2 Months Free</span>
+        </div>
+
+        <!-- Interactive Rider Count Calculator -->
+        <div class="rider-calculator-card">
+          <div class="calc-title">Interactive Club Size Estimator</div>
+          <div class="calc-slider-container">
+            <span style="font-size:0.9rem; color:var(--text-muted);">1 Rider</span>
+            <input type="range" min="1" max="150" value="45" class="calc-slider" id="riderSlider">
+            <span style="font-size:0.9rem; color:var(--text-muted);">150+ Riders</span>
+            <div class="calc-val-badge" id="riderSliderVal">45 Riders</div>
+          </div>
+          <div style="margin-top:14px; font-size:0.9rem; color:var(--accent-amber);" id="recommendedPlanBadge">
+            Recommended for 45 riders: <strong>Cruiser Pack (€39/mo)</strong>
+          </div>
+        </div>
+
+        <!-- 5 Package Cards (Solo Free, 25, 50, 100, 100+) -->
+        <div class="pricing-grid">
+        
+        <!-- Plan 0: Solo / Test Drive -->
+        <div class="price-card" data-plan="solo" id="card-solo">
+          <h3 class="card-plan-name">Solo Rider</h3>
+          <p class="card-plan-desc">For individual Road Captains test-driving features or solo tourers.</p>
+          <div class="card-price-wrap">
+            <span class="card-currency">€</span>
+            <span class="card-price" id="price-solo">0</span>
+            <span class="card-period" id="period-solo">/month</span>
+          </div>
+          <div class="card-rider-limit">1 Member (Free Forever)</div>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>1 Road Captain Admin</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Fullscreen GPX Route Editor</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Personal GPS Ride Mode</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>PWA Mobile Web Access</span>
+            </li>
+          </ul>
+          <button class="btn btn-secondary open-checkout-btn" data-plan="solo" id="btnChooseSolo">Start Free Forever</button>
+        </div>
+
+        <!-- Plan 1: Rookie Pack (Up to 25) -->
+        <div class="price-card" data-plan="rookie" id="card-rookie">
+          <h3 class="card-plan-name">Rookie Pack</h3>
+          <p class="card-plan-desc">Ideal for small local riding groups & weekend crews.</p>
+          <div class="card-price-wrap">
+            <span class="card-currency">€</span>
+            <span class="card-price" id="price-rookie">19</span>
+            <span class="card-period" id="period-rookie">/month</span>
+          </div>
+          <div class="card-rider-limit">Up to 25 Active Riders</div>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>All Solo features included</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Live Sweeper & Buddy GPS</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Member Roster & Bike Garage</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Club Events & Ride Calendar</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Voice Memo Broadcasts</span>
+            </li>
+          </ul>
+          <button class="btn btn-secondary open-checkout-btn" data-plan="rookie" id="btnChooseRookie">Select Rookie</button>
+        </div>
+
+        <!-- Plan 2: Cruiser Pack (Up to 50) - MOST POPULAR -->
+        <div class="price-card popular" data-plan="cruiser" id="card-cruiser">
+          <div class="popular-badge">Most Popular</div>
+          <h3 class="card-plan-name">Cruiser Pack</h3>
+          <p class="card-plan-desc">For active motorcycle clubs running regular tours & rallies.</p>
+          <div class="card-price-wrap">
+            <span class="card-currency">€</span>
+            <span class="card-price" id="price-cruiser">39</span>
+            <span class="card-period" id="period-cruiser">/month</span>
+          </div>
+          <div class="card-rider-limit">Up to 50 Active Riders</div>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>All Rookie features included</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Multi-Day Tour Stages & Lodging</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Android Companion App (Background GPS)</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Automated Dues (Stripe & IRIS QR)</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Gear & Club Inventory Tracking</span>
+            </li>
+          </ul>
+          <button class="btn btn-primary open-checkout-btn" data-plan="cruiser" id="btnChooseCruiser">Launch Cruiser Pack</button>
+        </div>
+
+        <!-- Plan 3: Chapter Pack (Up to 100) -->
+        <div class="price-card" data-plan="chapter" id="card-chapter">
+          <h3 class="card-plan-name">Chapter Pack</h3>
+          <p class="card-plan-desc">For regional chapters and established MCs with officers.</p>
+          <div class="card-price-wrap">
+            <span class="card-currency">€</span>
+            <span class="card-price" id="price-chapter">69</span>
+            <span class="card-period" id="period-chapter">/month</span>
+          </div>
+          <div class="card-rider-limit">Up to 100 Active Riders</div>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>All Cruiser features included</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Multi-Chapter & Branch Hierarchy</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Digital Member Cards with QR Verification</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Road Safety Quizzes & Training Exams</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Push Notifications & Broadcast SMS</span>
+            </li>
+          </ul>
+          <button class="btn btn-secondary open-checkout-btn" data-plan="chapter" id="btnChooseChapter">Select Chapter</button>
+        </div>
+
+        <!-- Plan 4: Federation / Mega Club (100+) -->
+        <div class="price-card" data-plan="federation" id="card-federation">
+          <h3 class="card-plan-name">Federation Pack</h3>
+          <p class="card-plan-desc">For national associations and large multi-city alliances.</p>
+          <div class="card-price-wrap">
+            <span class="card-currency">€</span>
+            <span class="card-price" id="price-federation">119</span>
+            <span class="card-period" id="period-federation">/month</span>
+          </div>
+          <div class="card-rider-limit">Unlimited Riders (100+)</div>
+          <ul class="card-features">
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Unlimited Active Members</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Custom Domain (e.g. riders.yourclub.com)</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>High-Frequency GPS Cloud Server</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Dedicated 24/7 Road Captain Support</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Automated Daily External Backups</span>
+            </li>
+          </ul>
+          <button class="btn btn-secondary open-checkout-btn" data-plan="federation" id="btnChooseFederation">Launch Federation</button>
+        </div><!-- /.pricing-grid -->
+      </div><!-- /#bundlesPricingView -->
+
+      <!-- View 2: Modular "Build Your Club Stack" (Add-on Modules) -->
+      <div id="customStackPricingView" style="display:none;">
+        <div class="modular-stack-builder">
+          <div class="modular-builder-header">
+            <span class="section-tag">A La Carte Customization</span>
+            <h3 class="modular-builder-title">Build Your Club's Exact Operational Stack</h3>
+            <p class="modular-builder-subtitle">Choose your active rider capacity and attach only the functional modules your club actually uses.</p>
+          </div>
+
+          <div class="modular-grid">
+            <!-- Left: Module Selectors -->
+            <div class="modules-list">
+              <!-- Base Plan Capacity Selector -->
+              <div style="background:#0e1117; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:16px 20px; margin-bottom:10px;">
+                <label style="display:block; font-size:0.85rem; font-weight:700; color:var(--text-cream); margin-bottom:8px; text-transform:uppercase;">
+                  1. Select Rider Base Capacity
+                </label>
+                <select id="customBasePlanSelect" class="form-input" style="font-size:1rem; font-weight:600; background:#080a0e; border-color:var(--accent-orange);">
+                  <option value="solo" data-price="0">Solo (1 Rider) — €0 / mo</option>
+                  <option value="rookie" data-price="19" selected>Rookie (Up to 25 Riders) — €19 / mo</option>
+                  <option value="cruiser" data-price="39">Cruiser (Up to 50 Riders) — €39 / mo</option>
+                  <option value="chapter" data-price="69">Chapter (Up to 100 Riders) — €69 / mo</option>
+                  <option value="federation" data-price="119">Federation (Unlimited 100+) — €119 / mo</option>
+                </select>
+                <div style="font-size:0.8rem; color:var(--text-dim); margin-top:8px;">
+                  Includes Core Engine: Member Profiles, Motorcycle Garage, Calendar &amp; <strong>Static GPX Route Planning</strong>.
+                </div>
+              </div>
+
+              <div style="font-size:0.85rem; font-weight:700; color:var(--text-cream); text-transform:uppercase; margin:8px 0;">
+                2. Choose Operational Add-on Modules
+              </div>
+
+              <!-- Module 1: Live Radar & Telemetry -->
+              <div class="module-card selected" data-mod="radar" data-price="15" id="modCardRadar">
+                <div class="module-info">
+                  <div class="module-checkbox-custom">✓</div>
+                  <div class="module-text">
+                    <h4>📡 Live Ride Radar &amp; Telemetry <span class="module-badge-tag badge-radar">High Value</span></h4>
+                    <p>Live GPS Sweeper &amp; Buddy formation radar, SOS breakdown alerts, voice memos, and Android companion background sync.</p>
+                  </div>
+                </div>
+                <div class="module-price-tag">+€15<span style="font-size:0.75rem; color:var(--text-dim);">/mo</span></div>
+              </div>
+
+              <!-- Module 2: Rider Academy & Quizzes -->
+              <div class="module-card" data-mod="academy" data-price="10" id="modCardAcademy">
+                <div class="module-info">
+                  <div class="module-checkbox-custom"></div>
+                  <div class="module-text">
+                    <h4>🎓 Rider Academy &amp; Quizzes <span class="module-badge-tag badge-academy">Safety</span></h4>
+                    <p>Safety training courses, group riding etiquette quizzes, exam pool, and verified digital club certification.</p>
+                  </div>
+                </div>
+                <div class="module-price-tag">+€10<span style="font-size:0.75rem; color:var(--text-dim);">/mo</span></div>
+              </div>
+
+              <!-- Module 3: Treasury & IRIS Subscriptions -->
+              <div class="module-card selected" data-mod="treasury" data-price="10" id="modCardTreasury">
+                <div class="module-info">
+                  <div class="module-checkbox-custom">✓</div>
+                  <div class="module-text">
+                    <h4>💳 Treasury &amp; IRIS Subscriptions <span class="module-badge-tag badge-treasury">Finance</span></h4>
+                    <p>Automate monthly/annual club dues collection via Stripe &amp; Greek IRIS bank QR codes with automatic PDF receipts.</p>
+                  </div>
+                </div>
+                <div class="module-price-tag">+€10<span style="font-size:0.75rem; color:var(--text-dim);">/mo</span></div>
+              </div>
+
+              <!-- Module 4: Club Gear & Inventory -->
+              <div class="module-card" data-mod="inventory" data-price="8" id="modCardInventory">
+                <div class="module-info">
+                  <div class="module-checkbox-custom"></div>
+                  <div class="module-text">
+                    <h4>📦 Club Gear &amp; Inventory <span class="module-badge-tag badge-inventory">Logistics</span></h4>
+                    <p>Track vests, radios, first-aid kits, club patches, merchandise stock, and barcode shelf printing.</p>
+                  </div>
+                </div>
+                <div class="module-price-tag">+€8<span style="font-size:0.75rem; color:var(--text-dim);">/mo</span></div>
+              </div>
+
+              <!-- Module 5: Custom Domain -->
+              <div class="module-card" data-mod="domain" data-price="15" id="modCardDomain">
+                <div class="module-info">
+                  <div class="module-checkbox-custom"></div>
+                  <div class="module-text">
+                    <h4>🌐 Custom Domain White-Label <span class="module-badge-tag badge-core">Branding</span></h4>
+                    <p>Connect your club's own domain (e.g. <code>riders.yourclub.com</code>) with automated Wildcard SSL management.</p>
+                  </div>
+                </div>
+                <div class="module-price-tag">+€15<span style="font-size:0.75rem; color:var(--text-dim);">/mo</span></div>
+              </div>
+
+            </div>
+
+            <!-- Right: Dynamic Modular Summary -->
+            <div class="modular-summary-card">
+              <h4 class="summary-title">Your Custom Club Stack</h4>
+              
+              <div class="summary-row">
+                <span>Base Capacity:</span>
+                <strong id="sumBaseName" style="color:var(--text-main);">Rookie (25 Riders)</strong>
+              </div>
+              <div class="summary-row">
+                <span>Base Platform Price:</span>
+                <span id="sumBasePrice">€19 / month</span>
+              </div>
+              <div class="summary-row">
+                <span>Add-on Modules:</span>
+                <span id="sumAddonsCount">2 Active</span>
+              </div>
+
+              <div class="module-pill-list" id="sumPillList">
+                <span class="module-pill" style="color:#10b981;">✓ Core Roster &amp; GPX</span>
+                <span class="module-pill" style="color:var(--accent-amber);">✓ Live Ride Radar</span>
+                <span class="module-pill" style="color:#c084fc;">✓ Treasury &amp; IRIS</span>
+              </div>
+
+              <div class="summary-row total">
+                <span>Total Monthly:</span>
+                <div class="summary-total-price" id="customTotalPrice">€44<span style="font-size:0.9rem; color:var(--text-muted); font-family:sans-serif;">/mo</span></div>
+              </div>
+
+              <div style="font-size:0.8rem; color:var(--text-dim); margin-top:8px; margin-bottom:20px;">
+                Billed monthly. You can activate or pause any individual module at anytime from your club billing portal.
+              </div>
+
+              <button class="btn btn-primary" id="btnLaunchCustomStack" style="width:100%;">
+                Launch This Custom Stack
+              </button>
+            </div>
+          </div>
+        </div>
+      </div><!-- /#customStackPricingView -->
+
+    </div>
+  </section>
+
+  <!-- SaaS Superadmin Settings Live Demo (Specifically Demonstrating Grace Period Management) -->
+  <section class="section saas-admin-preview-section" id="admin-preview">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Backend Architecture Highlight</span>
+        <h2 class="section-title">SaaS Superadmin Control & Grace Period Engine</h2>
+        <p class="section-desc">You stay in total command. Manage all club tenants, track monthly recurring revenue, and configure how many days a club remains active if payment lapses before automated suspension.</p>
+      </div>
+
+      <div class="admin-window">
+        <!-- Window Top Bar -->
+        <div class="admin-window-bar">
+          <div class="window-dots">
+            <span class="window-dot dot-red"></span>
+            <span class="window-dot dot-yellow"></span>
+            <span class="window-dot dot-green"></span>
+          </div>
+          <div class="window-title">admin.easyrider.club — SaaS Master Dashboard &amp; Settings</div>
+          <span style="font-size:0.75rem; color:var(--success); font-weight:600;">● Engine Online</span>
+        </div>
+
+        <div class="admin-body">
+          <!-- Sidebar -->
+          <div class="admin-sidebar">
+            <div class="admin-nav-item active">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+              Overview
+            </div>
+            <div class="admin-nav-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+              Club Tenants (42)
+            </div>
+            <div class="admin-nav-item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              Billing &amp; Grace Rules
+            </div>
+          </div>
+
+          <!-- Main Content -->
+          <div class="admin-content">
+            <!-- KPI Metrics -->
+            <div class="admin-kpi-row">
+              <div class="admin-kpi">
+                <div class="admin-kpi-val">42 Clubs</div>
+                <div class="admin-kpi-label">Active Instances</div>
+              </div>
+              <div class="admin-kpi">
+                <div class="admin-kpi-val">1,840</div>
+                <div class="admin-kpi-label">Registered Riders</div>
+              </div>
+              <div class="admin-kpi">
+                <div class="admin-kpi-val">€1,780</div>
+                <div class="admin-kpi-label">Monthly Recurring Rev (MRR)</div>
+              </div>
+              <div class="admin-kpi">
+                <div class="admin-kpi-val" style="color:var(--warning);" id="graceDaysIndicator">14 Days</div>
+                <div class="admin-kpi-label">Current Grace Period</div>
+              </div>
+            </div>
+
+            <!-- Dynamic Grace Period Control Box -->
+            <div class="grace-period-control-box">
+              <div class="grace-header">
+                <div class="grace-title">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  <span>Non-Payment Grace Period Policy (Interactive Setting)</span>
+                </div>
+                <span class="status-badge status-grace">Master Setting</span>
+              </div>
+              <p class="grace-explain">
+                When a club's monthly subscription payment fails or expires, their instance stays active in <strong>Grace Period</strong> for the number of days specified below before automated lockdown.
+              </p>
+              <div class="grace-input-group">
+                <label for="adminGraceInput" style="font-size:0.9rem; font-weight:600; color:var(--text-cream);">Grace Period Duration:</label>
+                <input type="number" id="adminGraceInput" class="grace-number-input" min="1" max="60" value="14">
+                <span style="font-size:0.9rem; color:var(--text-muted);">days until instance suspension</span>
+              </div>
+            </div>
+
+            <!-- Live Tenant Directory Table -->
+            <h4 style="font-size:0.95rem; margin-bottom:12px; color:var(--text-cream);">Active Club Tenants, Modules &amp; Grace Status Preview</h4>
+            <div style="overflow-x:auto;">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Club Name</th>
+                    <th>Subdomain</th>
+                    <th>Plan</th>
+                    <th>Active Modules</th>
+                    <th>Riders</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Athens Iron Riders</strong></td>
+                    <td><code>ironriders.easyrider.club</code></td>
+                    <td>Cruiser (€39/mo)</td>
+                    <td>
+                      <div class="tenant-modules-tags" id="modulesAthens">
+                        <span class="t-tag active">Core</span>
+                        <span class="t-tag active">Radar</span>
+                        <span class="t-tag active">Treasury</span>
+                      </div>
+                    </td>
+                    <td>46 / 50</td>
+                    <td><span class="status-badge status-active">Active</span></td>
+                    <td>
+                      <button class="btn btn-secondary btn-sm btn-toggle-modules" data-club="athens" style="padding:4px 8px; font-size:0.75rem;">Edit Modules</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Spartan Biker Chapter</strong></td>
+                    <td><code>spartan.easyrider.club</code></td>
+                    <td>Chapter (€69/mo)</td>
+                    <td>
+                      <div class="tenant-modules-tags" id="modulesSpartan">
+                        <span class="t-tag active">Core</span>
+                        <span class="t-tag active">Radar</span>
+                        <span class="t-tag active">Academy</span>
+                        <span class="t-tag active">Treasury</span>
+                        <span class="t-tag active">Inventory</span>
+                      </div>
+                    </td>
+                    <td>82 / 100</td>
+                    <td id="demoTenantGraceStatus"><span class="status-badge status-grace">Grace Period (14d remaining)</span></td>
+                    <td>
+                      <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.75rem;">Extend Grace</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>V-Twin Explorers</strong></td>
+                    <td><code>vtwin.easyrider.club</code></td>
+                    <td>Rookie (€19/mo)</td>
+                    <td>
+                      <div class="tenant-modules-tags" id="modulesVtwin">
+                        <span class="t-tag active">Core</span>
+                        <span class="t-tag" style="opacity:0.4;">Radar</span>
+                        <span class="t-tag" style="opacity:0.4;">Treasury</span>
+                      </div>
+                    </td>
+                    <td>18 / 25</td>
+                    <td><span class="status-badge status-active">Active</span></td>
+                    <td>
+                      <button class="btn btn-secondary btn-sm btn-toggle-modules" data-club="vtwin" style="padding:4px 8px; font-size:0.75rem;">Edit Modules</button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Aegean Touring Association</strong></td>
+                    <td><code>aegean.easyrider.club</code></td>
+                    <td>Federation (€119/mo)</td>
+                    <td>
+                      <div class="tenant-modules-tags">
+                        <span class="t-tag active">ALL UNLOCKED</span>
+                      </div>
+                    </td>
+                    <td>142 / ∞</td>
+                    <td><span class="status-badge status-active">Active</span></td>
+                    <td>
+                      <button class="btn btn-secondary btn-sm" style="padding:4px 8px; font-size:0.75rem;">Manage</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Curated Copyright-Free Photo Gallery -->
+  <section class="section" id="gallery">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">The Rider Lifestyle</span>
+        <h2 class="section-title">Built by Riders, for Brotherhood on the Open Road</h2>
+        <p class="section-desc">Experience the freedom of perfectly coordinated pack riding with zero stress.</p>
+      </div>
+
+      <div class="gallery-grid">
+        <div class="gallery-card">
+          <img src="https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80" alt="Motorcycle pack on highway">
+          <div class="gallery-caption">
+            <div>
+              <h4>Formation Highway Touring</h4>
+              <p>Staggered formation safety tracking</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="gallery-card">
+          <img src="https://images.unsplash.com/photo-1547549082-6bc09f2049ae?auto=format&fit=crop&w=800&q=80" alt="Mountain pass motorcycle ride">
+          <div class="gallery-caption">
+            <div>
+              <h4>Alpine & Mountain Twisties</h4>
+              <p>Curve severity & offline GPS breadcrumbs</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="gallery-card">
+          <img src="https://images.unsplash.com/photo-1558980394-4c7c9299fe96?auto=format&fit=crop&w=800&q=80" alt="Night motorcycle ride with lights">
+          <div class="gallery-caption">
+            <div>
+              <h4>Night Runs & Rally Checkpoints</h4>
+              <p>High-contrast dark mode display</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="gallery-card">
+          <img src="https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=800&q=80" alt="Adventure motorcycle touring">
+          <div class="gallery-caption">
+            <div>
+              <h4>Multi-Day Expeditions</h4>
+              <p>Daily stage itinerary & hotel regroup points</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-tag">Clear Answers</span>
+        <h2 class="section-title">Frequently Asked Questions</h2>
+        <p class="section-desc">Everything you need to know about setting up your club on EasyRide SaaS.</p>
+      </div>
+
+      <div class="faq-grid">
+        <div class="faq-item open">
+          <div class="faq-question">
+            <span>How does the dedicated club instance work?</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+          <div class="faq-answer">
+            Each club gets their own isolated instance with an isolated database (e.g. <code>ironriders.easyrider.club</code>). Your members' personal phone numbers, motorcycles, GPS logs, and treasury records are completely isolated from all other clubs.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>What happens if our club forgets to renew or payment fails?</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+          <div class="faq-answer">
+            We understand riding season can be unpredictable! EasyRide includes an automated <strong>Grace Period</strong> (default 14 days, configurable in settings). During grace period, your club rides and data remain active with a friendly renewal banner. Only after the grace period ends without payment is access temporarily suspended.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>Can we use our own custom domain like riders.ironridersmc.com?</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+          <div class="faq-answer">
+            Yes! Custom white-label domains are supported on the Federation pack. You simply point a CNAME DNS record to our cloud cluster, and our automated SSL engine handles the Let's Encrypt certificate automatically.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>Does Ride Mode work when there is no cell service in the mountains?</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+          <div class="faq-answer">
+            Yes. EasyRide PWA and native Android companion app store downloaded GPX route maps and cache GPS waypoint breadcrumbs locally. When connection restores, all telemetry smoothly syncs back to your club server.
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>Can we collect member dues through EasyRide?</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </div>
+          <div class="faq-answer">
+            Yes. EasyRide has built-in integration for Stripe (credit/debit cards) and Greek IRIS bank QR payments, issuing automatic digital PDF receipts and updating your club treasury ledger instantly.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Provisioning & Setup Modal -->
+  <div class="modal-overlay" id="checkoutModal">
+    <div class="modal-card">
+      <button class="modal-close" id="modalCloseBtn">&times;</button>
+      
+      <!-- Input Form Wrap -->
+      <div id="modalFormWrap">
+        <h3 class="modal-title">Launch Your Club Instance</h3>
+        <p class="modal-desc">Configure your dedicated EasyRide club environment in seconds.</p>
+
+        <form id="provisioningForm">
+          <div class="form-group">
+            <label class="form-label" for="modalClubName">Official Club Name</label>
+            <input type="text" id="modalClubName" class="form-input" placeholder="e.g. Athens Iron Riders MC" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modalClubSlug">Instance Subdomain / Slug</label>
+            <div style="display:flex; align-items:center; background:#090b0e; border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:0 12px;">
+              <input type="text" id="modalClubSlug" class="form-input" style="border:none; padding-inline:0;" placeholder="iron-riders" required>
+              <span style="color:var(--accent-amber); font-family:monospace; font-size:0.9rem;">.easyrider.club</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modalPlanSelect">Selected Plan Tier</label>
+            <select id="modalPlanSelect" class="form-input" style="background:#090b0e;">
+              <option value="solo">Solo / Test Drive (1 Rider) — €0/mo (Free Instant)</option>
+              <option value="rookie">Rookie Pack (Up to 25 Riders) — €19/mo</option>
+              <option value="cruiser" selected>Cruiser Pack (Up to 50 Riders) — €39/mo (Most Popular)</option>
+              <option value="chapter">Chapter Pack (Up to 100 Riders) — €69/mo</option>
+              <option value="federation">Federation Pack (Unlimited) — €119/mo</option>
+            </select>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+            <div>
+              <label class="form-label" for="modalGatewaySelect">Payment Method</label>
+              <select id="modalGatewaySelect" class="form-input" style="background:#090b0e;">
+                <option value="apple_pay" selected>🍎 Apple Pay (Instant FaceID / TouchID)</option>
+                <option value="google_pay">🌐 Google Pay (1-Click Wallet)</option>
+                <option value="paypal">🅿️ PayPal (Express / Cards / Account)</option>
+                <option value="stripe">💳 Stripe (Cards)</option>
+                <option value="iris">🇬🇷 Greek IRIS QR</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="modalCycleSelect">Billing Cycle</label>
+              <select id="modalCycleSelect" class="form-input" style="background:#090b0e;">
+                <option value="monthly">Monthly</option>
+                <option value="annual">Annual (2 Mo Free)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="modalAdminEmail">Road Captain / President Email</label>
+            <input type="email" id="modalAdminEmail" class="form-input" placeholder="president@yourclub.com" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="btnSubmitProvision" style="width:100%; margin-top:12px;">Create Club &amp; Start Instance</button>
+        </form>
+      </div>
+
+      <!-- Provisioning Animation View -->
+      <div class="provisioning-view" id="provisioningView">
+        <h3 class="modal-title">Provisioning Your Club Instance...</h3>
+        <p class="modal-desc" id="provSlugDisplay">https://iron-riders.easyrider.club</p>
+        
+        <div class="spinner-wrap"></div>
+
+        <ul class="steps-list">
+          <li class="step-item current" id="step-1">
+            <span>●</span> Provisioning isolated MySQL database...
+          </li>
+          <li class="step-item" id="step-2">
+            <span>○</span> Seeding 35 tables &amp; club officer permissions...
+          </li>
+          <li class="step-item" id="step-3">
+            <span>○</span> Generating Let's Encrypt Wildcard SSL...
+          </li>
+          <li class="step-item" id="step-4">
+            <span>○</span> Creating Road Captain Admin credentials...
+          </li>
+        </ul>
+
+        <div id="provSuccessBox" style="display:none; margin-top:24px; text-align:center;">
+          <div style="font-size:1.1rem; color:var(--success); font-weight:700; margin-bottom:12px;">🎉 Instance Successfully Created!</div>
+          <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;">Your dedicated club portal is now live and waiting for your first ride dispatch.</p>
+          <a href="#" class="btn btn-primary" style="width:100%;">Enter Club Dashboard</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo" style="margin-bottom:16px;">
+            <img src="assets/images/logo.png" alt="EasyRide Logo" style="width:36px; height:36px;" onerror="this.src='https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=80&q=80'">
+            <span>EasyRide <span class="highlight">Clubs</span></span>
+          </div>
+          <p style="font-size:0.9rem; line-height:1.7; max-width:320px;">
+            The all-in-one software platform for motorcycle clubs, riding associations, and touring rallies worldwide.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Packages</h4>
+          <ul class="footer-links">
+            <li><a href="#pricing">Solo (1 Rider Free)</a></li>
+            <li><a href="#pricing">Rookie (Up to 25)</a></li>
+            <li><a href="#pricing">Cruiser (Up to 50)</a></li>
+            <li><a href="#pricing">Chapter (Up to 100)</a></li>
+            <li><a href="#pricing">Federation (100+)</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Features</h4>
+          <ul class="footer-links">
+            <li><a href="#showcase">Live Ride Radar</a></li>
+            <li><a href="#showcase">Sweeper GPS &amp; Buddy</a></li>
+            <li><a href="#showcase">GPX Route Editor</a></li>
+            <li><a href="#showcase">Treasury &amp; IRIS Payments</a></li>
+            <li><a href="#admin-preview">SaaS Superadmin</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>SaaS Architecture</h4>
+          <ul class="footer-links">
+            <li><a href="#admin-preview">Tenant Isolation</a></li>
+            <li><a href="#admin-preview">Grace Period Policy</a></li>
+            <li><a href="#domainChecker">Subdomain Provisioning</a></li>
+            <li><a href="#faq">Security &amp; Privacy</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>© 2026 EasyRide Clubs SaaS. Designed for brotherhood on the road.</div>
+        <div style="display:flex; gap:20px;">
+          <a href="#">Privacy Policy</a>
+          <a href="#">Terms of Service</a>
+          <a href="#">Security Audit</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js?v=2.0"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Global Header & Navigation
+ * Pure PHP & Vanilla CSS
+ */
+
+require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/../saas/config.php';
+
+if (!isset($pageTitle)) {
+    $pageTitle = 'EasyRide Clubs — The Complete Operating System for Motorcycle Clubs';
+}
+if (!isset($pageDesc)) {
+    $pageDesc = 'Empower your motorcycle club with real-time GPS formation radar, mobile ride mode, sweeper telemetry, multi-day expedition planning, and automated dues.';
+}
+if (!isset($activeNav)) {
+    $activeNav = 'home';
+}
+?>
+<!DOCTYPE html>
+<html lang="<?= htmlspecialchars(site_lang()) ?>">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?= htmlspecialchars($pageTitle) ?></title>
+  <meta name="description" content="<?= htmlspecialchars($pageDesc) ?>">
+  <link rel="icon" type="image/png" href="assets/images/logo.png">
+
+  <!-- Inject Global SaaS Root Domain & Base Path for Frontend JS -->
+  <script>
+    window.SAAS_ROOT_DOMAIN = <?= json_encode(defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'easyrider.club') ?>;
+    window.SAAS_BASE_PATH = <?= json_encode(saas_base_path()) ?>;
+  </script>
+
+  <!-- Google Fonts: Outfit (Bold Headings) & Plus Jakarta Sans (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+  <?php if (!empty($extraCss) && is_array($extraCss)): ?>
+    <?php foreach ($extraCss as $cssPath): ?>
+      <link rel="stylesheet" href="<?= htmlspecialchars($cssPath) ?>">
+    <?php endforeach; ?>
+  <?php endif; ?>
+</head>
+<body class="<?= !empty($bodyClass) ? htmlspecialchars($bodyClass) : '' ?>">
+
+  <!-- Global Navigation Bar -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="index.php" class="brand-logo" id="navLogo">
+        <img src="assets/images/logo.png" alt="EasyRide Clubs Logo" onerror="this.src='assets/images/hero-mountain-lean.jpg'">
+        <span>EasyRide <span class="highlight">Clubs</span></span>
+      </a>
+
+      <!-- Mobile Hamburger Toggle -->
+      <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Toggle navigation menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+
+      <!-- Desktop Navigation Links -->
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.php" class="nav-link <?= $activeNav === 'home' ? 'active' : '' ?>"><?= __('nav_home') ?></a></li>
+        <li><a href="features.php" class="nav-link <?= $activeNav === 'features' ? 'active' : '' ?>"><?= __('nav_features') ?></a></li>
+        <li><a href="modules.php" class="nav-link <?= $activeNav === 'modules' ? 'active' : '' ?>"><?= __('nav_modules') ?></a></li>
+        <li><a href="pricing.php" class="nav-link <?= $activeNav === 'pricing' ? 'active' : '' ?>"><?= __('nav_pricing') ?></a></li>
+        <li><a href="how-it-works.php" class="nav-link <?= $activeNav === 'how-it-works' ? 'active' : '' ?>"><?= __('nav_how_it_works') ?></a></li>
+        <li><a href="about.php" class="nav-link <?= $activeNav === 'about' ? 'active' : '' ?>"><?= __('nav_about') ?></a></li>
+        <li><a href="contact.php" class="nav-link <?= $activeNav === 'contact' ? 'active' : '' ?>"><?= __('nav_contact') ?></a></li>
+      </ul>
+
+      <!-- Action Buttons & Language Switcher -->
+      <div class="nav-actions">
+        <?= render_site_lang_switcher() ?>
+        <a href="admin/login.php" class="btn btn-secondary btn-sm" id="btnSaaSPreview" target="_blank" title="Club Officer & Admin Center">
+          <?= __('btn_officer_portal') ?>
+        </a>
+        <button class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser" id="btnLaunchClubNav">
+          <?= __('btn_start_club') ?>
+        </button>
+      </div>
+    </div>
+  </nav>

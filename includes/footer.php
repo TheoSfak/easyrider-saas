@@ -1,0 +1,118 @@
+<?php
+/**
+ * EasyRide Clubs SaaS — Global Footer Component
+ * Pure PHP & Vanilla CSS
+ */
+?>
+
+  <!-- Include Checkout Modal on all pages -->
+  <?php require_once __DIR__ . '/checkout_modal.php'; ?>
+
+  <!-- Global Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        
+        <!-- Col 1: Brand & Mission -->
+        <div class="footer-col footer-col-brand">
+          <div class="brand-logo" style="margin-bottom:16px;">
+            <img src="assets/images/logo.png" alt="EasyRide Logo" style="width:36px; height:36px;" onerror="this.src='assets/images/hero-mountain-lean.jpg'">
+            <span>EasyRide <span class="highlight">Clubs</span></span>
+          </div>
+          <p style="font-size:0.88rem; line-height:1.7; color:var(--text-muted); margin-bottom:18px;">
+            <?= __('footer_tagline') ?>
+          </p>
+          <div style="display:inline-flex; align-items:center; gap:8px; background:rgba(16, 185, 129, 0.1); border:1px solid rgba(16, 185, 129, 0.25); padding:4px 12px; border-radius:999px; font-size:0.75rem; color:#34d399; font-weight:600;">
+            <span style="width:7px; height:7px; background:#10b981; border-radius:50%; box-shadow:0 0 8px #10b981;"></span>
+            <span><?= __('footer_operational_status') ?></span>
+          </div>
+        </div>
+
+        <!-- Col 2: Platform & Features -->
+        <div class="footer-col">
+          <h4><?= __('footer_platform_tools') ?></h4>
+          <ul class="footer-links">
+            <li><a href="features.php#multiday">Multi-Day Tours &amp; Stages</a></li>
+            <li><a href="features.php#ridemode">Mobile Ride Mode &amp; Wake Lock</a></li>
+            <li><a href="features.php#radar">Live Formation Radar</a></li>
+            <li><a href="features.php#partners">Road Partners &amp; Breakdown Help</a></li>
+            <li><a href="features.php#roster">Club Garage &amp; Emergency ICE</a></li>
+            <li><a href="features.php#reports">After-Ride Debrief Reports</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Modular Add-ons -->
+        <div class="footer-col">
+          <h4><?= __('footer_modular_addons') ?></h4>
+          <ul class="footer-links">
+            <li><a href="modules.php#live_radar">📡 Live Radar &amp; GPS Telemetry</a></li>
+            <li><a href="modules.php#academy">🎓 Rider Academy Quizzes</a></li>
+            <li><a href="modules.php#treasury">💳 Automated Treasury &amp; Dues</a></li>
+            <li><a href="modules.php#inventory">📦 Club Gear &amp; First Aid Depot</a></li>
+            <li><a href="modules.php#domain">🌐 Custom White-label Domain</a></li>
+            <li><a href="modules.php#calculator">🧮 Interactive Stack Calculator</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Explore & Company -->
+        <div class="footer-col">
+          <h4><?= __('footer_explore_company') ?></h4>
+          <ul class="footer-links">
+            <li><a href="index.php"><?= __('nav_home') ?></a></li>
+            <li><a href="features.php"><?= __('nav_features') ?></a></li>
+            <li><a href="modules.php"><?= __('nav_modules') ?></a></li>
+            <li><a href="pricing.php"><?= __('nav_pricing') ?></a></li>
+            <li><a href="how-it-works.php"><?= __('nav_how_it_works') ?></a></li>
+            <li><a href="about.php"><?= __('nav_about') ?></a></li>
+            <li><a href="contact.php"><?= __('nav_contact') ?></a></li>
+            <li><a href="admin/login.php" target="_blank" style="color:var(--accent-amber);"><?= __('btn_officer_portal') ?></a></li>
+          </ul>
+        </div>
+
+      </div>
+
+      <!-- Payment Badges & Bottom Row -->
+      <div style="margin-top:40px; padding-top:24px; border-top:1px solid rgba(255, 255, 255, 0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+          <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-dim); font-weight:700;">Supported Gateways:</span>
+          <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:var(--text-main); font-size:0.78rem; padding:4px 10px; border-radius:6px;">💳 Stripe (Visa &amp; Mastercard)</span>
+          <?php if (function_exists('site_lang') && site_lang() === 'el'): ?>
+            <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#f2b134; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🇬🇷 Ελληνικό IRIS Direct Bank QR</span>
+          <?php else: ?>
+            <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#f2b134; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🅿️ PayPal, Apple Pay &amp; Google Pay</span>
+          <?php endif; ?>
+          <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#34d399; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🔒 256-Bit SSL Encryption</span>
+        </div>
+
+        <div style="font-size:0.8rem; color:var(--text-dim);">
+          <?= __('footer_encrypted_notice') ?>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div><?= __('footer_copyright') ?></div>
+        <div style="display:flex; gap:20px;">
+          <a href="about.php"><?= __('footer_about_us') ?></a>
+          <a href="pricing.php"><?= __('footer_pricing') ?></a>
+          <a href="contact.php"><?= __('footer_contact_support') ?></a>
+          <a href="admin/login.php" target="_blank"><?= __('footer_officer_portal') ?></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/app.js?v=2.3"></script>
+  
+  <script>
+    // Mobile navigation toggle
+    const toggle = document.getElementById('mobileNavToggle');
+    const nav = document.getElementById('navLinks');
+    if (toggle && nav) {
+      toggle.addEventListener('click', () => {
+        nav.classList.toggle('mobile-open');
+        toggle.classList.toggle('active');
+      });
+    }
+  </script>
+</body>
+</html>

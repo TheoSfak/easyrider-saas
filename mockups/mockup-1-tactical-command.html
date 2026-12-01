@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockup 1 — Tactical Telemetry Command | EasyRide Clubs Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #06080c;
+      --bg-1: #0c1017;
+      --bg-2: #121824;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-amber: rgba(245, 158, 11, 0.35);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --amber: #f59e0b;
+      --orange: #e8792c;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --grad: linear-gradient(135deg, #e8792c 0%, #f59e0b 100%);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-0);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .display { font-family: 'Outfit', sans-serif; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+    /* Mockup Switcher Ribbon */
+    .mockup-bar {
+      background: #030406;
+      border-bottom: 1px solid rgba(245, 158, 11, 0.25);
+      padding: 8px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      position: relative;
+      z-index: 200;
+    }
+    .mockup-bar-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mockup-pill {
+      padding: 4px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .mockup-pill:hover { color: #fff; border-color: rgba(255,255,255,0.25); }
+    .mockup-pill.active { background: var(--grad); color: #090b0e; border-color: transparent; }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      background: rgba(6, 8, 12, 0.9);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: 20px; }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff;
+      font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1.25rem;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+    .brand span.hl { color: var(--amber); }
+    .nav-links { display: flex; gap: 22px; list-style: none; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.86rem; font-weight: 600; transition: color 0.2s; }
+    .nav-links a:hover { color: #fff; }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 0.88rem;
+      cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: all 0.2s;
+    }
+    .btn-primary { background: var(--grad); color: #0b0d10; box-shadow: 0 8px 24px rgba(232, 121, 44, 0.3); }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-ghost { background: rgba(255,255,255,0.04); border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 68px;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(232, 121, 44, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 12% 75%, rgba(245, 158, 11, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: auto, auto, 44px 44px, 44px 44px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 44px; align-items: center; }
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid var(--border-amber);
+      color: var(--amber); font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px;
+    }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    .hero h1 { font-family: 'Outfit', sans-serif; font-size: clamp(2.2rem, 4.2vw, 3.5rem); line-height: 1.08; font-weight: 900; letter-spacing: -0.02em; margin-bottom: 16px; }
+    .grad-text { background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-sub { color: var(--muted); font-size: 1.02rem; max-width: 560px; margin-bottom: 24px; }
+
+    .claim-box {
+      background: var(--bg-1); border: 1px solid var(--border-amber); border-radius: 14px;
+      padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); margin-bottom: 18px;
+    }
+    .claim-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--amber); font-weight: 700; margin-bottom: 8px; display: block; }
+    .claim-row { display: flex; align-items: center; background: var(--bg-0); border: 1px solid var(--border); border-radius: 10px; padding: 5px 6px 5px 14px; gap: 4px; }
+    .claim-prefix { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+    .claim-prefix strong { color: var(--amber); }
+    .claim-input { flex: 1; min-width: 90px; background: transparent; border: none; outline: none; color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 0.96rem; font-weight: 700; padding: 8px 4px; }
+    .claim-meta { margin-top: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.8rem; color: var(--green); }
+
+    .hero-trust { display: flex; flex-wrap: wrap; gap: 8px; }
+    .trust-pill { background: rgba(255,255,255,0.03); border: 1px solid var(--border); padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; color: var(--muted); }
+
+    /* Hero Cockpit Card */
+    .cockpit-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,0.7); }
+    .cockpit-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--bg-2); border-bottom: 1px solid var(--border); font-size: 0.76rem; }
+    .cockpit-img-wrap { position: relative; height: 295px; overflow: hidden; }
+    .cockpit-img-wrap img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.74) contrast(1.08); }
+    .cockpit-overlay-hud { position: absolute; inset: 0; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(6,8,12,0.5) 0%, transparent 45%, rgba(6,8,12,0.92) 100%); }
+    .hud-tag { align-self: flex-start; background: rgba(6,8,12,0.82); border: 1px solid var(--border-amber); padding: 5px 10px; border-radius: 7px; font-size: 0.72rem; color: var(--amber); font-weight: 700; }
+    .hud-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .hud-stat { background: rgba(12, 16, 23, 0.9); border: 1px solid var(--border); border-radius: 9px; padding: 10px; }
+    .hud-stat .k { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; }
+    .hud-stat .v { font-size: 1rem; font-weight: 800; color: #fff; margin-top: 2px; }
+    .cockpit-footer { padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted); }
+
+    /* Telemetry Metrics Bar */
+    .metrics-bar { background: var(--bg-1); border-bottom: 1px solid var(--border); padding: 24px 0; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .metric-cell { background: var(--bg-0); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .metric-cell strong { font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--amber); display: block; line-height: 1.1; }
+    .metric-cell span { font-size: 0.8rem; color: var(--muted); }
+
+    /* Sections */
+    .section { padding: 72px 0; }
+    .sec-head { margin-bottom: 34px; }
+    .sec-kicker { display: inline-block; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 1px; color: var(--amber); font-weight: 700; margin-bottom: 8px; }
+    .sec-title { font-family: 'Outfit', sans-serif; font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; margin-bottom: 10px; }
+    .sec-desc { color: var(--muted); max-width: 700px; font-size: 0.97rem; }
+
+    /* Capabilities Interactive Deck */
+    .cap-deck { display: grid; grid-template-columns: 330px 1fr; gap: 22px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .cap-tabs { display: flex; flex-direction: column; gap: 8px; }
+    .cap-tab {
+      text-align: left; background: var(--bg-0); border: 1px solid var(--border); border-radius: 11px;
+      padding: 12px 14px; color: var(--muted); cursor: pointer; transition: all 0.2s;
+      display: flex; justify-content: space-between; align-items: center; font-family: inherit;
+    }
+    .cap-tab strong { display: block; color: var(--text); font-size: 0.9rem; margin-bottom: 2px; }
+    .cap-tab small { font-size: 0.75rem; }
+    .cap-tab span.tag { font-size: 0.68rem; padding: 2px 7px; border-radius: 5px; background: rgba(255,255,255,0.06); }
+    .cap-tab.active { background: rgba(232, 121, 44, 0.12); border-color: var(--orange); color: #fff; }
+    .cap-tab.active span.tag { background: var(--grad); color: #090b0e; font-weight: 700; }
+
+    .cap-stage { background: var(--bg-0); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: 1.05fr 0.95fr; }
+    .cap-stage-body { padding: 26px; display: flex; flex-direction: column; justify-content: center; }
+    .cap-stage-body h3 { font-family: 'Outfit', sans-serif; font-size: 1.5rem; margin: 8px 0 10px; }
+    .cap-stage-body p { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .cap-bullets { list-style: none; display: grid; gap: 8px; margin-bottom: 18px; }
+    .cap-bullets li { font-size: 0.85rem; color: #e2e8f0; }
+    .cap-bullets li::before { content: "▸ "; color: var(--amber); font-weight: 800; }
+    .cap-stage-media { position: relative; min-height: 340px; }
+    .cap-stage-media img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Live App UI Examples Grid */
+    .examples-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .example-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .example-head {
+      padding: 12px 18px; background: var(--bg-2); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;
+    }
+    .example-body { padding: 20px; }
+    .example-photo-mini { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .mini-row { display: flex; justify-content: space-between; padding: 8px 10px; background: var(--bg-0); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; font-size: 0.82rem; }
+    .btn-row-demo { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+    .demo-tap { padding: 10px 6px; border-radius: 8px; text-align: center; font-size: 0.74rem; font-weight: 800; border: 1px solid var(--border); background: var(--bg-0); }
+
+    /* Field Gallery (All Vehicle & Club Scenarios) */
+    .gallery-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .gal-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .gal-card img { width: 100%; height: 165px; object-fit: cover; display: block; }
+    .gal-card-body { padding: 14px; }
+    .gal-card-body .url { font-size: 0.74rem; color: var(--amber); margin-bottom: 4px; display: block; }
+    .gal-card-body h4 { font-family: 'Outfit', sans-serif; font-size: 0.98rem; margin-bottom: 5px; }
+    .gal-card-body p { font-size: 0.79rem; color: var(--muted); }
+
+    /* Package + Add-on Configurator */
+    .config-layout { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 24px; align-items: start; }
+    .slider-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .member-range { width: 100%; accent-color: var(--amber); cursor: pointer; }
+    .cycle-switch { display: inline-flex; background: var(--bg-0); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+    .cycle-btn { background: transparent; border: none; color: var(--muted); padding: 6px 12px; border-radius: 7px; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .cycle-btn.active { background: var(--grad); color: #090b0e; }
+
+    .pack-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; }
+    .pack-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 13px; padding: 15px 12px; cursor: pointer; transition: all 0.2s; }
+    .pack-card:hover { border-color: rgba(245, 158, 11, 0.45); }
+    .pack-card.active { border-color: var(--amber); background: linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, var(--bg-1) 100%); box-shadow: 0 0 24px rgba(245, 158, 11, 0.14); }
+    .pack-name { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+    .pack-cap { font-size: 0.74rem; color: var(--amber); font-weight: 700; margin-bottom: 10px; }
+    .pack-price { font-family: 'Outfit', sans-serif; font-size: 1.55rem; font-weight: 900; }
+    .pack-price small { font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .pack-note { font-size: 0.72rem; color: var(--muted); margin-top: 8px; }
+
+    .addons-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .addon-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; transition: all 0.2s; }
+    .addon-card.active { border-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+    .addon-card input { width: 18px; height: 18px; accent-color: var(--green); }
+
+    .summary-card { position: sticky; top: 90px; background: var(--bg-1); border: 1px solid var(--border-amber); border-radius: 16px; padding: 22px; box-shadow: 0 24px 50px rgba(0,0,0,0.6); }
+    .summary-line { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.84rem; gap: 10px; }
+    .summary-total { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 0; }
+    .summary-total .amt { font-family: 'Outfit', sans-serif; font-size: 2.1rem; font-weight: 900; color: var(--amber); }
+
+    /* Comparison Matrix Table */
+    .matrix-wrap { overflow-x: auto; background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; }
+    table.matrix { width: 100%; border-collapse: collapse; min-width: 720px; }
+    table.matrix th, table.matrix td { padding: 13px 16px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.85rem; }
+    table.matrix th { background: var(--bg-2); color: var(--amber); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.6px; }
+
+    /* Backoffice & App Login Dual Showcase */
+    .dual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+    .ui-window { background: var(--bg-1); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .ui-bar { padding: 11px 16px; background: var(--bg-2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 0.78rem; }
+
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .faq-card { background: var(--bg-1); border: 1px solid var(--border); border-radius: 13px; padding: 20px; }
+    .faq-card h4 { font-family: 'Outfit', sans-serif; font-size: 1rem; margin-bottom: 8px; color: var(--amber); }
+    .faq-card p { font-size: 0.85rem; color: var(--muted); }
+
+    /* Modal */
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(8px); z-index: 500; align-items: center; justify-content: center; padding: 20px; }
+    .modal-bg.open { display: flex; }
+    .modal-box { background: var(--bg-1); border: 1px solid var(--border-amber); border-radius: 18px; max-width: 500px; width: 100%; padding: 28px; }
+
+    footer { border-top: 1px solid var(--border); padding: 36px 0; color: var(--muted); font-size: 0.84rem; background: #040508; }
+    .footer-flex { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; align-items: center; }
+
+    @media (max-width: 980px) {
+      .hero-grid, .cap-deck, .cap-stage, .config-layout, .examples-grid, .dual-grid, .faq-grid { grid-template-columns: 1fr; }
+      .metrics-grid, .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+      .pack-grid { grid-template-columns: repeat(2, 1fr); }
+      .addons-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .metrics-grid, .gallery-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="mockup-bar">
+    <div><strong style="color:var(--amber);">DESIGN PREVIEW:</strong> Mockup 1 of 3 — <em>Tactical Telemetry Command (Enriched)</em></div>
+    <div class="mockup-bar-links">
+      <a href="index.html" class="mockup-pill">All 3 Mockups</a>
+      <a href="mockup-1-tactical-command.html" class="mockup-pill active">1. Tactical Command</a>
+      <a href="mockup-2-editorial-expedition.html" class="mockup-pill">2. Editorial Expedition</a>
+      <a href="mockup-3-hybrid-studio.html" class="mockup-pill">3. Hybrid SaaS Studio</a>
+    </div>
+  </div>
+
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <img src="../assets/images/logo.png" alt="EasyRide">
+        <span>EasyRide <span class="hl">Clubs</span></span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="#capabilities">Capabilities</a></li>
+        <li><a href="#examples">Live App Screens</a></li>
+        <li><a href="#fleet-examples">Club Examples</a></li>
+        <li><a href="#packages">Packages &amp; Add-Ons</a></li>
+        <li><a href="#backoffice">Backoffice &amp; Login</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a href="../admin/login.php" class="btn btn-ghost">Backoffice Admin</a>
+        <a href="#packages" class="btn btn-primary">Register Club</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="status-chip"><span class="pulse-dot"></span> Multi-Club SaaS &bull; Folder Instance Routing</div>
+        <h1>Command Every Ride. <br><span class="grad-text">Scale by Your Roster.</span></h1>
+        <p class="hero-sub">
+          Review every app capability, pick a member-size package configured dynamically in our Portal Backoffice, attach optional add-on modules, and log straight into <code class="mono" style="color:var(--amber);">mydomain.com/creteriders</code>.
+        </p>
+
+        <div class="claim-box">
+          <label class="claim-label" for="slugInput1">1. Claim Your Club Folder Address (Zero Subdomains Required)</label>
+          <div class="claim-row">
+            <span class="claim-prefix mono">https://<strong>easyrider.club/</strong></span>
+            <input type="text" id="slugInput1" class="claim-input" value="creteriders" spellcheck="false">
+            <a href="#packages" class="btn btn-primary">Select Pack &rarr;</a>
+          </div>
+          <div class="claim-meta">
+            <span>&#10003; <strong class="mono" id="liveAddr1">easyrider.club/creteriders</strong> is available for instant provisioning</span>
+            <span style="color:var(--muted);">Already registered? <a href="../ironriders" style="color:var(--amber);">Open Club Login &rarr;</a></span>
+          </div>
+        </div>
+
+        <div class="hero-trust">
+          <span class="trust-pill">📱 Handlebar Wake-Lock</span>
+          <span class="trust-pill">📡 Live Sweeper Radar</span>
+          <span class="trust-pill">🇬🇷 Greek IRIS QR &amp; Stripe</span>
+          <span class="trust-pill">🚙 4x4 &amp; Safari Fleets</span>
+          <span class="trust-pill">🔒 Isolated DB per Club</span>
+        </div>
+      </div>
+
+      <div class="cockpit-card">
+        <div class="cockpit-top">
+          <span class="mono" style="color:var(--amber);">&#9679; LIVE APP PREVIEW &bull; <span id="previewUrl1">easyrider.club/creteriders</span></span>
+          <span style="color:var(--green); font-weight:700;">DB ISOLATED</span>
+        </div>
+        <div class="cockpit-img-wrap">
+          <img src="../assets/images/hero-motorcycle-action.jpg" alt="EasyRide Convoy Telemetry">
+          <div class="cockpit-overlay-hud">
+            <span class="hud-tag mono">ROAD CAPTAIN CONSOLE &bull; CRETE MOUNTAIN STAGE 02</span>
+            <div class="hud-stats">
+              <div class="hud-stat"><div class="k">Formation Speed</div><div class="v">94 km/h</div></div>
+              <div class="hud-stat"><div class="k">Pack Spread</div><div class="v" style="color:var(--green);">310m OK</div></div>
+              <div class="hud-stat"><div class="k">Sweeper Link</div><div class="v" style="color:var(--amber);">CONNECTED</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="cockpit-footer">
+          <span>35 Isolated Club Tables &bull; Zero Cross-Club Data Sharing</span>
+          <strong style="color:#fff;">Pure PHP 8 + MySQL</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Telemetry Stats Bar -->
+  <section class="metrics-bar">
+    <div class="container metrics-grid">
+      <div class="metric-cell"><strong>12+ Clubs</strong><span>Active isolated MariaDB vaults running on folder URLs</span></div>
+      <div class="metric-cell"><strong>&lt; 30 sec</strong><span>Automated database provisioning after registration</span></div>
+      <div class="metric-cell"><strong>14 Days</strong><span>Configurable Grace Period before overdue lock</span></div>
+      <div class="metric-cell"><strong>5 Gateways</strong><span>Apple Pay, Google Pay, PayPal, Stripe &amp; Greek IRIS</span></div>
+    </div>
+  </section>
+
+  <!-- Interactive Capabilities Showcase -->
+  <section class="section" id="capabilities">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Full Capability Matrix (8 Core &amp; Add-On Systems)</span>
+        <h2 class="sec-title">Everything Your Club Gets Inside the App</h2>
+        <p class="sec-desc">Every club package includes the Core Operations Vault. Specialized telemetry, treasury, academy, and gear depot modules can be toggled as add-ons.</p>
+      </div>
+
+      <div class="cap-deck">
+        <div class="cap-tabs" id="capTabs1">
+          <button class="cap-tab active" data-cap="radar">
+            <div><strong>Live Formation Radar</strong><small>GPS convoy &amp; sweeper guard</small></div>
+            <span class="tag">ADD-ON</span>
+          </button>
+          <button class="cap-tab" data-cap="ridemode">
+            <div><strong>Mobile Ride Mode</strong><small>Handlebar wake-lock &amp; 1-tap alerts</small></div>
+            <span class="tag">CORE</span>
+          </button>
+          <button class="cap-tab" data-cap="tours">
+            <div><strong>Multi-Day Expeditions</strong><small>Stage tabs, hotels &amp; GPX dispatch</small></div>
+            <span class="tag">CORE</span>
+          </button>
+          <button class="cap-tab" data-cap="treasury">
+            <div><strong>Club Treasury &amp; IRIS</strong><small>Automated dues &amp; QR receipts</small></div>
+            <span class="tag">ADD-ON</span>
+          </button>
+          <button class="cap-tab" data-cap="roster">
+            <div><strong>Garage, ICE &amp; Partners</strong><small>Medical blood type &amp; breakdown help</small></div>
+            <span class="tag">CORE</span>
+          </button>
+          <button class="cap-tab" data-cap="academy">
+            <div><strong>Rider Safety Academy</strong><small>Prospect exams &amp; hand signals</small></div>
+            <span class="tag">ADD-ON</span>
+          </button>
+          <button class="cap-tab" data-cap="inventory">
+            <div><strong>Gear &amp; Patch Depot</strong><small>Radios, vests, first-aid custody</small></div>
+            <span class="tag">ADD-ON</span>
+          </button>
+          <button class="cap-tab" data-cap="safari">
+            <div><strong>4x4 Overland &amp; Safari</strong><small>Winch recovery &amp; fleet manifests</small></div>
+            <span class="tag">FLEET</span>
+          </button>
+        </div>
+
+        <div class="cap-stage" id="capStage1">
+          <div class="cap-stage-body">
+            <span class="sec-kicker" id="capTag1">MODULE: LIVE_RADAR (+€15/MO)</span>
+            <h3 id="capTitle1">Real-Time Convoy Radar &amp; Sweeper Distance Guard</h3>
+            <p id="capDesc1">Track Lead Road Captain, Wingmen, and Trailing Sweeper in real time. Automatic alerts trigger if pack spacing exceeds your safety threshold.</p>
+            <ul class="cap-bullets" id="capList1">
+              <li>Live GPS telemetry with offline valley breadcrumb caching</li>
+              <li>1-tap Hazard Broadcast &amp; Convoy Halt signals to all phones</li>
+              <li>Dedicated Sweeper alert when any rider drops behind</li>
+            </ul>
+            <div><a href="#packages" class="btn btn-primary">Add to Club Package &rarr;</a></div>
+          </div>
+          <div class="cap-stage-media">
+            <img id="capImg1" src="../assets/images/cockpit-gps-route.jpg" alt="Capability Preview">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Concrete Live App Screen Examples -->
+  <section class="section" id="examples" style="background:rgba(255,255,255,0.015); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Inside the Application</span>
+        <h2 class="sec-title">Real Screen &amp; Workflow Examples</h2>
+        <p class="sec-desc">Here is what your officers and riders actually interact with after logging into <code class="mono" style="color:var(--amber);">easyrider.club/creteriders</code>.</p>
+      </div>
+
+      <div class="examples-grid">
+        <!-- Example 1: Handlebar Ride Mode -->
+        <div class="example-card">
+          <div class="example-head">
+            <strong class="mono" style="color:var(--amber);">SCREEN 01 &bull; HANDLEBAR RIDE MODE</strong>
+            <span style="color:var(--green);">WAKE-LOCK ACTIVE</span>
+          </div>
+          <div class="example-body">
+            <img src="../assets/images/hero-mountain-lean.jpg" alt="Mountain Ride Mode" class="example-photo-mini">
+            <div class="mini-row"><span>Active Tour</span><strong>Crete 3-Day Mountain &amp; Coast Rally (Day 2)</strong></div>
+            <div class="mini-row"><span>Next Fuel &amp; Coffee</span><strong>Spili Shell Station &bull; 18.4 km</strong></div>
+            <div class="mini-row"><span>Nearest Road Partner</span><strong>MotoNikos Service (Chania) &bull; +30 28210 55...</strong></div>
+            <div class="btn-row-demo">
+              <div class="demo-tap" style="border-color:var(--green); color:var(--green);">&#10003; PACK OK</div>
+              <div class="demo-tap" style="border-color:var(--amber); color:var(--amber);">&#9981; FUEL STOP</div>
+              <div class="demo-tap" style="border-color:var(--orange); color:var(--orange);">&#128295; MECH HELP</div>
+              <div class="demo-tap" style="border-color:var(--red); color:var(--red);">&#128680; 1-TAP SOS</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Example 2: Multi-Day Tour Stage Dispatch -->
+        <div class="example-card">
+          <div class="example-head">
+            <strong class="mono" style="color:var(--amber);">SCREEN 02 &bull; MULTI-DAY STAGE DISPATCH</strong>
+            <span>28 RIDERS RSVP'D</span>
+          </div>
+          <div class="example-body">
+            <img src="../assets/images/convoy-pack-ride.jpg" alt="Convoy Stage" class="example-photo-mini">
+            <div class="mini-row"><span>Stage 1 (Fri 09:00)</span><strong>Heraklion &rarr; Anogeia &rarr; Rethymno (142 km)</strong></div>
+            <div class="mini-row"><span>Stage 2 (Sat 08:30)</span><strong>Rethymno &rarr; Samaria Rim &rarr; Chania (188 km)</strong></div>
+            <div class="mini-row"><span>Stage 3 (Sun 10:00)</span><strong>Chania &rarr; South Coast &rarr; Return (210 km)</strong></div>
+            <div class="mini-row"><span>GPX &amp; Hotel Manifest</span><strong style="color:var(--green);">3 GPX Files + 19 Rooms Confirmed</strong></div>
+          </div>
+        </div>
+
+        <!-- Example 3: Member Garage & ICE Medical Card -->
+        <div class="example-card">
+          <div class="example-head">
+            <strong class="mono" style="color:var(--amber);">SCREEN 03 &bull; MEMBER GARAGE &amp; ICE VAULT</strong>
+            <span>ENCRYPTED PER CLUB</span>
+          </div>
+          <div class="example-body">
+            <img src="../assets/images/riders-brotherhood-summit.jpg" alt="Brotherhood Summit" class="example-photo-mini">
+            <div class="mini-row"><span>Rider &amp; Rank</span><strong>Nikos Papadakis &bull; Road Captain</strong></div>
+            <div class="mini-row"><span>Primary Motorcycle</span><strong>BMW R1250GS Adventure (Plate: XNK-482)</strong></div>
+            <div class="mini-row"><span>Medical / Blood Type</span><strong style="color:var(--red);">O-Positive &bull; No Penicillin Allergy</strong></div>
+            <div class="mini-row"><span>ICE Emergency Contact</span><strong>Maria Papadakis (+30 697 441 8890)</strong></div>
+          </div>
+        </div>
+
+        <!-- Example 4: Automated Treasury & IRIS QR -->
+        <div class="example-card">
+          <div class="example-head">
+            <strong class="mono" style="color:var(--amber);">SCREEN 04 &bull; TREASURY &amp; IRIS QR DUES</strong>
+            <span style="color:var(--green);">42 / 45 PAID</span>
+          </div>
+          <div class="example-body">
+            <img src="../assets/images/offroad-mountain-trail.jpg" alt="Mountain Trail" class="example-photo-mini">
+            <div class="mini-row"><span>Annual Club Dues</span><strong>€60.00 / Member &bull; 2026 Season</strong></div>
+            <div class="mini-row"><span>Latest Payment</span><strong style="color:var(--green);">Greek IRIS QR (#EZR-841) &bull; Verified</strong></div>
+            <div class="mini-row"><span>Stripe Auto-Card</span><strong>Visa •••• 4242 &bull; PDF Receipt Issued</strong></div>
+            <div class="mini-row"><span>Club Balance</span><strong style="color:var(--amber);">€2,520.00 Collected</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Photo Gallery: Club & Fleet Examples -->
+  <section class="section" id="fleet-examples">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Real-World Club &amp; Fleet Scenarios</span>
+        <h2 class="sec-title">Built for Motorcycle Chapters, Overland Rigs &amp; Safari Fleets</h2>
+        <p class="sec-desc">Each club receives its own clean folder path and isolated database tailored to its pack or fleet.</p>
+      </div>
+      <div class="gallery-grid">
+        <div class="gal-card">
+          <img src="../assets/images/hero-motorcycle-action.jpg" alt="Crete Riders MC">
+          <div class="gal-card-body">
+            <span class="url mono">easyrider.club/creteriders</span>
+            <h4>Alpine &amp; Island MC Chapters</h4>
+            <p>Cruiser Pack (50 riders) + Live Radar + Treasury IRIS QR for weekend mountain runs.</p>
+          </div>
+        </div>
+        <div class="gal-card">
+          <img src="../assets/images/safari-overland-fleet.jpg" alt="4x4 Overland">
+          <div class="gal-card-body">
+            <span class="url mono">easyrider.club/pindus-4x4</span>
+            <h4>4x4 Overland Expeditions</h4>
+            <p>River crossings, offline valley breadcrumbs, and recovery winch sweeper telemetry.</p>
+          </div>
+        </div>
+        <div class="gal-card">
+          <img src="../assets/images/desert-safari-rally.jpg" alt="Desert Safari">
+          <div class="gal-card-body">
+            <span class="url mono">easyrider.club/sahara-fleet</span>
+            <h4>Commercial Desert Safari</h4>
+            <p>Passenger manifests, dune spacing alerts, guide lead beacons, and fleet check-ins.</p>
+          </div>
+        </div>
+        <div class="gal-card">
+          <img src="../assets/images/offroad-mud-trophy.jpg" alt="Mud Trophy">
+          <div class="gal-card-body">
+            <span class="url mono">easyrider.club/mud-trophy</span>
+            <h4>Off-Road Trials &amp; Winch Ops</h4>
+            <p>Gate stage tracking, roll-angle alerts, and heavy recovery truck dispatch.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Member-Based Packages + Add-ons Configurator -->
+  <section class="section" id="packages" style="background:rgba(255,255,255,0.015); border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">Backoffice-Managed Member Packages &amp; Add-Ons</span>
+        <h2 class="sec-title">Register Based on Your Member Count</h2>
+        <p class="sec-desc">Slide your rider count or select a tier below. All tiers, rider limits, and add-on rates are created &amp; edited dynamically from our Portal Backoffice.</p>
+      </div>
+
+      <div class="config-layout">
+        <div>
+          <div class="slider-card">
+            <div class="slider-top">
+              <div>
+                <span style="font-size:0.8rem; color:var(--muted);">Estimated Club Members:</span>
+                <strong class="display" style="font-size:1.45rem; color:var(--amber); margin-left:8px;"><span id="memberCountVal">45</span> Riders</strong>
+              </div>
+              <div class="cycle-switch">
+                <button class="cycle-btn active" data-cycle="monthly">Monthly</button>
+                <button class="cycle-btn" data-cycle="annual">Annual (2 Mo Free)</button>
+              </div>
+            </div>
+            <input type="range" min="1" max="250" value="45" id="memberSlider" class="member-range">
+          </div>
+
+          <div class="pack-grid" id="packGrid">
+            <div class="pack-card" data-pack="solo" data-price="0" data-name="Solo" data-cap="1 Rider">
+              <div class="pack-name">Solo</div>
+              <div class="pack-cap">1 Rider</div>
+              <div class="pack-price">€0<small>/mo</small></div>
+              <div class="pack-note">Free Test Drive</div>
+            </div>
+            <div class="pack-card" data-pack="rookie" data-price="19" data-name="Rookie" data-cap="Up to 25">
+              <div class="pack-name">Rookie</div>
+              <div class="pack-cap">Up to 25 Riders</div>
+              <div class="pack-price">€19<small>/mo</small></div>
+              <div class="pack-note">Core + Garage + ICE</div>
+            </div>
+            <div class="pack-card active" data-pack="cruiser" data-price="39" data-name="Cruiser" data-cap="Up to 50">
+              <div class="pack-name">Cruiser</div>
+              <div class="pack-cap">Up to 50 Riders</div>
+              <div class="pack-price">€39<small>/mo</small></div>
+              <div class="pack-note">Most Popular</div>
+            </div>
+            <div class="pack-card" data-pack="chapter" data-price="69" data-name="Chapter" data-cap="Up to 100">
+              <div class="pack-name">Chapter</div>
+              <div class="pack-cap">Up to 100 Riders</div>
+              <div class="pack-price">€69<small>/mo</small></div>
+              <div class="pack-note">Full Suite</div>
+            </div>
+            <div class="pack-card" data-pack="federation" data-price="119" data-name="Federation" data-cap="Unlimited">
+              <div class="pack-name">Federation</div>
+              <div class="pack-cap">Unlimited Riders</div>
+              <div class="pack-price">€119<small>/mo</small></div>
+              <div class="pack-note">VIP + Custom Domain</div>
+            </div>
+          </div>
+
+          <h3 class="display" style="font-size:1.15rem; margin-bottom:12px;">Optional Modular Add-Ons</h3>
+          <div class="addons-grid" id="addonsGrid">
+            <label class="addon-card active">
+              <div><strong style="display:block; font-size:0.9rem;">📡 Live Formation Radar</strong><small style="color:var(--muted);">GPS convoy + Sweeper guard (+€15/mo)</small></div>
+              <input type="checkbox" checked data-addon="Live Radar" data-price="15">
+            </label>
+            <label class="addon-card active">
+              <div><strong style="display:block; font-size:0.9rem;">💳 Treasury &amp; IRIS QR</strong><small style="color:var(--muted);">Automated dues + receipts (+€10/mo)</small></div>
+              <input type="checkbox" checked data-addon="Treasury & IRIS" data-price="10">
+            </label>
+            <label class="addon-card">
+              <div><strong style="display:block; font-size:0.9rem;">🎓 Rider Safety Academy</strong><small style="color:var(--muted);">Prospect quizzes &amp; exams (+€10/mo)</small></div>
+              <input type="checkbox" data-addon="Safety Academy" data-price="10">
+            </label>
+            <label class="addon-card">
+              <div><strong style="display:block; font-size:0.9rem;">📦 Gear &amp; Patch Depot</strong><small style="color:var(--muted);">Inventory, vests &amp; custody (+€8/mo)</small></div>
+              <input type="checkbox" data-addon="Gear Depot" data-price="8">
+            </label>
+          </div>
+        </div>
+
+        <aside class="summary-card">
+          <div class="sec-kicker" style="margin-bottom:4px;">Club Deployment Summary</div>
+          <h3 class="display" style="font-size:1.25rem; margin-bottom:14px;">Ready to Provision</h3>
+          <div class="summary-line"><span>Club URL</span><strong class="mono" style="color:var(--amber);" id="sumUrl">easyrider.club/creteriders</strong></div>
+          <div class="summary-line"><span>Member Package</span><strong id="sumPack">Cruiser (Up to 50)</strong></div>
+          <div class="summary-line"><span>Add-Ons</span><strong id="sumAddons" style="text-align:right; max-width:170px;">Live Radar, Treasury</strong></div>
+          <div class="summary-line"><span>Billing Cycle</span><strong id="sumCycle">Monthly</strong></div>
+          <div class="summary-line"><span>Payment Options</span><strong>Apple/Google Pay, PayPal, Stripe, IRIS</strong></div>
+          <div class="summary-total">
+            <span style="color:var(--muted); font-size:0.85rem;">Total Due</span>
+            <span class="amt" id="sumTotal">€64<small style="font-size:0.85rem; color:var(--muted);">/mo</small></span>
+          </div>
+          <button class="btn btn-primary" style="width:100%;" id="openLaunchPreview1">Register &amp; Launch App &rarr;</button>
+          <p style="font-size:0.74rem; color:var(--muted); margin-top:10px; text-align:center;">
+            Provisions isolated DB + Road Captain login at <span class="mono" id="sumLoginHint">easyrider.club/creteriders</span>
+          </p>
+        </aside>
+      </div>
+
+      <!-- Comparison Matrix -->
+      <div class="matrix-wrap" style="margin-top:34px;">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th>Capability / Feature</th>
+              <th>Solo (€0)</th>
+              <th>Rookie (€19)</th>
+              <th>Cruiser (€39)</th>
+              <th>Chapter (€69)</th>
+              <th>Federation (€119)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Member Capacity (Backoffice Editable)</strong></td><td>1 Rider</td><td>Up to 25</td><td>Up to 50</td><td>Up to 100</td><td>Unlimited</td></tr>
+            <tr><td><strong>Dedicated Folder URL (mydomain.com/slug)</strong></td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td></tr>
+            <tr><td><strong>Ride Mode Wake-Lock &amp; Multi-Day Tours</strong></td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td></tr>
+            <tr><td><strong>Member Garage, ICE Blood Type &amp; Partners</strong></td><td>—</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td><td>&#10003;</td></tr>
+            <tr><td><strong>Live Formation Radar &amp; Sweeper Guard</strong></td><td>—</td><td>Add-on (+€15)</td><td>Add-on (+€15)</td><td>&#10003; Included</td><td>&#10003; Included</td></tr>
+            <tr><td><strong>Club Treasury &amp; Greek IRIS QR</strong></td><td>—</td><td>Add-on (+€10)</td><td>Add-on (+€10)</td><td>&#10003; Included</td><td>&#10003; Included</td></tr>
+            <tr><td><strong>Academy + Gear Depot</strong></td><td>—</td><td>Add-on</td><td>Add-on</td><td>&#10003; Included</td><td>&#10003; Included</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Backoffice Package Management + Post-Signup App Login Preview -->
+  <section class="section" id="backoffice">
+    <div class="container">
+      <div class="sec-head">
+        <span class="sec-kicker">End-to-End Platform Architecture</span>
+        <h2 class="sec-title">How Your Portal Backoffice Feeds Registration &amp; Club Login</h2>
+        <p class="sec-desc">You control every package and add-on from the Backoffice; new clubs register against those live tiers and immediately log into their folder URL.</p>
+      </div>
+
+      <div class="dual-grid">
+        <!-- Left: Backoffice Package Editor Mock -->
+        <div class="ui-window">
+          <div class="ui-bar">
+            <strong class="mono" style="color:var(--amber);">PORTAL BACKOFFICE &bull; PACKAGE &amp; ADD-ON MANAGER</strong>
+            <span style="color:var(--green);">SUPERADMIN</span>
+          </div>
+          <div style="padding:20px;">
+            <div class="mini-row"><span>Tier: <strong>Rookie Pack</strong> (Max 25 Riders)</span><strong style="color:var(--amber);">€19 / mo &nbsp;[Edit]</strong></div>
+            <div class="mini-row"><span>Tier: <strong>Cruiser Pack</strong> (Max 50 Riders)</span><strong style="color:var(--amber);">€39 / mo &nbsp;[Edit]</strong></div>
+            <div class="mini-row"><span>Tier: <strong>Crete Special 75</strong> (Custom Backoffice Tier)</span><strong style="color:var(--green);">€49 / mo &nbsp;[Active]</strong></div>
+            <div class="mini-row"><span>Add-On: <strong>Live Radar</strong></span><strong>+€15 / mo &nbsp;[Enabled]</strong></div>
+            <div class="mini-row"><span>Add-On: <strong>Greek IRIS Treasury</strong></span><strong>+€10 / mo &nbsp;[Enabled]</strong></div>
+            <div style="margin-top:14px; display:flex; gap:10px;">
+              <span class="btn btn-primary" style="font-size:0.78rem; padding:7px 14px;">+ Create Member Package</span>
+              <span class="btn btn-ghost" style="font-size:0.78rem; padding:7px 14px;">+ Add Module</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Post-Registration Direct Club Login Mock -->
+        <div class="ui-window">
+          <div class="ui-bar">
+            <strong class="mono" style="color:var(--green);">CLUB APP LOGIN &bull; <span id="loginPreviewUrl1">easyrider.club/creteriders</span></strong>
+            <span>ISOLATED VAULT</span>
+          </div>
+          <div style="padding:20px;">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+              <img src="../assets/images/club-badge-source.png" alt="Club Crest" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--border-amber);">
+              <div>
+                <strong class="display" style="font-size:1.1rem;">Crete Riders MC — Portal Login</strong>
+                <div style="font-size:0.78rem; color:var(--muted);">DB: <code class="mono">easyride_tenant_creteriders</code> &bull; Plan: Cruiser + Radar</div>
+              </div>
+            </div>
+            <div class="mini-row"><span>Road Captain / Member Email</span><strong class="mono">captain@creteriders.gr</strong></div>
+            <div class="mini-row"><span>Role Access</span><strong>President / Road Captain / Sweeper / Rider</strong></div>
+            <div style="margin-top:14px; display:flex; gap:10px;">
+              <a href="../ironriders" class="btn btn-primary" style="flex:1;">Sign In to Club App &rarr;</a>
+              <a href="../ironriders/billing" class="btn btn-ghost">Billing</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="faq-grid" style="margin-top:34px;">
+        <div class="faq-card">
+          <h4>Why folder URLs (mydomain.com/creteriders) instead of subdomains?</h4>
+          <p>Folder URLs require zero wildcard DNS or SSL certificates on Hostinger, work immediately out of the box, and let members bookmark one clean link.</p>
+        </div>
+        <div class="faq-card">
+          <h4>Can we add or change member packages later in Backoffice?</h4>
+          <p>Yes. Member capacity brackets, package prices, and add-on rates are managed from the Portal Backoffice and reflected immediately on registration.</p>
+        </div>
+        <div class="faq-card">
+          <h4>What happens if a club's monthly renewal fails?</h4>
+          <p>A configurable Grace Period (default 14 days) keeps rides running with a warning banner before suspending access—never locking out a club mid-rally.</p>
+        </div>
+        <div class="faq-card">
+          <h4>Do clubs share a database?</h4>
+          <p>No. Every club gets its own dedicated MySQL database (e.g. <code>easyride_tenant_creteriders</code>) for strict data privacy.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-flex">
+      <div>EasyRide Clubs SaaS &bull; Mockup 1 (Tactical Telemetry Command)</div>
+      <div>Folder Routing: <code class="mono">mydomain.com/{club-slug}</code></div>
+    </div>
+  </footer>
+
+  <!-- Simulated Launch Modal -->
+  <div class="modal-bg" id="launchModal1">
+    <div class="modal-box">
+      <h3 class="display" style="font-size:1.35rem; margin-bottom:8px;">&#127881; Mockup Launch Simulation</h3>
+      <p style="color:var(--muted); font-size:0.9rem; margin-bottom:16px;">
+        In production, registration saves the club in <code>saas_tenants</code>, creates its isolated MySQL database, and opens the direct login portal at:
+      </p>
+      <div style="background:var(--bg-0); border:1px solid var(--border-amber); border-radius:10px; padding:12px; margin-bottom:18px;" class="mono">
+        https://<span id="modalUrl1">easyrider.club/creteriders</span>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="document.getElementById('launchModal1').classList.remove('open')">Close</button>
+        <a href="../ironriders" class="btn btn-primary">Preview Live Club Portal &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CAPS = {
+      radar: {
+        tag: 'MODULE: LIVE_RADAR (+€15/MO)',
+        title: 'Real-Time Convoy Radar & Sweeper Distance Guard',
+        desc: 'Track Lead Road Captain, Wingmen, and Trailing Sweeper in real time. Automatic alerts trigger if pack spacing exceeds your safety threshold.',
+        bullets: ['Live GPS telemetry with offline valley breadcrumb caching', '1-tap Hazard Broadcast & Convoy Halt signals', 'Dedicated Sweeper alert when a rider drops behind'],
+        img: '../assets/images/cockpit-gps-route.jpg'
+      },
+      ridemode: {
+        tag: 'INCLUDED IN CORE',
+        title: 'Mobile Handlebar Ride Mode & Screen Wake-Lock',
+        desc: 'High-contrast handlebar cockpit built for gloves and sunlight. Keeps the display awake with large 1-tap status controls.',
+        bullets: ['Hardware Wake-Lock keeps GPS active on long mountain passes', '1-Tap OK, Breakdown, Fuel Stop & Regroup signals', 'Voice memo broadcast directly to pack officers'],
+        img: '../assets/images/hero-motorcycle-action.jpg'
+      },
+      tours: {
+        tag: 'INCLUDED IN CORE',
+        title: 'Multi-Day Tours, Daily Stages & GPX Dispatch',
+        desc: 'Organize multi-day rallies with Day 1 / Day 2 / Day 3 stage tabs, hotel pins, fuel checkpoints, and downloadable GPX tracks.',
+        bullets: ['Structured daily stages with departure countdowns', 'Attendance RSVP & rooming / passenger manifest', 'After-ride debrief reports & replay sharing'],
+        img: '../assets/images/convoy-pack-ride.jpg'
+      },
+      treasury: {
+        tag: 'MODULE: TREASURY (+€10/MO)',
+        title: 'Automated Club Dues, Greek IRIS QR & Stripe',
+        desc: 'Collect annual or monthly club membership dues effortlessly with instant payment confirmation and downloadable PDF receipts.',
+        bullets: ['Greek IRIS QR bank scan + Stripe Card support', 'Per-member ledger & overdue reminders', 'Zero manual spreadsheet reconciliation'],
+        img: '../assets/images/riders-brotherhood-summit.jpg'
+      },
+      roster: {
+        tag: 'INCLUDED IN CORE',
+        title: 'Member Garage, Emergency ICE & Road Partners',
+        desc: 'Store member motorcycles, license plates, blood types, ICE contacts, and verified breakdown partner garages along your route.',
+        bullets: ['Encrypted ICE medical card accessible to Road Captains', 'Road Partner directory for towing & mechanics', 'Officer roles: President, Road Captain, Sweeper, Treasurer'],
+        img: '../assets/images/hero-mountain-lean.jpg'
+      },
+      academy: {
+        tag: 'MODULE: ACADEMY (+€10/MO)',
+        title: 'Rider Safety Academy, Quizzes & Certifications',
+        desc: 'Onboard prospects and new riders with structured group-riding manuals, hand-signal tests, and safety scorecards.',
+        bullets: ['Interactive safety quizzes & mandatory ride briefings', 'Track completion badges on member profiles', 'Reduce convoy incidents with standardized hand signals'],
+        img: '../assets/images/offroad-mountain-trail.jpg'
+      },
+      inventory: {
+        tag: 'MODULE: INVENTORY (+€8/MO)',
+        title: 'Club Gear Depot, Patches, Radios & First-Aid Kits',
+        desc: 'Track club-owned intercoms, high-vis vests, trauma kits, and embroidered patches across every chapter shelf.',
+        bullets: ['Assign gear custody to Road Captains & Sweepers', 'Track stock levels for club merchandise & patches', 'Audit check-in / check-out logs per event'],
+        img: '../assets/images/offroad-mud-trophy.jpg'
+      },
+      safari: {
+        tag: 'FLEET & 4X4 READY',
+        title: '4x4 Overland, Desert Safari & Winch Recovery',
+        desc: 'Purpose-built beyond two wheels for safari tour operators, overland expeditions, and mud trophy events.',
+        bullets: ['Passenger manifest & guide lead beacons', 'Winch anchor points & recovery truck dispatch', 'Offline topographical contours in zero-signal valleys'],
+        img: '../assets/images/safari-overland-fleet.jpg'
+      }
+    };
+
+    document.querySelectorAll('#capTabs1 .cap-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#capTabs1 .cap-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const c = CAPS[btn.dataset.cap];
+        document.getElementById('capTag1').textContent = c.tag;
+        document.getElementById('capTitle1').textContent = c.title;
+        document.getElementById('capDesc1').textContent = c.desc;
+        document.getElementById('capList1').innerHTML = c.bullets.map(x => `<li>${x}</li>`).join('');
+        document.getElementById('capImg1').src = c.img;
+      });
+    });
+
+    const state = { slug: 'creteriders', pack: 'cruiser', packName: 'Cruiser', cap: 'Up to 50', base: 39, cycle: 'monthly' };
+
+    function renderSummary() {
+      const addonEls = Array.from(document.querySelectorAll('#addonsGrid input:checked'));
+      const addonNames = addonEls.map(i => i.dataset.addon);
+      const addonSum = addonEls.reduce((s, i) => s + Number(i.dataset.price), 0);
+      const monthly = state.pack === 'solo' ? 0 : state.base + addonSum;
+      const shown = state.cycle === 'annual' ? Math.round(monthly * 10 / 12) : monthly;
+
+      document.getElementById('liveAddr1').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('previewUrl1').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('sumUrl').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('sumLoginHint').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('loginPreviewUrl1').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('modalUrl1').textContent = `easyrider.club/${state.slug}`;
+      document.getElementById('sumPack').textContent = `${state.packName} (${state.cap})`;
+      document.getElementById('sumAddons').textContent = addonNames.length ? addonNames.join(', ') : 'Core Only';
+      document.getElementById('sumCycle').textContent = state.cycle === 'annual' ? 'Annual (2 Mo Free)' : 'Monthly';
+      document.getElementById('sumTotal').innerHTML = `€${shown}<small style="font-size:0.85rem; color:var(--muted);">/mo</small>`;
+    }
+
+    document.getElementById('slugInput1').addEventListener('input', e => {
+      state.slug = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'your-club';
+      renderSummary();
+    });
+
+    function selectPack(key) {
+      document.querySelectorAll('#packGrid .pack-card').forEach(c => {
+        const match = c.dataset.pack === key;
+        c.classList.toggle('active', match);
+        if (match) {
+          state.pack = key;
+          state.packName = c.dataset.name;
+          state.cap = c.dataset.cap;
+          state.base = Number(c.dataset.price);
+        }
+      });
+      renderSummary();
+    }
+
+    document.querySelectorAll('#packGrid .pack-card').forEach(c => {
+      c.addEventListener('click', () => selectPack(c.dataset.pack));
+    });
+
+    document.getElementById('memberSlider').addEventListener('input', e => {
+      const v = Number(e.target.value);
+      document.getElementById('memberCountVal').textContent = v;
+      if (v <= 1) selectPack('solo');
+      else if (v <= 25) selectPack('rookie');
+      else if (v <= 50) selectPack('cruiser');
+      else if (v <= 100) selectPack('chapter');
+      else selectPack('federation');
+    });
+
+    document.querySelectorAll('.cycle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cycle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.cycle = btn.dataset.cycle;
+        renderSummary();
+      });
+    });
+
+    document.querySelectorAll('#addonsGrid input').forEach(inp => {
+      inp.addEventListener('change', () => {
+        inp.closest('.addon-card').classList.toggle('active', inp.checked);
+        renderSummary();
+      });
+    });
+
+    document.getElementById('openLaunchPreview1').addEventListener('click', () => {
+      document.getElementById('launchModal1').classList.add('open');
+    });
+
+    renderSummary();
+  </script>
+</body>
+</html>
