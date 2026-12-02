@@ -14,7 +14,6 @@ require_once __DIR__ . '/catalog.php';
 class EasyRideProvisioner {
 
     private static array $planLimits = [
-        'solo'       => ['max_members' => 1,    'price' => 0,   'default_modules' => ['core']],
         'rookie'     => ['max_members' => 25,   'price' => 19,  'default_modules' => ['core']],
         'cruiser'    => ['max_members' => 50,   'price' => 39,  'default_modules' => ['core', 'live_radar', 'treasury']],
         'chapter'    => ['max_members' => 100,  'price' => 69,  'default_modules' => ['core', 'live_radar', 'academy', 'treasury', 'inventory']],
@@ -237,7 +236,7 @@ class EasyRideProvisioner {
     /**
      * Quote-aware SQL statement splitter so semicolons inside HTML/CSS seed strings never break.
      */
-    private static function splitSqlStatements(string $sql): array {
+    public static function splitSqlStatements(string $sql): array {
         $statements = [];
         $current    = '';
         $len        = strlen($sql);

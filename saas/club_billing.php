@@ -26,6 +26,11 @@ $masterDb = get_saas_master_db();
 // 1. Resolve Tenant Context
 $slug = trim($_GET['club'] ?? $_GET['tenant'] ?? $_SESSION['tenant_slug'] ?? '');
 
+if ($slug === 'demo') {
+    header('Location: ' . saas_base_url() . 'pricing.php?from=demo');
+    exit;
+}
+
 // If slug is empty, fallback to first active tenant or spartan
 if (empty($slug)) {
     $firstTenant = $masterDb->query("SELECT slug FROM saas_tenants ORDER BY id ASC LIMIT 1")->fetchColumn();

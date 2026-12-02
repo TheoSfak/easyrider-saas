@@ -21,13 +21,16 @@ class EasyRideTenantRouter {
         // 1. Explicit query parameter (rewrite target from .htaccess or local testing)
         if (!empty($_GET['club'])) {
             $slug = preg_replace('/[^a-z0-9-]/', '', strtolower(trim($_GET['club'])));
+            if ($slug === 'demo') {
+                return 'demo';
+            }
             if (!empty($slug) && !saas_is_reserved_slug($slug)) {
                 return $slug;
             }
             return null;
         }
 
-        // 2. Folder-based path resolution (e.g. mydomain.com/creteriders or /easyride-saas/creteriders)
+        // 2. Folder-based path resolution (e.g. theeasyride.eu/creteriders or /easyride-saas/creteriders)
         $uri  = $_SERVER['REQUEST_URI'] ?? '';
         $path = parse_url($uri, PHP_URL_PATH) ?: '';
         $base = saas_base_path();
@@ -45,11 +48,17 @@ class EasyRideTenantRouter {
                 // Legacy aliases: /club/{slug}, /clubs/{slug}, /c/{slug}
                 if (in_array($firstSeg, ['club', 'clubs', 'c'], true) && !empty($segments[1])) {
                     $slug = preg_replace('/[^a-z0-9-]/', '', strtolower($segments[1]));
+                    if ($slug === 'demo') {
+                        return 'demo';
+                    }
                     return ($slug !== '' && !saas_is_reserved_slug($slug)) ? $slug : null;
                 }
 
                 // Primary folder path: /{slug}, /{slug}/billing, /{slug}/dashboard.php, etc.
                 $slug = preg_replace('/[^a-z0-9-]/', '', $firstSeg);
+                if ($slug === 'demo') {
+                    return 'demo';
+                }
                 if ($slug === $firstSeg && !saas_is_reserved_slug($slug)) {
                     return $slug;
                 }
@@ -70,13 +79,25 @@ class EasyRideTenantRouter {
         }
 
         $masterDb = get_saas_master_db();
-        $stmt = $masterDb->prepare("SELECT * FROM `saas_tenants` WHERE `slug` = ? OR `custom_domain` = ? LIMIT 1");
-        $stmt->execute([$slug, $_SERVER['HTTP_HOST'] ?? '']);
-        $tenant = $stmt->fetch();
 
-        if (!$tenant) {
-            self::renderTenantNotFound($slug);
-            exit;
+        if ($slug === 'demo') {
+            require_once __DIR__ . '/demo_manager.php';
+            $demoCfg = saas_demo_ensure_ready($masterDb);
+            if (!$demoCfg['enabled']) {
+                self::renderTenantNotFound($slug);
+                exit;
+            }
+            $tenant = saas_demo_get_tenant_record($masterDb);
+            $GLOBALS['EASYRIDE_DEMO_CONFIG'] = $demoCfg;
+        } else {
+            $stmt = $masterDb->prepare("SELECT * FROM `saas_tenants` WHERE `slug` = ? OR `custom_domain` = ? LIMIT 1");
+            $stmt->execute([$slug, $_SERVER['HTTP_HOST'] ?? '']);
+            $tenant = $stmt->fetch();
+
+            if (!$tenant) {
+                self::renderTenantNotFound($slug);
+                exit;
+            }
         }
 
         // Check Tenant Status (Suspended / Grace Period / Active)
@@ -125,6 +146,8 @@ class EasyRideTenantRouter {
             'db_name'              => $tenant['db_name'],
             'db_user'              => $dbCreds['user'],
             'db_pass'              => $dbCreds['pass'],
+            'is_demo'              => !empty($tenant['is_demo']),
+            'table_prefix'         => (string)($tenant['table_prefix'] ?? ''),
         ];
 
         // Connect to Tenant Database

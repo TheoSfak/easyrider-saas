@@ -11,8 +11,8 @@ $pageTitle = $isGreek
     ? 'Πακέτα Συνδρομής & Τιμοκατάλογος — EasyRide Clubs'
     : 'Subscription Plans & Pricing — EasyRide Clubs';
 $pageDesc  = $isGreek
-    ? 'Διαφανής τιμολόγηση ανάλογα με τα ενεργά μέλη της λέσχης σας: Solo, Rookie, Cruiser, Chapter και Federation με απομονωμένη βάση δεδομένων.'
-    : 'Transparent pricing for motorcycle clubs. Free Solo tier, Rookie, Cruiser, Chapter, and Federation packages with isolated club databases.';
+    ? 'Διαφανής τιμολόγηση ανάλογα με τα ενεργά μέλη της λέσχης σας: Rookie, Cruiser, Chapter και Federation με ξεχωριστή βάση δεδομένων + Ζωντανό Demo 24 ωρών.'
+    : 'Transparent pricing for motorcycle clubs: Rookie, Cruiser, Chapter, and Federation packages with a dedicated DB per club plus a 24h auto-reset live demo.';
 $activeNav  = 'pricing';
 
 require_once __DIR__ . '/includes/header.php';
@@ -34,8 +34,8 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
       </h1>
       <p class="page-hero-subtitle">
         <?= $isGreek
-            ? 'Ξεκινήστε δωρεάν ή επιλέξτε πακέτο βάσει ενεργών μελών. Κάθε λέσχη αποκτά τη δική της απομονωμένη βάση δεδομένων στο ' . htmlspecialchars($rootDomain) . '/onoma.'
-            : 'Start for free or scale up as your riding chapter expands. Every club runs on an isolated database at ' . htmlspecialchars($rootDomain) . '/your-club.' ?>
+            ? 'Δοκιμάστε το ζωντανό Demo 24 ωρών ή επιλέξτε πακέτο βάσει ενεργών μελών. Κάθε λέσχη αποκτά τη δική της ξεχωριστή βάση δεδομένων στο ' . htmlspecialchars($rootDomain) . '/onoma.'
+            : 'Test-drive our 24h auto-reset live demo or pick a plan matching your chapter size. Every club runs on a dedicated DB at ' . htmlspecialchars($rootDomain) . '/your-club.' ?>
       </p>
     </div>
   </section>
@@ -43,6 +43,8 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
   <!-- Pricing Packages Section -->
   <section class="section pricing-section" id="pricing" style="padding-top:40px;">
     <div class="container">
+
+      <?php require __DIR__ . '/includes/demo_banner.php'; ?>
 
       <!-- Monthly / Annual Toggle -->
       <div class="billing-toggle-wrapper">
@@ -59,8 +61,8 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
       <div class="rider-calculator-card">
         <div class="calc-title"><?= $isGreek ? 'Υπολογισμός Πακέτου βάσει Μελών' : 'Interactive Club Size Estimator' ?></div>
         <div class="calc-slider-container">
-          <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '1 Αναβάτης' : '1 Rider' ?></span>
-          <input type="range" min="1" max="150" value="45" class="calc-slider" id="riderSlider">
+          <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '5 Αναβάτες' : '5 Riders' ?></span>
+          <input type="range" min="5" max="150" value="45" class="calc-slider" id="riderSlider">
           <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '150+ Αναβάτες' : '150+ Riders' ?></span>
           <div class="calc-val-badge" id="riderSliderVal"><?= $isGreek ? '45 Μέλη' : '45 Riders' ?></div>
         </div>
@@ -91,7 +93,7 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
             <div class="card-rider-limit"><?= htmlspecialchars($lpCap) ?></div>
             <ul class="card-features">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Διεύθυνση' : 'Folder URL' ?> (<?= htmlspecialchars($rootDomain) ?>/<?= $isGreek ? 'onoma' : 'your-club' ?>)</span></li>
-              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Απομονωμένη Βάση Δεδομένων' : 'Isolated Club Database' ?></span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Ξεχωριστή Βάση Δεδομένων' : 'Dedicated DB' ?></span></li>
               <?php foreach ($lp['included_modules'] as $incMod): if ($incMod === 'core') continue; ?>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Περιλαμβάνει ' : 'Includes ' ?><?= htmlspecialchars(strtoupper(str_replace('_', ' ', $incMod))) ?></span></li>
               <?php endforeach; ?>
@@ -147,7 +149,7 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
               <?php foreach ($livePackages as $lp): ?><td><span class="matrix-check">✓</span></td><?php endforeach; ?>
             </tr>
             <tr>
-              <td><strong><?= $isGreek ? 'Απομονωμένη Βάση Δεδομένων & Συνεδρία' : 'Private Isolated Club Vault' ?></strong></td>
+              <td><strong><?= $isGreek ? 'Ξεχωριστή Βάση Δεδομένων & Συνεδρία' : 'Dedicated DB & Session' ?></strong></td>
               <?php foreach ($livePackages as $lp): ?><td><span class="matrix-check">✓</span></td><?php endforeach; ?>
             </tr>
             <tr>
@@ -215,8 +217,8 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
           </div>
           <div class="faq-answer">
             <?= $isGreek
-                ? 'Κάθε λέσχη αποκτά τη δική της απομονωμένη εφαρμογή &amp; βάση δεδομένων στη διεύθυνση <code>' . htmlspecialchars($rootDomain) . '/creteriders</code>. Τα τηλέφωνα, οι μοτοσικλέτες και τα στίγματα GPS παραμένουν 100% ιδιωτικά.'
-                : 'Each club gets its own isolated instance and database at <code>' . htmlspecialchars($rootDomain) . '/ironriders</code>. Member phone numbers, motorcycles, GPS logs, and treasury records are completely isolated from other clubs.' ?>
+                ? 'Κάθε λέσχη αποκτά τη δική της ξεχωριστή εφαρμογή &amp; βάση δεδομένων στη διεύθυνση <code>' . htmlspecialchars($rootDomain) . '/creteriders</code>. Τα τηλέφωνα, οι μοτοσικλέτες και τα στίγματα GPS παραμένουν 100% ιδιωτικά.'
+                : 'Each club gets its own dedicated instance and dedicated DB at <code>' . htmlspecialchars($rootDomain) . '/ironriders</code>. Member phone numbers, motorcycles, GPS logs, and treasury records stay 100% separate from other clubs.' ?>
           </div>
         </div>
 

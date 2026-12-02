@@ -12,11 +12,13 @@ require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
+require_once __DIR__ . '/../saas/demo_manager.php';
 
 $db = get_saas_master_db();
 saas_ensure_catalog_tables($db);
 saas_ensure_payment_tables($db);
 saas_ensure_email_tables($db);
+$demoCfg = saas_demo_ensure_ready($db);
 
 // 1. Fetch Global Settings
 $stmtSettings = $db->query("SELECT setting_key, setting_value FROM saas_settings");
@@ -170,6 +172,7 @@ $emailLogs = $db->query("
       <li><a href="#gateways" class="nav-item">🅿️ Gateways &amp; Wallets</a></li>
       <li><a href="#smtp-email" class="nav-item">✉️ SMTP &amp; Dunning Cron</a></li>
       <li><a href="#settings" class="nav-item">⚙️ Platform &amp; Security</a></li>
+      <li><a href="#demo-sandbox" class="nav-item">🧪 Live Demo (/demo)</a></li>
       <li><a href="health.php" class="nav-item">🩺 Multi-Club System Health</a></li>
       <li><a href="../index.php" class="nav-item" target="_blank">🌐 View Public Portal</a></li>
     </ul>
@@ -290,6 +293,54 @@ $emailLogs = $db->query("
             <input type="password" id="platformAdminPass" placeholder="Leave blank to keep current" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
           </div>
         </div>
+      </section>
+
+      <!-- Live Demo Sandbox (/demo with demo_ table prefix & 24h auto-reset) -->
+      <section class="data-card" id="demo-sandbox" style="margin-bottom:28px;">
+        <div class="data-header">
+          <div>
+            <div class="data-title">🧪 Live Demo Sandbox (<code>/demo</code> &bull; Table Prefix: <code>demo_</code>)</div>
+            <div style="font-size:0.8rem; color:var(--text-dim);">
+              Runs inside <code><?= htmlspecialchars(SAAS_DB_NAME) ?></code> using <code>demo_*</code> prefixed tables &bull;
+              Next Auto-Reset in <strong style="color:var(--accent-amber); font-family:monospace;" data-demo-reset-ts="<?= (int)$demoCfg['next_reset_ts'] ?>">--:--:--</strong>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="<?= htmlspecialchars($demoCfg['login_href']) ?>" target="_blank" class="btn-admin" style="text-decoration:none;">🔗 Open /demo</a>
+            <button type="button" class="btn-admin" id="btnResetDemoNow" style="border-color:#f59e0b; color:#fbbf24;">🔄 Reset Demo DB Now</button>
+            <button type="button" class="btn-admin btn-admin-primary" id="btnSaveDemoSettings">💾 Save &amp; Refresh Demo</button>
+          </div>
+        </div>
+        <div style="padding:22px; display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px;">
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Demo Status</label>
+            <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-sm); cursor:pointer;">
+              <input type="checkbox" id="demoEnabledChk" <?= $demoCfg['enabled'] ? 'checked' : '' ?>>
+              <span style="font-size:0.86rem; color:#fff;">Enable Public <code>/demo</code></span>
+            </label>
+          </div>
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Auto-Reset Interval (Hours)</label>
+            <input type="number" id="demoResetHours" min="1" max="168" value="<?= (int)$demoCfg['reset_hours'] ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Demo Admin Email</label>
+            <input type="email" id="demoAdminEmail" value="<?= htmlspecialchars($demoCfg['admin_email']) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Demo Admin Password</label>
+            <input type="text" id="demoAdminPassword" value="<?= htmlspecialchars($demoCfg['admin_password']) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm); font-family:monospace;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Demo Rider Email</label>
+            <input type="email" id="demoUserEmail" value="<?= htmlspecialchars($demoCfg['user_email']) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Demo Rider Password</label>
+            <input type="text" id="demoUserPassword" value="<?= htmlspecialchars($demoCfg['user_password']) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm); font-family:monospace;">
+          </div>
+        </div>
+        <div id="demoFeedback" style="display:none; margin:0 22px 18px; padding:10px 14px; border-radius:8px; font-size:0.84rem; font-weight:600;"></div>
       </section>
 
       <!-- Packages & Add-On Plugins Manager -->
@@ -1703,7 +1754,44 @@ $emailLogs = $db->query("
       bd.addEventListener('click', closeMenu);
       sb.querySelectorAll('a.nav-item').forEach(a => a.addEventListener('click', closeMenu));
     })();
+
+    // 14. Live Demo Sandbox Settings & Manual Reset
+    document.getElementById('btnSaveDemoSettings')?.addEventListener('click', async () => {
+      const fb = document.getElementById('demoFeedback');
+      const data = await apiCall({
+        action: 'update_demo_settings',
+        demo_enabled: document.getElementById('demoEnabledChk').checked ? 1 : 0,
+        demo_reset_hours: parseInt(document.getElementById('demoResetHours').value, 10) || 24,
+        demo_admin_email: document.getElementById('demoAdminEmail').value.trim(),
+        demo_admin_password: document.getElementById('demoAdminPassword').value,
+        demo_user_email: document.getElementById('demoUserEmail').value.trim(),
+        demo_user_password: document.getElementById('demoUserPassword').value
+      });
+      fb.style.display = 'block';
+      fb.style.background = data.status === 'success' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)';
+      fb.style.border = data.status === 'success' ? '1px solid rgba(16,185,129,0.35)' : '1px solid rgba(239,68,68,0.35)';
+      fb.style.color = data.status === 'success' ? '#34d399' : '#f87171';
+      fb.textContent = (data.status === 'success' ? '✓ ' : '✕ ') + data.message;
+      if (data.status === 'success' && data.data && data.data.next_reset_ts) {
+        document.querySelectorAll('[data-demo-reset-ts]').forEach(el => el.setAttribute('data-demo-reset-ts', data.data.next_reset_ts));
+      }
+    });
+
+    document.getElementById('btnResetDemoNow')?.addEventListener('click', async () => {
+      if (!confirm('Reset the /demo sandbox database and re-seed fresh sample club data now?')) return;
+      const fb = document.getElementById('demoFeedback');
+      const data = await apiCall({ action: 'reset_demo_now' });
+      fb.style.display = 'block';
+      fb.style.background = data.status === 'success' ? 'rgba(245,158,11,0.14)' : 'rgba(239,68,68,0.14)';
+      fb.style.border = data.status === 'success' ? '1px solid rgba(245,158,11,0.35)' : '1px solid rgba(239,68,68,0.35)';
+      fb.style.color = data.status === 'success' ? '#fbbf24' : '#f87171';
+      fb.textContent = (data.status === 'success' ? '✓ ' : '✕ ') + data.message;
+      if (data.status === 'success' && data.data && data.data.next_reset_ts) {
+        document.querySelectorAll('[data-demo-reset-ts]').forEach(el => el.setAttribute('data-demo-reset-ts', data.data.next_reset_ts));
+      }
+    });
   </script>
+  <?= saas_demo_countdown_script() ?>
 
   <!-- Package CRUD Modal -->
   <div id="packageModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:20px;">

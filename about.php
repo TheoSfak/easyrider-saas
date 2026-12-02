@@ -87,8 +87,8 @@ require_once __DIR__ . '/includes/header.php';
           <h3 style="font-family:'Outfit',sans-serif; font-size:1.3rem; margin-bottom:10px;"><?= $isEl ? 'Απόλυτη Ιδιωτικότητα Δεδομένων' : 'Absolute Data Sovereignty' ?></h3>
           <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.6;">
             <?= $isEl
-                ? 'Κάθε λέσχη διατηρεί τη δική της απομονωμένη βάση δεδομένων. Δεν μοιραζόμαστε ποτέ διαδρομές, τηλέφωνα μελών ή οικονομικά στοιχεία.'
-                : 'Motorcycle clubs value independence. Every club runs inside its own isolated database. We never share riding telemetry, member records, or location logs.' ?>
+                ? 'Κάθε λέσχη διατηρεί τη δική της ξεχωριστή βάση δεδομένων. Δεν μοιραζόμαστε ποτέ διαδρομές, τηλέφωνα μελών ή οικονομικά στοιχεία.'
+                : 'Motorcycle clubs value independence. Every club runs inside its own dedicated DB. We never share riding telemetry, member records, or location logs.' ?>
           </p>
         </div>
 

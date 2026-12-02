@@ -12,6 +12,7 @@ require_once __DIR__ . '/../saas/catalog.php';
 require_once __DIR__ . '/../saas/provision_tenant.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
+require_once __DIR__ . '/../saas/demo_manager.php';
 
 if (!saas_is_admin_logged_in()) {
     http_response_code(401);
@@ -779,6 +780,57 @@ try {
                 throw new RuntimeException('Slot not found or already assigned to a live club.');
             }
             echo json_encode(['status' => 'success', 'message' => 'Pool slot removed.']);
+            break;
+
+        // 24. Save Live Demo Sandbox Settings (/demo)
+        case 'update_demo_settings':
+            $demoAdminEmail = trim((string)($input['demo_admin_email'] ?? ''));
+            $demoAdminPass  = trim((string)($input['demo_admin_password'] ?? ''));
+            $demoUserEmail  = trim((string)($input['demo_user_email'] ?? ''));
+            $demoUserPass   = trim((string)($input['demo_user_password'] ?? ''));
+            $resetHours     = max(1, min(168, (int)($input['demo_reset_hours'] ?? 24)));
+            $enabled        = !empty($input['demo_enabled']) ? '1' : '0';
+
+            if (!filter_var($demoAdminEmail, FILTER_VALIDATE_EMAIL) || !filter_var($demoUserEmail, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Valid Admin and Rider demo emails are required.');
+            }
+            if (strlen($demoAdminPass) < 6 || strlen($demoUserPass) < 6) {
+                throw new InvalidArgumentException('Demo passwords must be at least 6 characters.');
+            }
+
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            foreach ([
+                'demo_enabled'        => $enabled,
+                'demo_reset_hours'    => (string)$resetHours,
+                'demo_admin_email'    => $demoAdminEmail,
+                'demo_admin_password' => $demoAdminPass,
+                'demo_user_email'     => $demoUserEmail,
+                'demo_user_password'  => $demoUserPass,
+            ] as $k => $v) {
+                $up->execute([$k, $v]);
+            }
+
+            // Immediately sync active demo_* users passwords so new credentials work right away
+            $resetRes = saas_demo_reset($db);
+            echo json_encode([
+                'status'  => 'success',
+                'message' => "Demo settings saved & sandbox reset ({$resetRes['tables_created']} demo_ tables refreshed).",
+                'data'    => $resetRes,
+            ]);
+            break;
+
+        // 25. Manually Trigger Immediate Demo DB Reset
+        case 'reset_demo_now':
+            $resetRes = saas_demo_reset($db);
+            echo json_encode([
+                'status'  => 'success',
+                'message' => "Live Demo sandbox wiped & re-seeded ({$resetRes['tables_created']} demo_ tables). Next auto-reset scheduled in 24h.",
+                'data'    => $resetRes,
+            ]);
             break;
 
         default:

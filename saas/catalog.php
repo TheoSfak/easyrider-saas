@@ -73,6 +73,12 @@ function saas_ensure_catalog_tables(?PDO $db = null): void {
         // Ignore if table doesn't exist yet during fresh install
     }
 
+    // Retire legacy 1-user free 'solo' tier (replaced by the /demo 24h sandbox)
+    try {
+        $db->exec("DELETE FROM `saas_packages` WHERE `slug` = 'solo' AND `monthly_price_cents` = 0");
+    } catch (Throwable $ignore) {
+    }
+
     // 4. Seed Default Packages if Empty
     $pkgCount = (int)$db->query("SELECT COUNT(*) FROM `saas_packages`")->fetchColumn();
     if ($pkgCount === 0) {
@@ -83,7 +89,6 @@ function saas_ensure_catalog_tables(?PDO $db = null): void {
         ");
 
         $defaults = [
-            ['solo', 'Solo Rider', 'Solo Rider', 'Free 1-rider test drive with Handlebar Ride Mode & GPX routes.', 'Δωρεάν δοκιμή 1 αναβάτη με Ride Mode τιμονιού & διαδρομές GPX.', 1, 0, 0, '["core"]', 'Free Test Drive', 'Δωρεάν Δοκιμή', 0, 10],
             ['rookie', 'Rookie Pack', 'Rookie Pack', 'Core operations, member garage, ICE medical cards & multi-day tours.', 'Βασική λειτουργία, γκαράζ μελών, κάρτες ICE & πολυήμερες εκδρομές.', 25, 1900, 19000, '["core"]', 'Core + Garage + ICE', 'Βασικό + Γκαράζ + ICE', 0, 20],
             ['cruiser', 'Cruiser Pack', 'Cruiser Pack', 'Built for active chapters with officer roles, radar & dues support.', 'Ιδανικό για ενεργές λέσχες με ρόλους αξιωματικών & ραντάρ.', 50, 3900, 39000, '["core","live_radar","treasury"]', 'Most Popular', 'Πιο Δημοφιλές', 1, 30],
             ['chapter', 'Chapter Pack', 'Chapter Pack', 'Full suite for regional chapters including Academy & Gear Depot.', 'Πλήρης σουίτα για μεγάλα παραρτήματα με Ακαδημία & Αποθήκη.', 100, 6900, 69000, '["core","live_radar","academy","treasury","inventory"]', 'Full Suite', 'Πλήρης Σουίτα', 0, 40],

@@ -1844,8 +1844,7 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('smtp_from_email', ''),
 ('smtp_from_name', 'EasyRide');
 INSERT IGNORE INTO `email_templates` (`code`, `name`, `subject`, `body_html`, `description`, `available_variables`) VALUES
-('welcome', 'Καλωσόρισμα', 'Καλώς ήρθατε στο {{app_name}}!', 
-'<div style=\"font-family: Arial, sans-serif;
+('welcome', 'Καλωσόρισμα', 'Καλώς ήρθατε στο {{app_name}}!', '<div style="font-family: Arial, sans-serif;"><p>Καλώς ήρθατε στο {{app_name}}!</p></div>', 'Email καλωσορίσματος νέου μέλους', '{{user_name}}, {{app_name}}');
 INSERT IGNORE INTO `notification_settings` (`code`, `name`, `description`, `email_enabled`, `email_template_id`) VALUES
 ('new_mission', 'Νέα Αποστολή', 'Όταν δημοσιεύεται νέα αποστολή', 1, (SELECT id FROM email_templates WHERE code = 'new_mission')),
 ('participation_approved', 'Έγκριση Συμμετοχής', 'Όταν εγκρίνεται η συμμετοχή εθελοντή σε βάρδια', 1, (SELECT id FROM email_templates WHERE code = 'participation_approved')),
@@ -1869,8 +1868,7 @@ INSERT IGNORE INTO `notification_settings` (`code`, `name`, `description`, `emai
 ('complaint_submitted', 'Νέο Παράπονο (Admin)', 'Ειδοποίηση διαχειριστή όταν υποβάλλεται νέο παράπονο', 1, (SELECT id FROM email_templates WHERE code = 'complaint_submitted')),
 ('complaint_response', 'Απάντηση Παραπόνου', 'Ειδοποίηση εθελοντή όταν ο admin απαντήσει στο παράπονό του', 1, (SELECT id FROM email_templates WHERE code = 'complaint_response'));
 INSERT IGNORE INTO `email_templates` (`code`, `name`, `subject`, `body_html`, `description`, `available_variables`) VALUES
-('shift_swap_requested', 'Αίτημα Αντικατάστασης (προς αντικαταστάτη)', 'Ο {{requester_name}} σε προτείνει ως αντικαταστάτη - {{mission_title}}',
-'<div style="font-family: Arial, sans-serif;
+('shift_swap_requested', 'Αίτημα Αντικατάστασης (προς αντικαταστάτη)', 'Ο {{requester_name}} σε προτείνει ως αντικαταστάτη - {{mission_title}}', '<div style="font-family: Arial, sans-serif;"><p>Ο {{requester_name}} σε προτείνει ως αντικαταστάτη για την αποστολή {{mission_title}}.</p></div>', 'Ειδοποίηση αιτήματος αντικατάστασης βάρδιας', '{{requester_name}}, {{mission_title}}');
 INSERT IGNORE INTO `notification_settings` (`code`, `name`, `description`, `email_enabled`, `email_template_id`) VALUES
 ('shift_swap_requested', 'Αίτημα Αντικατάστασης', 'Όταν ένας εθελοντής ζητά αντικατάσταση από άλλον', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_requested')),
 ('shift_swap_accepted', 'Αποδοχή Αντικατάστασης', 'Όταν ο αντικαταστάτης αποδεχτεί το αίτημα', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_accepted')),

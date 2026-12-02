@@ -130,7 +130,7 @@ try {
       <a href="<?= htmlspecialchars(saas_base_url()) ?>" class="btn-alt">&larr; Return to EasyRide Portal</a>
     <?php else: ?>
       <h1 style="color:#10b981;">&#127881; Payment Confirmed &amp; Club Live!</h1>
-      <p style="color:#94a3b8; margin-bottom:18px;">Your isolated club vault has been created and activated.</p>
+      <p style="color:#94a3b8; margin-bottom:18px;">Your dedicated DB has been created and activated.</p>
       <div class="row"><span>Club URL</span><code><?= htmlspecialchars(saas_club_display_url($provisioned['slug'])) ?></code></div>
       <div class="row"><span>Road Captain Email</span><strong><?= htmlspecialchars($provisioned['admin_email']) ?></strong></div>
       <div class="row"><span>Temp Password</span><code><?= htmlspecialchars($provisioned['admin_temp_pass']) ?></code></div>

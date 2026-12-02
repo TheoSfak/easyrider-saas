@@ -92,7 +92,7 @@ $modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
 
       <ul class="steps-list">
         <li class="step-item current" id="step-1">
-          <span>●</span> <?= $modalIsEl ? 'Αρχικοποίηση απομονωμένης κρυπτογραφημένης βάσης...' : 'Initializing private encrypted club vault...' ?>
+          <span>●</span> <?= $modalIsEl ? 'Αρχικοποίηση ξεχωριστής κρυπτογραφημένης βάσης δεδομένων...' : 'Initializing dedicated encrypted DB...' ?>
         </li>
         <li class="step-item" id="step-2">
           <span>○</span> <?= $modalIsEl ? 'Ενεργοποίηση Ride Mode, εκδρομών & ρόλων διοίκησης...' : 'Activating ride mode, multi-day tours & officer roles...' ?>

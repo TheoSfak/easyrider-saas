@@ -123,6 +123,39 @@ $appLogo = getSetting('app_logo', '');
                 <div class="alert alert-danger"><?= h($error) ?></div>
             <?php endif; ?>
             
+            <?php if (defined('DEMO_TABLE_PREFIX') && !empty($GLOBALS['EASYRIDE_DEMO_CONFIG'])):
+                $dCfg = $GLOBALS['EASYRIDE_DEMO_CONFIG'];
+                $dEl = (app_lang() === 'el');
+            ?>
+                <div class="alert mb-3" style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.45); border-radius:10px; padding:12px 14px; color:#1e293b;">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                        <strong style="font-size:0.86rem; color:#9a3412;">
+                            <i class="bi bi-lightning-charge-fill"></i>
+                            <?= $dEl ? 'Ζωντανό Demo (Αυτόματο Reset 24ω)' : 'Live Demo Sandbox (24h Auto-Reset)' ?>
+                        </strong>
+                        <span class="badge bg-dark text-warning" style="font-family:monospace; font-size:0.78rem;">
+                            <?= $dEl ? 'Reset σε' : 'Resets in' ?> <span data-demo-reset-ts="<?= (int)$dCfg['next_reset_ts'] ?>">--:--:--</span>
+                        </span>
+                    </div>
+                    <div style="font-size:0.78rem; line-height:1.55;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1 mb-1">
+                            <span><strong>Admin:</strong> <code><?= h($dCfg['admin_email']) ?></code> / <code><?= h($dCfg['admin_password']) ?></code></span>
+                            <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-demo-fill" style="font-size:0.72rem;"
+                                    data-demo-email="<?= h($dCfg['admin_email']) ?>" data-demo-pass="<?= h($dCfg['admin_password']) ?>">
+                                <?= $dEl ? 'Συμπλήρωση Admin' : 'Fill Admin' ?>
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                            <span><strong>Rider:</strong> <code><?= h($dCfg['user_email']) ?></code> / <code><?= h($dCfg['user_password']) ?></code></span>
+                            <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 btn-demo-fill" style="font-size:0.72rem;"
+                                    data-demo-email="<?= h($dCfg['user_email']) ?>" data-demo-pass="<?= h($dCfg['user_password']) ?>">
+                                <?= $dEl ? 'Συμπλήρωση Μέλους' : 'Fill Rider' ?>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <form method="post" action="">
                 <?= csrfField() ?>
                 <div class="mb-3">
@@ -164,6 +197,19 @@ $appLogo = getSetting('app_logo', '');
     </div><!-- /.py-4 wrapper -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <?php if (defined('DEMO_TABLE_PREFIX')): ?>
+    <script>
+      document.querySelectorAll('.btn-demo-fill').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var e = document.getElementById('email');
+          var p = document.getElementById('password');
+          if (e) e.value = btn.getAttribute('data-demo-email') || '';
+          if (p) p.value = btn.getAttribute('data-demo-pass') || '';
+        });
+      });
+    </script>
+    <?php endif; ?>
+    <?php if (defined('DEMO_TABLE_PREFIX') && function_exists('saas_demo_countdown_script')) { echo saas_demo_countdown_script(); } ?>
 
     <footer class="text-center mt-4 pb-3" style="color:rgba(255,255,255,0.7);font-size:0.82rem">
         <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. <?= __('footer_all_rights') ?></div>

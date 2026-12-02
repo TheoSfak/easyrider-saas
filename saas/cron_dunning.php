@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/demo_manager.php';
 
 class EasyRideDunningCron {
 
@@ -28,7 +29,19 @@ class EasyRideDunningCron {
         $db = get_saas_master_db();
         saas_ensure_email_tables($db);
         $logs = [];
-        $logs[] = "[" . date('Y-m-d H:i:s') . "] Starting EasyRide SaaS Dunning & Grace Period Cron Check...";
+        $logs[] = "[" . date('Y-m-d H:i:s') . "] Starting EasyRide SaaS Dunning & Demo Reset Cron Check...";
+
+        // 0. Run scheduled 24-hour Live Demo reset if due
+        try {
+            $beforeCfg = saas_demo_get_config($db);
+            $wasDue = time() >= (int)$beforeCfg['next_reset_ts'];
+            saas_demo_ensure_ready($db);
+            $logs[] = $wasDue
+                ? "  [DEMO RESET] 24-hour sandbox timer expired — recreated all `demo_*` tables & sample data."
+                : "  [DEMO OK] Next sandbox reset scheduled at " . $beforeCfg['next_reset_at'] . " UTC.";
+        } catch (Throwable $demoErr) {
+            $logs[] = "  [DEMO WARN] Could not verify/reset demo tables: " . $demoErr->getMessage();
+        }
 
         // 1. Move overdue active paid subscriptions into grace_period automatically
         $expiredPaidStmt = $db->query("

@@ -288,7 +288,7 @@ function saas_send_welcome_email(array $provisionResult): array {
 
     $inner = "
       <p>Hello Road Captain,</p>
-      <p>Your dedicated <strong>" . htmlspecialchars($clubName) . "</strong> app instance has been provisioned with an isolated database and is ready for riders.</p>
+      <p>Your dedicated <strong>" . htmlspecialchars($clubName) . "</strong> app instance has been provisioned with a dedicated DB and is ready for riders.</p>
       <div style=\"background:#0c0f16;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;margin:18px 0;\">
         <p style=\"margin:6px 0;\"><strong>Club Folder URL:</strong> <a href=\"" . htmlspecialchars($clubUrl) . "\" style=\"color:#38bdf8;\">" . htmlspecialchars($clubUrl) . "</a></p>
         <p style=\"margin:6px 0;\"><strong>Admin Email:</strong> " . htmlspecialchars($email) . "</p>

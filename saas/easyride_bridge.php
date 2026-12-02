@@ -19,6 +19,11 @@ if (!empty($boot['is_tenant'])) {
     $tenant = $boot['tenant'];
     $slug   = $tenant['slug'];
 
+    // Define demo table prefix STRICTLY when running inside `/demo`
+    if (!empty($tenant['is_demo']) && !defined('DEMO_TABLE_PREFIX')) {
+        define('DEMO_TABLE_PREFIX', (string)($tenant['table_prefix'] ?? 'demo_'));
+    }
+
     // Override DB credentials dynamically to the tenant's isolated MySQL database
     if (!defined('DB_HOST')) define('DB_HOST', SAAS_DB_HOST);
     if (!defined('DB_PORT')) define('DB_PORT', SAAS_DB_PORT);

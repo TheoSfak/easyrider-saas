@@ -18,7 +18,8 @@ function rideSchemaCapabilities(): array {
         return $capabilities;
     }
 
-    $cacheKey = 'easyride:ride-schema:' . (defined('DB_SCHEMA_VERSION') ? DB_SCHEMA_VERSION : 'current');
+    $tenantKey = defined('EASYRIDE_TENANT_SLUG') ? EASYRIDE_TENANT_SLUG : 'default';
+    $cacheKey = 'easyride:ride-schema:' . $tenantKey . ':' . (defined('DB_SCHEMA_VERSION') ? DB_SCHEMA_VERSION : 'current');
     if (function_exists('apcu_fetch')) {
         $cached = apcu_fetch($cacheKey, $hit);
         if ($hit && is_array($cached)) {
@@ -42,6 +43,9 @@ function rideSchemaCapabilities(): array {
         );
         foreach ($rows as $row) {
             $table = (string)$row['TABLE_NAME'];
+            if (defined('DEMO_TABLE_PREFIX') && DEMO_TABLE_PREFIX !== '' && str_starts_with($table, DEMO_TABLE_PREFIX)) {
+                $table = substr($table, strlen(DEMO_TABLE_PREFIX));
+            }
             if (!isset($capabilities[$table])) {
                 continue;
             }

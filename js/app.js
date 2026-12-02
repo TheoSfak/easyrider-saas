@@ -21,14 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
 // Pricing Data
 const PRICING_DATA = {
   monthly: [
-    { id: 'solo', price: '0', period: '/month', riderLimit: '1 Rider (Solo)', billingNote: 'Free Forever' },
     { id: 'rookie', price: '19', period: '/month', riderLimit: 'Up to 25 Riders', billingNote: 'Billed monthly' },
     { id: 'cruiser', price: '39', period: '/month', riderLimit: 'Up to 50 Riders', billingNote: 'Billed monthly' },
     { id: 'chapter', price: '69', period: '/month', riderLimit: 'Up to 100 Riders', billingNote: 'Billed monthly' },
     { id: 'federation', price: '119', period: '/month', riderLimit: 'Unlimited Riders (100+)', billingNote: 'Billed monthly' }
   ],
   annual: [
-    { id: 'solo', price: '0', period: '/year', riderLimit: '1 Rider (Solo)', billingNote: 'Free Forever' },
     { id: 'rookie', price: '15', period: '/mo billed €180/yr', riderLimit: 'Up to 25 Riders', billingNote: 'Save €48/year' },
     { id: 'cruiser', price: '31', period: '/mo billed €372/yr', riderLimit: 'Up to 50 Riders', billingNote: 'Save €96/year' },
     { id: 'chapter', price: '55', period: '/mo billed €660/yr', riderLimit: 'Up to 100 Riders', billingNote: 'Save €168/year' },
@@ -145,13 +143,10 @@ function initRiderCalculator() {
   if (!slider || !valDisplay) return;
 
   function highlightPlan(val) {
-    let targetId = 'solo';
-    let planName = 'Solo / Test Drive';
+    let targetId = 'rookie';
+    let planName = 'Rookie Pack (€19/mo)';
 
-    if (val === 1) {
-      targetId = 'solo';
-      planName = 'Solo Tier (Free Forever)';
-    } else if (val <= 25) {
+    if (val <= 25) {
       targetId = 'rookie';
       planName = 'Rookie Pack (€19/mo)';
     } else if (val <= 50) {
@@ -1004,13 +999,10 @@ function initCheckoutModal() {
 
   function updatePlanUI(plan) {
     const opt = planSelect ? Array.from(planSelect.options).find(o => o.value === plan) : null;
-    const isFree = plan === 'solo' || (opt && parseFloat(opt.dataset.price || '1') === 0);
+    const isFree = opt && parseFloat(opt.dataset.price || '1') === 0;
     if (isFree) {
       if (paymentOptions) paymentOptions.style.display = 'none';
-      if (submitBtn) submitBtn.textContent = '⚡ Create Free Instant Instance (0€)';
-      if (typeof customStackState !== 'undefined' && customStackState.modules) {
-        customStackState.modules.clear();
-      }
+      if (submitBtn) submitBtn.textContent = 'Create Instant Club';
     } else {
       if (paymentOptions) paymentOptions.style.display = 'grid';
       if (submitBtn) submitBtn.textContent = 'Create Club & Start Instance';

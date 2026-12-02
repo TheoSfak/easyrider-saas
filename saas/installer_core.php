@@ -305,7 +305,7 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
         ['google_pay_merchant_name', 'EasyRide Clubs'],
         ['apple_pay_enabled', '1'],
         ['apple_pay_merchant_id', ''],
-        ['allow_free_solo_tier', '1'],
+        ['allow_free_solo_tier', '0'],
         ['bank_deposit_enabled', '1'],
         ['bank_account_holder', 'EasyRide Clubs SaaS'],
         ['bank_name', 'Eurobank / SEPA Business'],
@@ -332,9 +332,17 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
         VALUES (?, ?)
         ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
     ");
+    require_once __DIR__ . '/demo_manager.php';
+
     $upsert->execute(['app_root_domain', $domain]);
     $upsert->execute(['admin_email', $adminEmail]);
     $upsert->execute(['admin_password_hash', password_hash($adminPass, PASSWORD_BCRYPT)]);
+
+    // Provision `/demo` (`demo_*` prefixed tables in this same Master DB) + 24h countdown
+    saas_demo_reset($pdo, [
+        'admin_email' => 'admin@demo.' . $domain,
+        'user_email'  => 'rider@demo.' . $domain,
+    ]);
 
     $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN) ?: [];
     return [

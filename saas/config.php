@@ -48,7 +48,7 @@ function saas_reserved_slugs(): array {
         'features', 'modules', 'pricing', 'how-it-works', 'about', 'contact',
         'login', 'logout', 'register', 'dashboard', 'health', 'webhook',
         'webhooks', 'cron', 'robots', 'sitemap', 'favicon', 'mockups',
-        'forgot-password', 'reset-password', 'verify-email', 'guest-join', 'install'
+        'forgot-password', 'reset-password', 'verify-email', 'guest-join', 'install', 'demo'
     ];
 }
 

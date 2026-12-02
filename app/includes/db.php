@@ -7,6 +7,33 @@ if (!defined('VOLUNTEEROPS')) {
     die('Direct access not permitted');
 }
 
+if (defined('DEMO_TABLE_PREFIX') && DEMO_TABLE_PREFIX !== '' && !class_exists('DemoPrefixedPDO')) {
+    require_once dirname(__DIR__, 2) . '/saas/demo_manager.php';
+
+    class DemoPrefixedPDO extends PDO {
+        #[\ReturnTypeWillChange]
+        public function prepare(string $query, array $options = []) {
+            $rewritten = saas_demo_rewrite_sql($query, DEMO_TABLE_PREFIX);
+            return parent::prepare($rewritten, $options);
+        }
+
+        #[\ReturnTypeWillChange]
+        public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs) {
+            $rewritten = saas_demo_rewrite_sql($query, DEMO_TABLE_PREFIX);
+            if ($fetchMode === null) {
+                return parent::query($rewritten);
+            }
+            return parent::query($rewritten, $fetchMode, ...$fetchModeArgs);
+        }
+
+        #[\ReturnTypeWillChange]
+        public function exec(string $statement) {
+            $rewritten = saas_demo_rewrite_sql($statement, DEMO_TABLE_PREFIX);
+            return parent::exec($rewritten);
+        }
+    }
+}
+
 class Database {
     private static $instance = null;
     private $pdo;
@@ -21,7 +48,8 @@ class Database {
             // Sync MySQL session timezone with PHP timezone
             $phpTzOffset = (new DateTime('now', new DateTimeZone(date_default_timezone_get())))->format('P');
             
-            $this->pdo = new PDO($dsn, DB_USER, DB_PASS, [
+            $pdoClass = (defined('DEMO_TABLE_PREFIX') && DEMO_TABLE_PREFIX !== '') ? DemoPrefixedPDO::class : PDO::class;
+            $this->pdo = new $pdoClass($dsn, DB_USER, DB_PASS, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,

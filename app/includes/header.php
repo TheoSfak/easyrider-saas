@@ -413,9 +413,15 @@ if (isLoggedIn()) {
             </li>
             <?php if (defined('EASYRIDE_SAAS_TENANT') && function_exists('saas_club_href')): ?>
             <li class="nav-item">
+                <?php if (defined('DEMO_TABLE_PREFIX')): ?>
+                <a class="nav-link" href="<?= h(saas_base_url() . 'pricing.php') ?>">
+                    <i class="bi bi-rocket-takeoff text-warning"></i> <?= app_lang() === 'el' ? 'Αποκτήστε Δική σας Λέσχη' : 'Launch Your Club' ?>
+                </a>
+                <?php else: ?>
                 <a class="nav-link" href="<?= h(saas_club_href(EASYRIDE_TENANT_SLUG, 'billing')) ?>">
                     <i class="bi bi-credit-card-2-front text-warning"></i> <?= app_lang() === 'el' ? 'Συνδρομή & Πακέτο' : 'Plan & Billing' ?>
                 </a>
+                <?php endif; ?>
             </li>
             <?php endif; ?>
             <?php endif; ?>
@@ -426,6 +432,23 @@ if (isLoggedIn()) {
     <div class="main-content">
         <?php
         if (defined('EASYRIDE_SAAS_TENANT')) {
+            if (defined('DEMO_TABLE_PREFIX') && !empty($GLOBALS['EASYRIDE_DEMO_CONFIG'])) {
+                $dCfg = $GLOBALS['EASYRIDE_DEMO_CONFIG'];
+                $dEl  = (app_lang() === 'el');
+                echo '<div style="background:linear-gradient(90deg,#1f2937,#111827);border-bottom:1px solid rgba(245,158,11,0.35);color:#f8fafc;padding:9px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:0.8rem;">';
+                echo '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">';
+                echo '<span style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);padding:2px 8px;border-radius:999px;font-weight:700;">LIVE DEMO</span>';
+                echo '<span><strong>Admin:</strong> <code style="color:#fde68a;">' . h($dCfg['admin_email']) . '</code> / <code style="color:#fde68a;">' . h($dCfg['admin_password']) . '</code></span>';
+                echo '<span><strong>Rider:</strong> <code style="color:#93c5fd;">' . h($dCfg['user_email']) . '</code> / <code style="color:#93c5fd;">' . h($dCfg['user_password']) . '</code></span>';
+                echo '</div>';
+                echo '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
+                echo '<span style="background:#0b0f17;border:1px solid rgba(255,255,255,0.14);padding:3px 10px;border-radius:6px;font-family:monospace;color:#fbbf24;">' . ($dEl ? 'Reset σε ' : 'Next Reset: ') . '<strong data-demo-reset-ts="' . (int)$dCfg['next_reset_ts'] . '">--:--:--</strong></span>';
+                echo '<a href="' . h(saas_base_url() . 'pricing.php') . '" style="background:#e8792c;color:#fff;padding:4px 12px;border-radius:6px;text-decoration:none;font-weight:700;">' . ($dEl ? 'Απόκτηση Λέσχης →' : 'Launch Your Club →') . '</a>';
+                echo '</div></div>';
+                if (function_exists('saas_demo_countdown_script')) {
+                    echo saas_demo_countdown_script();
+                }
+            }
             if (function_exists('easyride_render_impersonation_banner')) {
                 easyride_render_impersonation_banner();
             }

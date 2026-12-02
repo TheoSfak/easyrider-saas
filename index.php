@@ -135,7 +135,7 @@ $tacticalCaps = [
           </div>
           <div class="claim-meta">
             <span id="checkerFeedback">&#10003; <strong class="tactical-mono" id="liveAddrText"><?= htmlspecialchars($rootDomain) ?>/creteriders</strong> <?= __('hero_available_msg') ?></span>
-            <span style="color:var(--t-muted);"><?= __('hero_already_reg') ?> <a href="<?= htmlspecialchars(saas_club_href('ironriders')) ?>" style="color:var(--t-amber); font-weight:700;"><?= __('hero_open_login') ?></a></span>
+            <span style="color:var(--t-muted);"><?= $isGreek ? 'Θέλετε πρώτα δοκιμή;' : 'Want to test first?' ?> <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" style="color:var(--t-amber); font-weight:700;"><?= $isGreek ? 'Άνοιγμα Ζωντανού Demo →' : 'Open Live Demo →' ?></a></span>
           </div>
         </div>
 
@@ -388,7 +388,7 @@ $tacticalCaps = [
                 <button type="button" class="cycle-btn" data-cycle="annual"><?= __('pricing_annual') ?></button>
               </div>
             </div>
-            <input type="range" min="1" max="250" value="45" id="tacticalMemberSlider" class="member-range">
+            <input type="range" min="5" max="250" value="45" id="tacticalMemberSlider" class="member-range">
           </div>
 
           <div class="pack-grid" id="tacticalPackGrid" style="grid-template-columns:repeat(<?= min(6, max(1, count($livePackages))) ?>, 1fr);">
@@ -469,6 +469,8 @@ $tacticalCaps = [
           </p>
         </aside>
       </div>
+
+      <?php require __DIR__ . '/includes/demo_banner.php'; ?>
 
       <!-- Matrix Table (Dynamic from Backoffice Packages) -->
       <div class="matrix-wrap">
@@ -571,9 +573,9 @@ $tacticalCaps = [
             </div>
             <div class="mini-row"><span><?= $isGreek ? 'Email Road Captain' : 'Road Captain Email' ?></span><strong class="tactical-mono">captain@creteriders.gr</strong></div>
             <div class="mini-row"><span><?= $isGreek ? 'Ρόλοι Πρόσβασης' : 'Role Access' ?></span><strong>President / Road Captain / Sweeper / Rider</strong></div>
-            <div style="margin-top:14px; display:flex; gap:10px;">
-              <a href="<?= htmlspecialchars(saas_club_href('ironriders')) ?>" class="btn btn-primary btn-sm" style="flex:1;"><?= __('bo_btn_signin') ?></a>
-              <a href="<?= htmlspecialchars(saas_club_href('ironriders', 'billing')) ?>" class="btn btn-secondary btn-sm"><?= __('bo_btn_billing') ?></a>
+            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+              <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" class="btn btn-primary btn-sm" style="flex:1;"><?= $isGreek ? 'Άνοιγμα Ζωντανού Demo (/demo) →' : 'Open Live Demo (/demo) →' ?></a>
+              <a href="pricing.php" class="btn btn-secondary btn-sm"><?= __('bo_btn_billing') ?></a>
             </div>
           </div>
         </div>
@@ -641,11 +643,9 @@ $tacticalCaps = [
         if (typeof customStackState !== 'undefined' && customStackState.modules) {
           customStackState.basePlan = cfg.pack;
           customStackState.modules.clear();
-          if (cfg.pack !== 'solo') {
-            document.querySelectorAll('#tacticalAddonsGrid input:checked').forEach(inp => {
-              if (inp.dataset.mod) customStackState.modules.add(inp.dataset.mod);
-            });
-          }
+          document.querySelectorAll('#tacticalAddonsGrid input:checked').forEach(inp => {
+            if (inp.dataset.mod) customStackState.modules.add(inp.dataset.mod);
+          });
         }
       }
 

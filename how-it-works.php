@@ -64,8 +64,8 @@ $rootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
           <h3 style="font-family:'Outfit',sans-serif; font-size:1.35rem; margin-bottom:10px;"><?= $isEl ? 'Άμεση Ενεργοποίηση Χώρου' : 'Instant Space Activation' ?></h3>
           <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.6;">
             <?= $isEl
-                ? 'Η ιδιωτική πύλη της λέσχης σας στήνεται αυτόματα σε δευτερόλεπτα με δική της απομονωμένη βάση δεδομένων και έτοιμο λογαριασμό Road Captain.'
-                : 'Your dedicated private club app launches in seconds with its own isolated database and ready Road Captain administrator account.' ?>
+                ? 'Η ιδιωτική πύλη της λέσχης σας στήνεται αυτόματα σε δευτερόλεπτα με δική της ξεχωριστή βάση δεδομένων και έτοιμο λογαριασμό Road Captain.'
+                : 'Your dedicated private club app launches in seconds with its own dedicated DB and ready Road Captain administrator account.' ?>
           </p>
         </div>
 
@@ -119,11 +119,11 @@ $rootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 
         <div style="background:#131720; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:28px;">
           <div style="font-size:2rem; margin-bottom:12px;">🛡️</div>
-          <h3 style="font-family:'Outfit',sans-serif; font-size:1.25rem; color:var(--text-main); margin-bottom:10px;"><?= $isEl ? 'Απομονωμένη Βάση Δεδομένων Λέσχης' : 'Private Isolated Club Vault' ?></h3>
+          <h3 style="font-family:'Outfit',sans-serif; font-size:1.25rem; color:var(--text-main); margin-bottom:10px;"><?= $isEl ? 'Ξεχωριστή Βάση Δεδομένων Λέσχης' : 'Dedicated Club DB' ?></h3>
           <p style="color:var(--text-muted); font-size:0.9rem; line-height:1.6;">
             <?= $isEl
-                ? 'Τα μέλη σας, οι ιατρικές επαφές ICE, οι πινακίδες και το ταμείο ανήκουν 100% στη λέσχη σας — απομονωμένα από κάθε άλλον πελάτη.'
-                : 'Your member roster, emergency medical contacts, vehicle plates, and treasury ledger remain 100% isolated inside your own dedicated database.' ?>
+                ? 'Τα μέλη σας, οι ιατρικές επαφές ICE, οι πινακίδες και το ταμείο ανήκουν 100% στη λέσχη σας — ξεχωριστά από κάθε άλλον πελάτη.'
+                : 'Your member roster, emergency medical contacts, vehicle plates, and treasury ledger stay 100% separate inside your own dedicated DB.' ?>
           </p>
         </div>
 
