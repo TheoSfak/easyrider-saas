@@ -35,7 +35,7 @@ INSERT INTO `saas_settings` (`setting_key`, `setting_value`) VALUES
 ('apple_pay_enabled', '1'),
 ('apple_pay_merchant_id', ''),
 ('allow_free_solo_tier', '1'),
-('app_root_domain', 'easyrider.club'),
+('app_root_domain', 'theeasyride.eu'),
 ('stripe_enabled', '1'),
 ('bank_deposit_enabled', '1'),
 ('bank_account_holder', 'EasyRide Clubs SaaS'),

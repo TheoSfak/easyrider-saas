@@ -178,7 +178,7 @@ function easyride_render_grace_period_banner(): void {
         ? saas_club_href($slug, 'billing')
         : ('club_billing.php?club=' . urlencode($slug));
     ?>
-    <div style="background:linear-gradient(90deg, #b45309 0%, #d97706 100%); color:#fff; padding:10px 20px; font-size:0.9rem; font-weight:600; text-align:center; position:sticky; top:0; z-index:9999; box-shadow:0 2px 10px rgba(0,0,0,0.3);">
+    <div class="saas-grace-banner" style="background:linear-gradient(90deg, #b45309 0%, #d97706 100%); color:#fff; padding:10px 18px; font-size:0.88rem; font-weight:600; text-align:center; width:100%; box-shadow:0 2px 10px rgba(0,0,0,0.2);">
         ⚠️ <strong>Subscription Notice:</strong> Your monthly renewal is overdue. Your club instance is in a <strong>Grace Period (<?= (int)$daysLeft ?> days remaining)</strong>. 
         <a href="<?= htmlspecialchars($billingHref) ?>" style="color:#fef08a; text-decoration:underline; margin-left:8px; font-weight:700;">Update Payment Method</a>
     </div>
@@ -186,7 +186,7 @@ function easyride_render_grace_period_banner(): void {
 }
 
 /**
- * Renders a sticky impersonation topbar if Superadmin is logged in as Club President
+ * Renders an impersonation notice bar cleanly inside main-content top when Superadmin is logged in as Club President
  */
 function easyride_render_impersonation_banner(): void {
     if (session_status() === PHP_SESSION_NONE) {
@@ -204,10 +204,10 @@ function easyride_render_impersonation_banner(): void {
         : ('club_billing.php?club=' . urlencode($slug));
     $exitHref = (function_exists('saas_base_path') ? saas_base_path() : '') . '/saas/magic_login.php?exit_impersonation=1&club=' . urlencode($slug);
     ?>
-    <div style="background:linear-gradient(90deg, #3730a3 0%, #6366f1 100%); color:#fff; padding:8px 16px; font-size:0.85rem; font-weight:600; text-align:center; position:sticky; top:0; z-index:10001; box-shadow:0 3px 12px rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;">
-        <span>👑 <strong>Superadmin Mode:</strong> Impersonating <strong><?= htmlspecialchars($presName) ?></strong> (President)</span>
-        <a href="<?= htmlspecialchars($billingHref) ?>" style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; transition:background 0.2s;">💳 Club Billing Portal</a>
-        <a href="<?= htmlspecialchars($exitHref) ?>" style="background:#dc2626; color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; font-weight:700;">🚪 Return to Superadmin</a>
+    <div class="saas-impersonation-banner" style="background:linear-gradient(90deg, #3730a3 0%, #6366f1 100%); color:#fff; padding:8px 16px; font-size:0.84rem; font-weight:600; text-align:center; width:100%; box-shadow:0 3px 10px rgba(0,0,0,0.22); display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <span>👑 <strong>Superadmin Mode:</strong> Impersonating <strong><?= htmlspecialchars($presName) ?></strong></span>
+        <a href="<?= htmlspecialchars($billingHref) ?>" style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; white-space:nowrap;">💳 Club Billing Portal</a>
+        <a href="<?= htmlspecialchars($exitHref) ?>" style="background:#dc2626; color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; font-weight:700; white-space:nowrap;">🚪 Return to Superadmin</a>
     </div>
     <?php
 }

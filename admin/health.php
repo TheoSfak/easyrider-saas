@@ -89,8 +89,9 @@ foreach ($tenants as $t) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EasyRide — Multi-Club System Health</title>
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=<?= @filemtime(__DIR__ . '/css/admin.css') ?: '1' ?>">
   <style>
     .health-ok { color: #10b981; font-weight: bold; }
     .health-err { color: #ef4444; font-weight: bold; }
@@ -99,15 +100,16 @@ foreach ($tenants as $t) {
 </head>
 <body>
 
-  <!-- Topbar -->
-  <header class="admin-topbar" style="position:static; margin-bottom:24px;">
-    <div class="topbar-title">Multi-Club Operations Health &amp; Diagnostics</div>
-    <div>
-      <a href="dashboard.php" class="btn-admin btn-admin-primary">&larr; Return to Master Control Center</a>
-    </div>
-  </header>
+  <main class="admin-main" style="width:100%;">
+    <!-- Topbar -->
+    <header class="admin-topbar" style="margin-bottom:20px;">
+      <div class="topbar-title">Multi-Club Operations Health &amp; Diagnostics</div>
+      <div>
+        <a href="dashboard.php" class="btn-admin btn-admin-primary" style="text-decoration:none; white-space:nowrap;">&larr; Return to Control Center</a>
+      </div>
+    </header>
 
-  <div class="admin-container">
+    <div class="admin-container">
     
     <!-- Environment KPI Grid -->
     <div class="kpi-grid">
@@ -195,7 +197,8 @@ foreach ($tenants as $t) {
       </div>
     </section>
 
-  </div>
+    </div>
+  </main>
 
 </body>
 </html>

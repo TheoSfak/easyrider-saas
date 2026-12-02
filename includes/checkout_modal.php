@@ -4,7 +4,7 @@
  */
 require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
-$modalRootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'easyrider.club';
+$modalRootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 $modalPackages = saas_get_packages(true);
 $modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
 ?>
@@ -51,23 +51,23 @@ $modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
           </select>
         </div>
 
-        <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;">
+        <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; align-items:end;">
           <div>
             <label class="form-label" for="modalGatewaySelect"><?= __('checkout_payment_method') ?></label>
-            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e;">
-              <option value="apple_pay" selected>🍎 Apple Pay (Instant FaceID / TouchID)</option>
-              <option value="google_pay">🌐 Google Pay (1-Click Wallet)</option>
-              <option value="paypal">🅿️ PayPal (Express / Cards / Account)</option>
-              <option value="stripe">💳 Stripe (Cards)</option>
-              <option value="bank_deposit">🏦 <?= $modalIsEl ? 'Τραπεζική Κατάθεση (IBAN / Έμβασμα)' : 'Bank Deposit (IBAN / Wire Transfer)' ?></option>
-              <?php if (function_exists('site_lang') && site_lang() === 'el'): ?>
+            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e; height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <option value="apple_pay" selected>🍎 Apple Pay (<?= $modalIsEl ? 'Άμεσα' : 'Instant' ?>)</option>
+              <option value="google_pay">🌐 Google Pay (Wallet)</option>
+              <option value="paypal">🅿️ PayPal (<?= $modalIsEl ? 'Κάρτες / Λογαριασμός' : 'Express / Cards' ?>)</option>
+              <option value="stripe">💳 Stripe (<?= $modalIsEl ? 'Κάρτες' : 'Cards' ?>)</option>
+              <option value="bank_deposit">🏦 <?= $modalIsEl ? 'Τραπεζική Κατάθεση (IBAN)' : 'Bank Deposit (IBAN)' ?></option>
+              <?php if ($modalIsEl): ?>
                 <option value="iris">🇬🇷 Ελληνικό IRIS QR</option>
               <?php endif; ?>
             </select>
           </div>
           <div>
             <label class="form-label" for="modalCycleSelect"><?= __('checkout_billing_cycle') ?></label>
-            <select id="modalCycleSelect" class="form-input" style="background:#090b0e;">
+            <select id="modalCycleSelect" class="form-input" style="background:#090b0e; height:48px;">
               <option value="monthly"><?= __('pricing_monthly') ?></option>
               <option value="annual"><?= __('pricing_annual') ?></option>
             </select>
@@ -85,30 +85,30 @@ $modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
 
     <!-- Provisioning Animation View -->
     <div class="provisioning-view" id="provisioningView">
-      <h3 class="modal-title">Provisioning Your Club Instance...</h3>
-      <p class="modal-desc" id="provSlugDisplay">https://<?= htmlspecialchars($modalRootDomain) ?>/iron-riders</p>
+      <h3 class="modal-title"><?= $modalIsEl ? 'Δημιουργία Περιβάλλοντος Λέσχης...' : 'Provisioning Your Club Instance...' ?></h3>
+      <p class="modal-desc" id="provSlugDisplay">https://<?= htmlspecialchars($modalRootDomain) ?>/creteriders</p>
       
       <div class="spinner-wrap"></div>
 
       <ul class="steps-list">
         <li class="step-item current" id="step-1">
-          <span>●</span> Initializing private encrypted club vault...
+          <span>●</span> <?= $modalIsEl ? 'Αρχικοποίηση απομονωμένης κρυπτογραφημένης βάσης...' : 'Initializing private encrypted club vault...' ?>
         </li>
         <li class="step-item" id="step-2">
-          <span>○</span> Activating ride mode, multi-day tours &amp; officer roles...
+          <span>○</span> <?= $modalIsEl ? 'Ενεργοποίηση Ride Mode, εκδρομών & ρόλων διοίκησης...' : 'Activating ride mode, multi-day tours & officer roles...' ?>
         </li>
         <li class="step-item" id="step-3">
-          <span>○</span> Securing club portal path with bank-grade encryption...
+          <span>○</span> <?= $modalIsEl ? 'Ασφάλιση διεύθυνσης φακέλου λέσχης με SSL...' : 'Securing club portal path with bank-grade encryption...' ?>
         </li>
         <li class="step-item" id="step-4">
-          <span>○</span> Creating Road Captain &amp; Officer credentials...
+          <span>○</span> <?= $modalIsEl ? 'Δημιουργία λογαριασμού Road Captain & Διαχειριστή...' : 'Creating Road Captain & Officer credentials...' ?>
         </li>
       </ul>
 
       <div id="provSuccessBox" style="display:none; margin-top:24px; text-align:center;">
-        <div style="font-size:1.1rem; color:var(--success); font-weight:700; margin-bottom:12px;">🎉 Instance Successfully Created!</div>
-        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;">Your dedicated club portal is now live and waiting for your first ride dispatch.</p>
-        <a href="#" id="provEnterClubBtn" class="btn btn-primary" style="width:100%;">Enter Club Dashboard</a>
+        <div style="font-size:1.1rem; color:var(--success); font-weight:700; margin-bottom:12px;">🎉 <?= $modalIsEl ? 'Η Λέσχη Δημιουργήθηκε!' : 'Instance Successfully Created!' ?></div>
+        <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:18px;"><?= $modalIsEl ? 'Η ιδιωτική εφαρμογή της λέσχης σας είναι πλέον έτοιμη για την πρώτη σας διαδρομή.' : 'Your dedicated club portal is now live and waiting for your first ride dispatch.' ?></p>
+        <a href="#" id="provEnterClubBtn" class="btn btn-primary" style="width:100%;"><?= $modalIsEl ? 'Είσοδος στο Πάνελ Λέσχης' : 'Enter Club Dashboard' ?></a>
       </div>
     </div>
 

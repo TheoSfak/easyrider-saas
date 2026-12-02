@@ -42,7 +42,10 @@ if (isPost()) {
 
 $flash = getFlash();
 $appName = getSetting('app_name', 'EasyRide');
-$appDescription = getSetting('app_description', 'Λέσχη Μοτοσικλετιστών');
+$appDescription = getSetting('app_description', (function_exists('app_lang') && app_lang() === 'el') ? 'Λέσχη Μοτοσικλετιστών' : 'Motorcycle Club Portal');
+if ($appDescription === 'Λέσχη Μοτοσικλετιστών' && function_exists('app_lang') && app_lang() === 'en') {
+    $appDescription = 'Motorcycle Club Portal';
+}
 $appLogo = getSetting('app_logo', '');
 ?>
 <!DOCTYPE html>

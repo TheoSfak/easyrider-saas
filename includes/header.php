@@ -28,7 +28,7 @@ if (!isset($activeNav)) {
 
   <!-- Inject Global SaaS Root Domain & Base Path for Frontend JS -->
   <script>
-    window.SAAS_ROOT_DOMAIN = <?= json_encode(defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'easyrider.club') ?>;
+    window.SAAS_ROOT_DOMAIN = <?= json_encode(defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu') ?>;
     window.SAAS_BASE_PATH = <?= json_encode(saas_base_path()) ?>;
   </script>
 
@@ -37,10 +37,10 @@ if (!isset($activeNav)) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=<?= @filemtime(__DIR__ . '/../css/style.css') ?: '1' ?>">
   <?php if (!empty($extraCss) && is_array($extraCss)): ?>
     <?php foreach ($extraCss as $cssPath): ?>
-      <link rel="stylesheet" href="<?= htmlspecialchars($cssPath) ?>">
+      <link rel="stylesheet" href="<?= htmlspecialchars($cssPath) ?>?v=<?= @filemtime(__DIR__ . '/../' . $cssPath) ?: '1' ?>">
     <?php endforeach; ?>
   <?php endif; ?>
 </head>
@@ -70,6 +70,18 @@ if (!isset($activeNav)) {
         <li><a href="how-it-works.php" class="nav-link <?= $activeNav === 'how-it-works' ? 'active' : '' ?>"><?= __('nav_how_it_works') ?></a></li>
         <li><a href="about.php" class="nav-link <?= $activeNav === 'about' ? 'active' : '' ?>"><?= __('nav_about') ?></a></li>
         <li><a href="contact.php" class="nav-link <?= $activeNav === 'contact' ? 'active' : '' ?>"><?= __('nav_contact') ?></a></li>
+        <li class="nav-mobile-actions">
+          <div style="display:flex; gap:8px;">
+            <a href="?lang=en" class="btn btn-sm <?= site_lang() === 'en' ? 'btn-primary' : 'btn-secondary' ?>" style="flex:1;">🇬🇧 English</a>
+            <a href="?lang=el" class="btn btn-sm <?= site_lang() === 'el' ? 'btn-primary' : 'btn-secondary' ?>" style="flex:1;">🇬🇷 Ελληνικά</a>
+          </div>
+          <a href="admin/login.php" class="btn btn-secondary btn-sm" target="_blank">
+            <?= __('btn_officer_portal') ?>
+          </a>
+          <button type="button" class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser">
+            <?= __('btn_start_club') ?>
+          </button>
+        </li>
       </ul>
 
       <!-- Action Buttons & Language Switcher -->

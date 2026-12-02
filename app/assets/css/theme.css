@@ -413,11 +413,28 @@ body {
 }
 
 /* Modern Form Controls */
-.form-control, .form-select {
+.form-control {
     border-radius: 10px;
     border: 2px solid #e5dccb;
     padding: 0.7rem 1rem;
     transition: all 0.3s ease;
+}
+
+.form-select {
+    border-radius: 10px;
+    border: 2px solid #e5dccb;
+    padding: 0.55rem 2.25rem 0.55rem 0.9rem;
+    white-space: nowrap;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: all 0.3s ease;
+}
+
+.form-select-sm {
+    padding: 0.3rem 2rem 0.3rem 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    height: auto;
 }
 
 .form-control:focus, .form-select:focus {

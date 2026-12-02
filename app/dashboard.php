@@ -488,36 +488,17 @@ $liveExams = getSetting('training_exams_enabled', '0') !== '1' ? [] : dbFetchAll
 <style>
 /* ===== Dashboard Beautification ===== */
 .dash-hero {
-    background: var(--primary-gradient);
+    background:
+        radial-gradient(circle 160px at 92% 0%, rgba(255,255,255,.07) 99%, transparent 100%),
+        radial-gradient(circle 110px at 4% 100%, rgba(255,255,255,.05) 99%, transparent 100%),
+        var(--primary-gradient);
     border-radius: 1rem;
     padding: 1.25rem 1.5rem;
     color: #fff;
     margin-bottom: 1.5rem;
     box-shadow: 0 8px 32px rgba(232,121,44,.22);
     position: relative;
-    overflow: hidden;
-}
-.dash-hero::before {
-    content: '';
-    position: absolute;
-    top: -60%;
-    right: -15%;
-    width: 320px;
-    height: 320px;
-    background: rgba(255,255,255,.06);
-    border-radius: 50%;
-    pointer-events: none;
-}
-.dash-hero::after {
-    content: '';
-    position: absolute;
-    bottom: -40%;
-    left: -10%;
-    width: 200px;
-    height: 200px;
-    background: rgba(255,255,255,.04);
-    border-radius: 50%;
-    pointer-events: none;
+    overflow: visible;
 }
 .dash-hero .hero-controls .btn {
     border-color: rgba(255,255,255,.4);
@@ -525,9 +506,22 @@ $liveExams = getSetting('training_exams_enabled', '0') !== '1' ? [] : dbFetchAll
     background: rgba(255,255,255,.1);
     backdrop-filter: blur(4px);
     font-size: .82rem;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
 }
-.dash-hero .hero-controls .btn:hover { background: rgba(255,255,255,.25); border-color: rgba(255,255,255,.6); }
-.dash-hero .hero-controls select { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.3); }
+.dash-hero .hero-controls .btn:hover,
+.dash-hero .hero-controls .btn:focus,
+.dash-hero .hero-controls .btn.show {
+    background: rgba(255,255,255,.25);
+    border-color: rgba(255,255,255,.6);
+    color: #fff;
+}
+.dash-hero .hero-controls .dropdown-menu {
+    min-width: 110px;
+    z-index: 1055;
+}
 .dash-hero .hero-controls select option { color: #333; background: #fff; }
 .ds-stat {
     border: none;
@@ -809,15 +803,22 @@ $randomQuote = $quotes[array_rand($quotes)];
                 <?php endif; ?>
             </div>
         </div>
-        <div class="hero-controls d-flex gap-2 flex-shrink-0">
-            <button class="btn btn-sm" id="customizeBtn" title="<?= __('dashboard_customize_title') ?>">
+        <div class="hero-controls d-flex align-items-center gap-2 flex-shrink-0">
+            <button class="btn btn-sm text-nowrap" id="customizeBtn" title="<?= __('dashboard_customize_title') ?>">
                 <i class="bi bi-gear"></i><span class="d-none d-sm-inline"> <?= __('dashboard_customize') ?></span>
             </button>
-            <select class="form-select form-select-sm" onchange="location.href='?year='+this.value" style="width: auto;">
-                <?php for ($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
-                    <option value="<?= $y ?>" <?= $year == $y ? 'selected' : '' ?>><?= $y ?></option>
-                <?php endfor; ?>
-            </select>
+            <div class="dropdown flex-shrink-0">
+                <button type="button" class="btn btn-sm dropdown-toggle text-nowrap" data-bs-toggle="dropdown" aria-expanded="false">
+                    <?= (int) $year ?>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <?php for ($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
+                        <li>
+                            <a class="dropdown-item <?= $year == $y ? 'active' : '' ?>" href="?year=<?= (int) $y ?>"><?= (int) $y ?></a>
+                        </li>
+                    <?php endfor; ?>
+                </ul>
+            </div>
         </div>
     </div>
 </div>

@@ -192,10 +192,8 @@ $invoices = $invHistoryStmt->fetchAll();
       font-family: 'Plus Jakarta Sans', sans-serif;
       min-height: 100vh;
       line-height: 1.5;
+      overflow-x: clip;
     }
-
-    /* Impersonation topbar if active */
-    <?php easyride_render_impersonation_banner(); ?>
 
     .container {
       max-width: 1000px;
@@ -207,6 +205,8 @@ $invoices = $invHistoryStmt->fetchAll();
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
       margin-bottom: 28px;
       padding-bottom: 18px;
       border-bottom: 1px solid var(--card-border);
@@ -237,8 +237,9 @@ $invoices = $invHistoryStmt->fetchAll();
 
     .nav-actions {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -253,6 +254,7 @@ $invoices = $invHistoryStmt->fetchAll();
       text-decoration: none;
       transition: all 0.2s;
       border: 1px solid transparent;
+      white-space: nowrap;
     }
     .btn-primary {
       background: var(--accent-gradient);
@@ -435,6 +437,7 @@ $invoices = $invHistoryStmt->fetchAll();
   </style>
 </head>
 <body>
+  <?php easyride_render_impersonation_banner(); ?>
 
   <div class="container">
     
@@ -716,7 +719,8 @@ $invoices = $invHistoryStmt->fetchAll();
         <span style="font-size:0.8rem; color:var(--text-dim); font-weight:400;">Official Tax Receipts</span>
       </div>
 
-      <table>
+      <div style="width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;">
+      <table style="min-width:640px;">
         <thead>
           <tr>
             <th>Invoice ID</th>
@@ -756,6 +760,7 @@ $invoices = $invHistoryStmt->fetchAll();
           <?php endif; ?>
         </tbody>
       </table>
+      </div>
     </div>
 
   </div>

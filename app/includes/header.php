@@ -14,6 +14,9 @@ $currentPage = basename($_SERVER['PHP_SELF'], '.php');
 $appName = getSetting('app_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
 $appDescription = getSetting('app_description', '');
+if ($appDescription === 'Λέσχη Μοτοσικλετιστών' && function_exists('app_lang') && app_lang() === 'en') {
+    $appDescription = 'Motorcycle Club Portal';
+}
 $showTrainingNav = getSetting('training_nav_enabled', '0') === '1';
 // Exams are the optional half of the training module and stay off unless
 // explicitly switched on (Settings → Γενικά → Εκπαίδευση).
@@ -62,23 +65,13 @@ if (isLoggedIn()) {
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- EasyRide theme -->
-    <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION ?>" rel="stylesheet">
+    <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION . '.' . (@filemtime(__DIR__ . '/../assets/css/theme.css') ?: '1') ?>" rel="stylesheet">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Sortable.js for drag and drop -->
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.1/Sortable.min.js"></script>
 </head>
 <body>
-<?php
-if (defined('EASYRIDE_SAAS_TENANT')) {
-    if (function_exists('easyride_render_impersonation_banner')) {
-        easyride_render_impersonation_banner();
-    }
-    if (function_exists('easyride_render_grace_period_banner')) {
-        easyride_render_grace_period_banner();
-    }
-}
-?>
 <?php if (isPreviewMode()):
     $__pr = getPreviewRole();
     $__prName  = $__pr ? h($__pr['name'])  : __('unknown_role');
@@ -431,9 +424,19 @@ if (defined('EASYRIDE_SAAS_TENANT')) {
     
     <!-- Main Content -->
     <div class="main-content">
+        <?php
+        if (defined('EASYRIDE_SAAS_TENANT')) {
+            if (function_exists('easyride_render_impersonation_banner')) {
+                easyride_render_impersonation_banner();
+            }
+            if (function_exists('easyride_render_grace_period_banner')) {
+                easyride_render_grace_period_banner();
+            }
+        }
+        ?>
         <!-- Top Navbar -->
         <nav class="top-navbar d-flex align-items-center">
-            <button class="btn btn-link sidebar-toggle p-0 me-2" onclick="toggleSidebar()">
+            <button class="btn btn-link sidebar-toggle p-0 me-2" onclick="if(typeof toggleSidebar==='function'){toggleSidebar();}else{document.getElementById('sidebar')?.classList.toggle('show');}">
                 <i class="bi bi-list fs-4"></i>
             </button>
             <a href="dashboard.php" class="d-lg-none d-flex align-items-center text-decoration-none me-auto" style="gap:0.4rem;min-width:0;">

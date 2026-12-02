@@ -4,8 +4,13 @@
  * Pure PHP & Native MySQL
  */
 
-$pageTitle = 'EasyRide Clubs — The Operating System for Motorcycle Clubs';
-$pageDesc  = 'Empower your motorcycle club with mobile Ride Mode & Wake-Lock, live GPS formation radar, multi-day tour dispatch, member garage & ICE medical, and automated club dues.';
+require_once __DIR__ . '/includes/i18n.php';
+$pageTitle = (site_lang() === 'el')
+    ? 'EasyRide Clubs — Το Λειτουργικό Σύστημα για Λέσχες Μοτοσικλετιστών'
+    : 'EasyRide Clubs — The Operating System for Motorcycle Clubs';
+$pageDesc  = (site_lang() === 'el')
+    ? 'Εξοπλίστε τη λέσχη σας με Mobile Ride Mode & Wake-Lock, live ραντάρ κομβόι, πολυήμερες εκδρομές, γκαράζ μελών & ICE επαφές και αυτοματοποιημένες συνδρομές.'
+    : 'Empower your motorcycle club with mobile Ride Mode & Wake-Lock, live GPS formation radar, multi-day tour dispatch, member garage & ICE medical, and automated club dues.';
 $activeNav = 'home';
 $extraCss  = ['css/tactical-home.css'];
 $bodyClass = 'tactical-page';
@@ -13,7 +18,7 @@ $bodyClass = 'tactical-page';
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/saas/catalog.php';
 
-$rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'easyrider.club';
+$rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 $isGreek      = (site_lang() === 'el');
 $livePackages = saas_get_packages(true);
 $liveAddons   = saas_get_addons(true);
@@ -484,7 +489,7 @@ $tacticalCaps = [
               <?php endforeach; ?>
             </tr>
             <tr>
-              <td><strong><?= $isGreek ? 'Διεύθυνση Φακέλου (mydomain.com/slug)' : 'Dedicated Folder URL (mydomain.com/slug)' ?></strong></td>
+              <td><strong><?= $isGreek ? ('Διεύθυνση Φακέλου (' . htmlspecialchars($rootDomain) . '/onoma)') : ('Dedicated Folder URL (' . htmlspecialchars($rootDomain) . '/your-club)') ?></strong></td>
               <?php foreach ($livePackages as $lp): ?><td>&#10003;</td><?php endforeach; ?>
             </tr>
             <tr>
@@ -512,7 +517,7 @@ $tacticalCaps = [
                     <?php elseif ($lp['monthly_eur'] <= 0): ?>
                       —
                     <?php else: ?>
-                      Add-on (+€<?= $laPrice ?>)
+                      <?= $isGreek ? 'Πρόσθετο' : 'Add-on' ?> (+€<?= $laPrice ?>)
                     <?php endif; ?>
                   </td>
                 <?php endforeach; ?>
@@ -540,11 +545,11 @@ $tacticalCaps = [
             <span style="color:var(--t-green);">SUPERADMIN</span>
           </div>
           <div style="padding:20px;">
-            <div class="mini-row"><span>Tier: <strong><?= __('plan_rookie') ?></strong> (<?= __('cap_25_riders') ?>)</span><strong style="color:var(--t-amber);">€19 / mo</strong></div>
-            <div class="mini-row"><span>Tier: <strong><?= __('plan_cruiser') ?></strong> (<?= __('cap_50_riders') ?>)</span><strong style="color:var(--t-amber);">€39 / mo</strong></div>
-            <div class="mini-row"><span>Tier: <strong>Crete Chapter 75</strong> (Custom)</span><strong style="color:var(--t-green);">€49 / mo</strong></div>
-            <div class="mini-row"><span>Add-On: <strong><?= __('cap_tab_radar_t') ?></strong></span><strong>+€15 / mo</strong></div>
-            <div class="mini-row"><span>Add-On: <strong><?= __('cap_tab_treasury_t') ?></strong></span><strong>+€10 / mo</strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong><?= __('plan_rookie') ?></strong> (<?= __('cap_25_riders') ?>)</span><strong style="color:var(--t-amber);">€19 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong><?= __('plan_cruiser') ?></strong> (<?= __('cap_50_riders') ?>)</span><strong style="color:var(--t-amber);">€39 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Chapter 100</strong></span><strong style="color:var(--t-green);">€69 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πρόσθετο' : 'Add-On' ?>: <strong><?= __('cap_tab_radar_t') ?></strong></span><strong>+€15 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πρόσθετο' : 'Add-On' ?>: <strong><?= __('cap_tab_treasury_t') ?></strong></span><strong>+€10 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
             <div style="margin-top:14px; display:flex; gap:10px;">
               <a href="admin/login.php" class="btn btn-primary btn-sm" target="_blank"><?= __('btn_officer_portal') ?></a>
             </div>
@@ -560,11 +565,11 @@ $tacticalCaps = [
             <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
               <img src="assets/images/club-badge-source.png" alt="Club Crest" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--t-border-amber);">
               <div>
-                <strong class="tactical-display" style="font-size:1.1rem;">Crete Riders MC — Portal</strong>
+                <strong class="tactical-display" style="font-size:1.1rem;"><?= $isGreek ? 'Crete Riders MC — Πύλη Λέσχης' : 'Crete Riders MC — Club Portal' ?></strong>
                 <div style="font-size:0.78rem; color:var(--t-muted);">DB: <code class="tactical-mono">easyride_tenant_creteriders</code></div>
               </div>
             </div>
-            <div class="mini-row"><span>Road Captain Email</span><strong class="tactical-mono">captain@creteriders.gr</strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Email Road Captain' : 'Road Captain Email' ?></span><strong class="tactical-mono">captain@creteriders.gr</strong></div>
             <div class="mini-row"><span><?= $isGreek ? 'Ρόλοι Πρόσβασης' : 'Role Access' ?></span><strong>President / Road Captain / Sweeper / Rider</strong></div>
             <div style="margin-top:14px; display:flex; gap:10px;">
               <a href="<?= htmlspecialchars(saas_club_href('ironriders')) ?>" class="btn btn-primary btn-sm" style="flex:1;"><?= __('bo_btn_signin') ?></a>

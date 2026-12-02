@@ -78,7 +78,7 @@ function initSubdomainChecker() {
   input.addEventListener('input', (e) => {
     let clean = sanitize(e.target.value);
     if (!clean) clean = 'your-club';
-    const rootDomain = window.SAAS_ROOT_DOMAIN || 'easyrider.club';
+    const rootDomain = window.SAAS_ROOT_DOMAIN || 'theeasyride.eu';
 
     if (feedback && !document.getElementById('tacticalPackGrid')) {
       feedback.innerHTML = `
@@ -375,16 +375,16 @@ const SHOWCASE_TABS_DATA = {
 
             <div class="cockpit-action-grid">
               <button type="button" class="cockpit-btn active-status">
-                <span>🟢</span> ΣΤΟ ΔΡΟΜΟ (En Route)
+                <span>🟢</span> ${document.documentElement.lang === 'el' ? 'ΣΤΟ ΔΡΟΜΟ' : 'EN ROUTE (OK)'}
               </button>
               <button type="button" class="cockpit-btn">
-                <span>☕</span> ΣΤΑΣΗ (Pit Stop)
+                <span>☕</span> ${document.documentElement.lang === 'el' ? 'ΣΤΑΣΗ' : 'PIT STOP'}
               </button>
               <button type="button" class="cockpit-btn" style="border-color:rgba(245,158,11,0.4);">
-                <span>⚠️</span> ΕΜΕΙΝΑ ΠΙΣΩ (Fell Behind)
+                <span>⚠️</span> ${document.documentElement.lang === 'el' ? 'ΕΜΕΙΝΑ ΠΙΣΩ' : 'FELL BEHIND'}
               </button>
               <button type="button" class="cockpit-btn" style="border-color:rgba(239,68,68,0.4); color:#f87171;">
-                <span>🔧</span> ΒΛΑΒΗ / SOS (Breakdown)
+                <span>🔧</span> ${document.documentElement.lang === 'el' ? 'ΒΛΑΒΗ / SOS' : 'BREAKDOWN / SOS'}
               </button>
             </div>
 
@@ -427,9 +427,9 @@ const SHOWCASE_TABS_DATA = {
         </div>
         <div class="app-screen-body">
           <div class="tour-stage-tabs">
-            <span class="stage-tab-pill active">Day 1: Αθήνα → Δελφοί (184 km)</span>
-            <span class="stage-tab-pill">Day 2: Δελφοί → Μετέωρα (210 km)</span>
-            <span class="stage-tab-pill">Day 3: Μετέωρα → Μέτσοβο (165 km)</span>
+            <span class="stage-tab-pill active">${document.documentElement.lang === 'el' ? 'Ημέρα 1: Αθήνα → Δελφοί (184 km)' : 'Day 1: Athens → Delphi (184 km)'}</span>
+            <span class="stage-tab-pill">${document.documentElement.lang === 'el' ? 'Ημέρα 2: Δελφοί → Μετέωρα (210 km)' : 'Day 2: Delphi → Meteora (210 km)'}</span>
+            <span class="stage-tab-pill">${document.documentElement.lang === 'el' ? 'Ημέρα 3: Μετέωρα → Μέτσοβο (165 km)' : 'Day 3: Meteora → Metsovo (165 km)'}</span>
           </div>
 
           <div class="tour-stats-bar">
@@ -648,23 +648,25 @@ const SHOWCASE_TABS_DATA = {
               Question 14 of 20 • Staggered Convoy Rules
             </div>
             <div style="font-size:0.95rem; font-weight:700; color:var(--text-main); margin-bottom:12px; line-height:1.5;">
-              Σε ομαδικό σχηματισμό Staggered (ζιγκ-ζαγκ), ποια είναι η ελάχιστη χρονική απόσταση ασφαλείας από τον προπορευόμενο αναβάτη της ίδιας λωρίδας;
+              ${document.documentElement.lang === 'el'
+                ? 'Σε ομαδικό σχηματισμό Staggered (ζιγκ-ζαγκ), ποια είναι η ελάχιστη χρονική απόσταση ασφαλείας από τον προπορευόμενο αναβάτη της ίδιας λωρίδας;'
+                : 'In a staggered convoy formation, what is the minimum safe time gap to the rider directly ahead in your lane track?'}
             </div>
 
             <div class="quiz-opt">
-              <span>⚪</span> A) 1 Δευτερόλεπτο ανεξαρτήτως ταχύτητας
+              <span>⚪</span> ${document.documentElement.lang === 'el' ? 'A) 1 Δευτερόλεπτο ανεξαρτήτως ταχύτητας' : 'A) 1 Second regardless of speed'}
             </div>
             <div class="quiz-opt correct">
-              <span>✅</span> B) 2 Δευτερόλεπτα (Σωστή απάντηση - Επαρκής χώρος φρεναρίσματος)
+              <span>✅</span> ${document.documentElement.lang === 'el' ? 'B) 2 Δευτερόλεπτα (Σωστή απάντηση - Επαρκής χώρος φρεναρίσματος)' : 'B) 2 Seconds (Correct — Safe braking & reaction margin)'}
             </div>
             <div class="quiz-opt">
-              <span>⚪</span> C) 5 Μέτρα απόσταση σταθερά
+              <span>⚪</span> ${document.documentElement.lang === 'el' ? 'C) 5 Μέτρα απόσταση σταθερά' : 'C) 5 Meters fixed distance'}
             </div>
           </div>
 
           <div style="margin-top:14px; background:#0d121c; border-radius:8px; border:1px solid rgba(255,255,255,0.06); padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
             <div style="font-size:0.8rem;">
-              <strong>Hand Signal Visual:</strong> ✋ Ανοιχτή παλάμη ψηλά = <em>ΣΤΑΣΗ ΠΟΜΠΗΣ</em>
+              <strong>Hand Signal Visual:</strong> ✋ ${document.documentElement.lang === 'el' ? 'Ανοιχτή παλάμη ψηλά = <em>ΣΤΑΣΗ ΠΟΜΠΗΣ</em>' : 'Open palm raised high = <em>CONVOY HALT / STOP</em>'}
             </div>
             <span style="color:var(--accent-amber); font-weight:700; font-size:0.75rem;">Road Captain Certified</span>
           </div>
@@ -1065,7 +1067,7 @@ function initCheckoutModal() {
       // Switch to provisioning view
       formWrap.style.display = 'none';
       provView.classList.add('active');
-      const rootDomain = window.SAAS_ROOT_DOMAIN || 'easyrider.club';
+      const rootDomain = window.SAAS_ROOT_DOMAIN || 'theeasyride.eu';
       if (provSlugDisplay) {
         provSlugDisplay.textContent = `https://${rootDomain}/${slug}`;
       }

@@ -28,16 +28,17 @@
           </div>
         </div>
 
+        <?php $__fEl = (function_exists('site_lang') && site_lang() === 'el'); ?>
         <!-- Col 2: Platform & Features -->
         <div class="footer-col">
           <h4><?= __('footer_platform_tools') ?></h4>
           <ul class="footer-links">
-            <li><a href="features.php#multiday">Multi-Day Tours &amp; Stages</a></li>
-            <li><a href="features.php#ridemode">Mobile Ride Mode &amp; Wake Lock</a></li>
-            <li><a href="features.php#radar">Live Formation Radar</a></li>
-            <li><a href="features.php#partners">Road Partners &amp; Breakdown Help</a></li>
-            <li><a href="features.php#roster">Club Garage &amp; Emergency ICE</a></li>
-            <li><a href="features.php#reports">After-Ride Debrief Reports</a></li>
+            <li><a href="features.php#multiday"><?= $__fEl ? 'Πολυήμερες Εκδρομές & Στάδια' : 'Multi-Day Tours &amp; Stages' ?></a></li>
+            <li><a href="features.php#ridemode"><?= $__fEl ? 'Mobile Ride Mode & Wake-Lock' : 'Mobile Ride Mode &amp; Wake Lock' ?></a></li>
+            <li><a href="features.php#radar"><?= $__fEl ? 'Ζωντανό Ραντάρ Κομβόι' : 'Live Formation Radar' ?></a></li>
+            <li><a href="features.php#roster"><?= $__fEl ? 'Γκαράζ Μελών & Επαφές ICE' : 'Club Garage &amp; Emergency ICE' ?></a></li>
+            <li><a href="features.php#treasury"><?= $__fEl ? 'Αυτοματοποιημένες Συνδρομές' : 'Automated Club Dues &amp; Treasury' ?></a></li>
+            <li><a href="features.php#reports"><?= $__fEl ? 'Αναφορές & Replay Διαδρομής' : 'After-Ride Debrief Reports' ?></a></li>
           </ul>
         </div>
 
@@ -45,12 +46,12 @@
         <div class="footer-col">
           <h4><?= __('footer_modular_addons') ?></h4>
           <ul class="footer-links">
-            <li><a href="modules.php#live_radar">📡 Live Radar &amp; GPS Telemetry</a></li>
-            <li><a href="modules.php#academy">🎓 Rider Academy Quizzes</a></li>
-            <li><a href="modules.php#treasury">💳 Automated Treasury &amp; Dues</a></li>
-            <li><a href="modules.php#inventory">📦 Club Gear &amp; First Aid Depot</a></li>
-            <li><a href="modules.php#domain">🌐 Custom White-label Domain</a></li>
-            <li><a href="modules.php#calculator">🧮 Interactive Stack Calculator</a></li>
+            <li><a href="modules.php#radar">📡 <?= $__fEl ? 'Live Ραντάρ & Τηλεμετρία' : 'Live Radar &amp; GPS Telemetry' ?></a></li>
+            <li><a href="modules.php#academy">🎓 <?= $__fEl ? 'Ακαδημία & Κουίζ Ασφάλειας' : 'Rider Academy Quizzes' ?></a></li>
+            <li><a href="modules.php#treasury">💳 <?= $__fEl ? 'Ταμείο & Συνδρομές Λέσχης' : 'Automated Treasury &amp; Dues' ?></a></li>
+            <li><a href="modules.php#inventory">📦 <?= $__fEl ? 'Αποθήκη Εξοπλισμού Λέσχης' : 'Club Gear &amp; Depot Inventory' ?></a></li>
+            <li><a href="modules.php#domain">🌐 <?= $__fEl ? 'Προσωπικό White-Label Domain' : 'Custom White-label Domain' ?></a></li>
+            <li><a href="modules.php#calculator">🧮 <?= $__fEl ? 'Υπολογιστής Πακέτου' : 'Interactive Stack Calculator' ?></a></li>
           </ul>
         </div>
 
@@ -74,14 +75,14 @@
       <!-- Payment Badges & Bottom Row -->
       <div style="margin-top:40px; padding-top:24px; border-top:1px solid rgba(255, 255, 255, 0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
         <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
-          <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-dim); font-weight:700;">Supported Gateways:</span>
+          <span style="font-size:0.75rem; text-transform:uppercase; color:var(--text-dim); font-weight:700;"><?= $__fEl ? 'Υποστηριζόμενοι Τρόποι:' : 'Supported Gateways:' ?></span>
           <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:var(--text-main); font-size:0.78rem; padding:4px 10px; border-radius:6px;">💳 Stripe (Visa &amp; Mastercard)</span>
-          <?php if (function_exists('site_lang') && site_lang() === 'el'): ?>
-            <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#f2b134; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🇬🇷 Ελληνικό IRIS Direct Bank QR</span>
+          <?php if ($__fEl): ?>
+            <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#f2b134; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🇬🇷 Ελληνικό IRIS, Apple Pay &amp; Google Pay</span>
           <?php else: ?>
             <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#f2b134; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🅿️ PayPal, Apple Pay &amp; Google Pay</span>
           <?php endif; ?>
-          <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#34d399; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🔒 256-Bit SSL Encryption</span>
+          <span class="badge" style="background:#131720; border:1px solid rgba(255,255,255,0.08); color:#34d399; font-size:0.78rem; padding:4px 10px; border-radius:6px;">🔒 <?= $__fEl ? 'Κρυπτογράφηση 256-Bit SSL' : '256-Bit SSL Encryption' ?></span>
         </div>
 
         <div style="font-size:0.8rem; color:var(--text-dim);">

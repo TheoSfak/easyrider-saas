@@ -149,12 +149,14 @@ $emailLogs = $db->query("
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/admin.css?v=<?= @filemtime(__DIR__ . '/css/admin.css') ?: '1' ?>">
 </head>
 <body>
 
+  <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+
   <!-- Sidebar -->
-  <aside class="admin-sidebar">
+  <aside class="admin-sidebar" id="adminSidebar">
     <div class="sidebar-brand">
       <span style="color:var(--accent-orange); font-size:1.5rem;">⚡</span>
       <span>EasyRide <span style="background:var(--accent-gradient); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Clubs</span></span>
@@ -181,15 +183,18 @@ $emailLogs = $db->query("
   <!-- Main Content Area -->
   <main class="admin-main">
     <header class="admin-topbar">
-      <div class="topbar-title">Superadmin Master Control Center</div>
-      <div style="display:flex; align-items:center; gap:12px;">
-        <button class="btn-admin" id="btnRunDunning" style="background:rgba(245,158,11,0.15); border-color:#f59e0b; color:#fbbf24; font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="admin-mobile-toggle" id="adminMobileToggle" aria-label="Toggle Menu">☰</button>
+        <div class="topbar-title">Superadmin Master Control Center</div>
+      </div>
+      <div class="admin-topbar-actions">
+        <button class="btn-admin" id="btnRunDunning" style="background:rgba(245,158,11,0.15); border-color:#f59e0b; color:#fbbf24; font-weight:700; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
           <span>⚡</span> Run Dunning Check
         </button>
-        <span style="font-size:0.85rem; color:var(--text-muted); margin-left:8px;">
-          Logged in as: <strong style="color:var(--accent-amber);"><?= htmlspecialchars($_SESSION['saas_admin_email'] ?? 'Platform Owner') ?></strong>
+        <span style="font-size:0.82rem; color:var(--text-muted);">
+          <strong style="color:var(--accent-amber);"><?= htmlspecialchars($_SESSION['saas_admin_email'] ?? 'Platform Owner') ?></strong>
         </span>
-        <a href="login.php?logout=1" class="btn-admin" style="font-size:0.75rem; padding:4px 10px;">Sign Out</a>
+        <a href="login.php?logout=1" class="btn-admin" style="font-size:0.75rem; padding:5px 10px; white-space:nowrap; text-decoration:none;">Sign Out</a>
       </div>
     </header>
 
@@ -1683,6 +1688,21 @@ $emailLogs = $db->query("
       fb.style.color = data.status === 'success' ? '#7dd3fc' : '#f87171';
       fb.textContent = (data.status === 'success' ? '✓ ' : '✕ ') + data.message;
     });
+
+    // 13. Responsive Mobile Drawer
+    (function() {
+      const sb = document.getElementById('adminSidebar');
+      const bd = document.getElementById('adminSidebarBackdrop');
+      const btn = document.getElementById('adminMobileToggle');
+      if (!sb || !bd || !btn) return;
+      const closeMenu = () => { sb.classList.remove('open'); bd.classList.remove('show'); };
+      btn.addEventListener('click', () => {
+        sb.classList.toggle('open');
+        bd.classList.toggle('show');
+      });
+      bd.addEventListener('click', closeMenu);
+      sb.querySelectorAll('a.nav-item').forEach(a => a.addEventListener('click', closeMenu));
+    })();
   </script>
 
   <!-- Package CRUD Modal -->

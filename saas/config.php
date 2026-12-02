@@ -31,7 +31,8 @@ if (!defined('SAAS_PAYPAL_WEBHOOK_ID')) define('SAAS_PAYPAL_WEBHOOK_ID', getenv(
  */
 function saas_tenant_db_credentials(array $tenant): array {
     $u = trim((string)($tenant['db_user'] ?? ''));
-    if ($u !== '' && $u !== 'root') {
+    // Legacy/seeded placeholder users fall back to platform SAAS_DB_USER/PASS
+    if ($u !== '' && !in_array($u, ['root', 'easyride_user'], true)) {
         return ['user' => $u, 'pass' => (string)($tenant['db_pass'] ?? SAAS_DB_PASS)];
     }
     return ['user' => SAAS_DB_USER, 'pass' => SAAS_DB_PASS];
@@ -93,14 +94,14 @@ function saas_base_url(): string {
 }
 
 /**
- * Returns the display folder address for a club (e.g. 'easyrider.club/creteriders').
+ * Returns the display folder address for a club (e.g. 'theeasyride.eu/creteriders').
  */
 function saas_club_display_url(string $slug): string {
     return SAAS_ROOT_DOMAIN . '/' . rawurlencode($slug);
 }
 
 /**
- * Returns the canonical HTTPS folder URL for a club (e.g. 'https://easyrider.club/creteriders').
+ * Returns the canonical HTTPS folder URL for a club (e.g. 'https://theeasyride.eu/creteriders').
  */
 function saas_club_full_url(string $slug): string {
     return 'https://' . saas_club_display_url($slug);
@@ -167,6 +168,6 @@ function get_saas_root_db(): PDO {
 // Resolve root domain from env or saas_settings (with safe fallback)
 if (!defined('SAAS_ROOT_DOMAIN')) {
     $envDomain = getenv('SAAS_ROOT_DOMAIN');
-    $dbDomain  = $envDomain ? $envDomain : get_saas_setting('app_root_domain', 'easyrider.club');
-    define('SAAS_ROOT_DOMAIN', trim((string)($dbDomain ?: 'easyrider.club')));
+    $dbDomain  = $envDomain ? $envDomain : get_saas_setting('app_root_domain', 'theeasyride.eu');
+    define('SAAS_ROOT_DOMAIN', trim((string)($dbDomain ?: 'theeasyride.eu')));
 }
