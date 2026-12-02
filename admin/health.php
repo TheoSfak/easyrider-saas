@@ -20,24 +20,20 @@ $diskFree = disk_free_space(__DIR__);
 $diskFreeMb = round($diskFree / 1024 / 1024, 2);
 
 // Check Hostinger / MySQL provisioning capabilities (CREATE DATABASE grant vs DB pool)
-$canCreateDb = false;
-try {
-    $grants = $masterDb->query("SHOW GRANTS FOR CURRENT_USER()")->fetchAll(PDO::FETCH_COLUMN);
-    foreach ($grants as $g) {
-        if (stripos($g, 'ALL PRIVILEGES ON *.*') !== false || stripos($g, 'CREATE ON *.*') !== false || stripos($g, 'GRANT CREATE,') !== false) {
-            $canCreateDb = true;
-            break;
-        }
-    }
-} catch (Throwable $ignore) {
-    $canCreateDb = false;
-}
+saas_ensure_db_pool_table($masterDb);
+$canCreateDb = saas_mysql_can_create_db($masterDb);
+
+$poolRows = $masterDb->query("
+    SELECT `id`, `db_name`, `db_user`, `status`, `assigned_slug`, `assigned_at`
+    FROM `saas_db_pool`
+    ORDER BY `status` ASC, `id` ASC
+")->fetchAll() ?: [];
 
 $poolAvailable = 0;
-try {
-    $poolAvailable = (int)$masterDb->query("SELECT COUNT(*) FROM `saas_db_pool` WHERE `status` = 'available'")->fetchColumn();
-} catch (Throwable $ignore) {
-    $poolAvailable = 0;
+foreach ($poolRows as $pr) {
+    if (($pr['status'] ?? '') === 'available') {
+        $poolAvailable++;
+    }
 }
 
 // 2. Fetch all tenants
@@ -139,6 +135,82 @@ foreach ($tenants as $t) {
       </div>
     </div>
 
+    <!-- Hostinger Shared/Cloud Pre-Created DB Pool Manager -->
+    <section class="data-card" style="margin-bottom:24px;">
+      <div class="data-header">
+        <div class="data-title">Hostinger DB Pool Manager (Shared / Cloud Hosting)</div>
+        <span style="font-size:0.8rem; color:var(--text-dim);">
+          <?= $canCreateDb
+            ? 'Optional on this server (AUTO CREATE_DB is enabled)'
+            : 'Required when hPanel blocks CREATE DATABASE — add pre-created empty DBs below' ?>
+        </span>
+      </div>
+
+      <div style="padding:18px 22px; border-bottom:1px solid var(--border-color);">
+        <form id="poolAddForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+          <div>
+            <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">Pre-Created DB Name</label>
+            <input type="text" id="poolDbName" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">MySQL Username</label>
+            <input type="text" id="poolDbUser" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+          </div>
+          <div>
+            <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">MySQL Password</label>
+            <input type="password" id="poolDbPass" placeholder="Database password" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+          </div>
+          <div>
+            <button type="submit" class="btn-admin btn-admin-primary" id="btnAddPoolSlot" style="width:100%;">Test &amp; Add Pool DB</button>
+          </div>
+        </form>
+        <div id="poolFeedback" style="display:none; margin-top:12px; padding:10px 14px; border-radius:8px; font-size:0.84rem; font-weight:600;"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="custom-table">
+          <thead>
+            <tr>
+              <th>DB Name</th>
+              <th>DB User</th>
+              <th>Status</th>
+              <th>Assigned Club</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($poolRows)): ?>
+              <tr>
+                <td colspan="5" style="color:var(--text-dim); text-align:center; padding:18px;">
+                  No pooled databases registered yet.
+                </td>
+              </tr>
+            <?php else: ?>
+              <?php foreach ($poolRows as $pr): ?>
+                <tr>
+                  <td><code><?= htmlspecialchars($pr['db_name']) ?></code></td>
+                  <td><code><?= htmlspecialchars($pr['db_user']) ?></code></td>
+                  <td>
+                    <span class="badge badge-<?= $pr['status'] === 'available' ? 'active' : 'grace' ?>">
+                      <?= strtoupper((string)$pr['status']) ?>
+                    </span>
+                  </td>
+                  <td><?= $pr['assigned_slug'] ? '<code>' . htmlspecialchars((string)$pr['assigned_slug']) . '</code>' : '—' ?></td>
+                  <td>
+                    <?php if ($pr['status'] === 'available'): ?>
+                      <button type="button" class="btn-admin btn-del-pool" data-id="<?= (int)$pr['id'] ?>" style="font-size:0.75rem; padding:4px 10px; color:#fca5a5; border-color:rgba(239,68,68,0.4);">Remove</button>
+                    <?php else: ?>
+                      <span style="font-size:0.75rem; color:var(--text-dim);">In Use</span>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <!-- Tenants Database Integrity Table -->
     <section class="data-card">
       <div class="data-header">
@@ -200,5 +272,65 @@ foreach ($tenants as $t) {
     </div>
   </main>
 
+  <script>
+    const poolForm = document.getElementById('poolAddForm');
+    const poolFb = document.getElementById('poolFeedback');
+
+    function showPoolFeedback(ok, msg) {
+      poolFb.style.display = 'block';
+      poolFb.style.background = ok ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.14)';
+      poolFb.style.border = ok ? '1px solid rgba(16,185,129,0.4)' : '1px solid rgba(239,68,68,0.4)';
+      poolFb.style.color = ok ? '#6ee7b7' : '#fca5a5';
+      poolFb.textContent = msg;
+    }
+
+    if (poolForm) {
+      poolForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnAddPoolSlot');
+        btn.disabled = true;
+        try {
+          const res = await fetch('api.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'add_db_pool_slot',
+              db_name: document.getElementById('poolDbName').value.trim(),
+              db_user: document.getElementById('poolDbUser').value.trim(),
+              db_pass: document.getElementById('poolDbPass').value
+            })
+          });
+          const data = await res.json();
+          if (data.status === 'success') {
+            showPoolFeedback(true, data.message);
+            setTimeout(() => location.reload(), 650);
+          } else {
+            showPoolFeedback(false, data.message || 'Failed to add pool DB.');
+          }
+        } catch (err) {
+          showPoolFeedback(false, 'Network error: ' + err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    document.querySelectorAll('.btn-del-pool').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Remove this unused DB pool slot?')) return;
+        const res = await fetch('api.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete_db_pool_slot', id: Number(btn.dataset.id) })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          location.reload();
+        } else {
+          showPoolFeedback(false, data.message || 'Could not delete slot.');
+        }
+      });
+    });
+  </script>
 </body>
 </html>

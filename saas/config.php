@@ -48,8 +48,43 @@ function saas_reserved_slugs(): array {
         'features', 'modules', 'pricing', 'how-it-works', 'about', 'contact',
         'login', 'logout', 'register', 'dashboard', 'health', 'webhook',
         'webhooks', 'cron', 'robots', 'sitemap', 'favicon', 'mockups',
-        'forgot-password', 'reset-password', 'verify-email', 'guest-join'
+        'forgot-password', 'reset-password', 'verify-email', 'guest-join', 'install'
     ];
+}
+
+/**
+ * Ensures the Hostinger shared/cloud DB pool table exists in the master DB.
+ */
+function saas_ensure_db_pool_table(PDO $db): void {
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS `saas_db_pool` (
+            `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+            `db_name` VARCHAR(64) NOT NULL UNIQUE,
+            `db_user` VARCHAR(64) NOT NULL,
+            `db_pass` VARCHAR(128) NOT NULL DEFAULT '',
+            `status` ENUM('available', 'assigned') NOT NULL DEFAULT 'available',
+            `assigned_slug` VARCHAR(64) NULL,
+            `assigned_at` DATETIME NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+}
+
+/**
+ * Checks whether the current MySQL user has global CREATE DATABASE privileges.
+ */
+function saas_mysql_can_create_db(PDO $db): bool {
+    try {
+        $grants = $db->query("SHOW GRANTS FOR CURRENT_USER()")->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($grants as $g) {
+            if (stripos($g, 'ALL PRIVILEGES ON *.*') !== false || stripos($g, 'CREATE ON *.*') !== false || stripos($g, 'GRANT CREATE,') !== false) {
+                return true;
+            }
+        }
+    } catch (Throwable $e) {
+        return false;
+    }
+    return false;
 }
 
 /**

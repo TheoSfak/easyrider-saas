@@ -6,6 +6,8 @@
 config.local.php
 saas/config.local.php
 app/config.local.php
+saas/install.lock
+install.lock
 .private/
 
 # Runtime Logs & Schema Markers

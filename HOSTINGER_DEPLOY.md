@@ -1,50 +1,46 @@
-# EasyRide Clubs SaaS — Hostinger Deployment Guide (`theeasyride.eu`)
+# EasyRide Clubs SaaS — Hostinger Deployment & Live Git Update Guide (`theeasyride.eu`)
 
-## 1. GitHub Sync & Hostinger Auto-Deploy
-- **Repository:** `https://github.com/TheoSfak/easyrider-saas` (branch `main`, baseline tag `v1.0.0`)
-- In **Hostinger hPanel -> Websites -> Manage -> Advanced -> Git**:
-  1. Connect GitHub repository `TheoSfak/easyrider-saas` (`main` branch).
-  2. Set deploy path to root `public_html` of `theeasyride.eu`.
-  3. Trigger initial Deploy (and enable Auto-Deployment webhook if desired).
+## 1. Initial Deployment via GitHub (`TheoSfak/easyrider-saas`)
+1. In **Hostinger hPanel -> Websites -> Manage -> Advanced -> Git**:
+   - Connect GitHub repository `https://github.com/TheoSfak/easyrider-saas` on branch `main`.
+   - Set the deploy path to the document root (`public_html`) of `theeasyride.eu`.
+   - Click **Deploy** to pull the initial codebase.
+2. In **Hostinger hPanel -> Databases -> Management**:
+   - Create one empty MySQL database for the SaaS platform (e.g. `u123456789_easyride_master`) and a MySQL user with **All Privileges** on that database.
 
-## 2. Production Local Configuration (`saas/config.local.php`)
-Because `saas/config.local.php` is listed in `.gitignore`, Hostinger `git pull` updates never overwrite your server secrets.
+## 2. One-Time Web Installer (`https://theeasyride.eu/install.php`)
+1. Open `https://theeasyride.eu/install.php` in your browser.
+2. Verify all **Server Preflight Checks** pass (`PHP >= 8.0`, extensions, writable directories).
+3. Enter your **Hostinger Master MySQL** credentials and click **Test MySQL Connection**.
+4. Enter `theeasyride.eu`, your **Superadmin Email**, and a strong **Superadmin Password** (min 8 chars).
+5. Click **Install EasyRide SaaS & Lock Installer**:
+   - Creates all master DB tables (`saas_settings`, `saas_tenants`, `saas_invoices`, `saas_pending_orders`, `saas_packages`, `saas_addons`, `saas_email_logs`, `saas_db_pool`) directly inside your hPanel database.
+   - Writes `saas/config.local.php` and `saas/install.lock` automatically.
+   - Locks `install.php` so it cannot be re-run.
 
-1. On Hostinger (File Manager or SSH), copy `saas/config.local.example.php` to `saas/config.local.php`.
-2. Fill in your production MySQL master database credentials and set:
-   ```php
-   define('SAAS_ROOT_DOMAIN', 'theeasyride.eu');
-   ```
-3. Import `saas/saas_master_schema.sql` once via phpMyAdmin or MySQL CLI into your master database.
+## 3. Ongoing Live Updates via Hostinger Git (`git pull`)
+Because `saas/config.local.php`, `saas/install.lock`, `app/uploads/tenants/`, and `app/logs/` are listed in `.gitignore`, you can push new updates to GitHub `main` and pull/auto-deploy in Hostinger **without losing your live database config, SSL/domain, or club uploads**.
 
-## 3. Multi-Tenant Database Provisioning (Important for Cloud / Shared Plans)
-- **VPS / Root MySQL User:** `EasyRideProvisioner` creates `easyride_tenant_{slug}` databases automatically. Open **Admin -> Multi-Club System Health** (`admin/health.php`) — it should show `AUTO CREATE_DB`.
-- **Hostinger Cloud / Shared hPanel:** If the hPanel MySQL user lacks `CREATE DATABASE` privileges, create empty tenant databases + DB user(s) in hPanel ahead of time and insert them into `saas_db_pool`:
-  ```sql
-  INSERT INTO `saas_db_pool` (`db_name`, `db_user`, `db_pass`) VALUES
-  ('u123456789_club01', 'u123456789_club01', 'StrongPass01!'),
-  ('u123456789_club02', 'u123456789_club02', 'StrongPass02!');
-  ```
-  `EasyRideProvisioner` automatically claims the next `'available'` pool slot during customer checkout or Backoffice provisioning.
+## 4. Multi-Tenant Database Provisioning (Shared / Cloud vs. VPS)
+- **VPS / Root MySQL User:** `EasyRideProvisioner` creates `easyride_tenant_{slug}` automatically (`AUTO CREATE_DB` in `admin/health.php`).
+- **Hostinger Cloud / Shared hPanel (`POOL MODE`):** If hPanel blocks dynamic `CREATE DATABASE`, create empty tenant databases in hPanel MySQL, then open **Superadmin Backoffice -> Multi-Club System Health** (`admin/health.php`) and use the **Hostinger DB Pool Manager** form to test & add each database slot into `saas_db_pool`.
 
-## 4. Folder Routing & SSL
+## 5. Folder Routing & SSL
 - Root `.htaccess` routes:
   - `https://theeasyride.eu/` -> Public bilingual SaaS portal (`index.php`)
   - `https://theeasyride.eu/admin/` -> Superadmin Backoffice
   - `https://theeasyride.eu/{clubslug}` -> Live EasyRide Club App (`app/`)
   - `https://theeasyride.eu/{clubslug}/billing` -> Club billing portal
-- Verify `mod_rewrite` is active and SSL (`https://theeasyride.eu`) is forced in hPanel.
+- Verify **Force HTTPS** is enabled for `theeasyride.eu` in Hostinger hPanel.
 
-## 5. Backoffice Production Checklist (`https://theeasyride.eu/admin/`)
-1. **Change Superadmin Password immediately** under *Platform Domain, Grace Period & Superadmin Security* (`app_root_domain = theeasyride.eu`).
-2. Review/adjust your member packages & add-on pricing under *Packages & Add-On Plugins Manager*.
-3. Enter live **Stripe**, **PayPal**, **Google Pay / Apple Pay**, and **Bank Deposit (IBAN)** credentials.
+## 6. Post-Install Backoffice & Cron Setup
+1. Sign in at `https://theeasyride.eu/admin/login.php` with the Superadmin email/password you set in `install.php`.
+2. Review/adjust tiers & add-ons under **Packages & Add-On Plugins Manager**.
+3. Enter live **Stripe**, **PayPal**, **Google Pay / Apple Pay**, and **Bank Deposit (IBAN)** credentials:
    - Stripe Webhook URL: `https://theeasyride.eu/saas/webhook_stripe.php`
    - PayPal Webhook URL: `https://theeasyride.eu/saas/webhook_paypal.php`
 4. Configure **SMTP Transactional Email** (e.g., `smtp.hostinger.com`, Port `587` TLS or `465` SSL) and run **Send Test Email**.
-
-## 6. Daily Dunning Cron Job (Hostinger hPanel -> Cron Jobs)
-Add a daily PHP cron job (e.g. `03:00` every night):
-```bash
-php /home/uXXXXXXXXX/domains/theeasyride.eu/public_html/saas/cron_dunning.php
-```
+5. Add a daily PHP cron job in **Hostinger hPanel -> Cron Jobs** (e.g. `03:00` nightly):
+   ```bash
+   php /home/uXXXXXXXXX/domains/theeasyride.eu/public_html/saas/cron_dunning.php
+   ```

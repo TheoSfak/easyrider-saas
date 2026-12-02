@@ -5,9 +5,9 @@ DirectoryIndex index.php index.html
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Block direct web access to Git internals, local configs, SQL schemas, logs, env, markdown
+    # Block direct web access to Git internals, local configs, lock files, SQL schemas, logs, env, markdown
     RewriteRule ^\.git(/|$) - [F,L]
-    <FilesMatch "(\.(sql|log|md|env|gitignore|gitkeep)$|^config\.local\.php$)">
+    <FilesMatch "(\.(sql|log|md|env|gitignore|gitkeep|lock)$|^config\.local\.php$)">
         Require all denied
     </FilesMatch>
 

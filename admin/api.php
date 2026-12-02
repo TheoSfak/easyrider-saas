@@ -727,6 +727,60 @@ try {
             ]);
             break;
 
+        // 22. Add Pre-Created Tenant DB Slot to Hostinger DB Pool
+        case 'add_db_pool_slot':
+            saas_ensure_db_pool_table($db);
+            $poolDbName = trim((string)($input['db_name'] ?? ''));
+            $poolDbUser = trim((string)($input['db_user'] ?? ''));
+            $poolDbPass = (string)($input['db_pass'] ?? '');
+
+            if (!preg_match('/^[a-zA-Z0-9_$-]{1,64}$/', $poolDbName) || $poolDbUser === '') {
+                throw new InvalidArgumentException('Valid database name and username are required.');
+            }
+
+            // Verify live MySQL connectivity before adding the pool slot
+            try {
+                new PDO(
+                    "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$poolDbName};charset=utf8mb4",
+                    $poolDbUser,
+                    $poolDbPass,
+                    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                );
+            } catch (PDOException $e) {
+                throw new RuntimeException("Could not connect to database '{$poolDbName}' with user '{$poolDbUser}': " . $e->getMessage());
+            }
+
+            $chk = $db->prepare("SELECT id FROM `saas_db_pool` WHERE `db_name` = ? LIMIT 1");
+            $chk->execute([$poolDbName]);
+            if ($chk->fetch()) {
+                throw new InvalidArgumentException("Database '{$poolDbName}' is already registered in the DB pool.");
+            }
+
+            $ins = $db->prepare("INSERT INTO `saas_db_pool` (`db_name`, `db_user`, `db_pass`, `status`) VALUES (?, ?, ?, 'available')");
+            $ins->execute([$poolDbName, $poolDbUser, $poolDbPass]);
+
+            echo json_encode([
+                'status'  => 'success',
+                'id'      => (int)$db->lastInsertId(),
+                'message' => "Verified connection and added '{$poolDbName}' to the DB pool.",
+            ]);
+            break;
+
+        // 23. Remove Unused Available Slot from Hostinger DB Pool
+        case 'delete_db_pool_slot':
+            saas_ensure_db_pool_table($db);
+            $slotId = (int)($input['id'] ?? 0);
+            if ($slotId <= 0) {
+                throw new InvalidArgumentException('Valid pool slot ID is required.');
+            }
+            $del = $db->prepare("DELETE FROM `saas_db_pool` WHERE `id` = ? AND `status` = 'available'");
+            $del->execute([$slotId]);
+            if ($del->rowCount() === 0) {
+                throw new RuntimeException('Slot not found or already assigned to a live club.');
+            }
+            echo json_encode(['status' => 'success', 'message' => 'Pool slot removed.']);
+            break;
+
         default:
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => "Unknown action: {$action}"]);
