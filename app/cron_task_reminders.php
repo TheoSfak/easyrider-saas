@@ -27,7 +27,12 @@ $tasks = dbFetchAll(
     [$now, $tomorrow]
 );
 
-$statusLabels = ['TODO' => 'Προς Εκτέλεση', 'IN_PROGRESS' => 'Σε Εξέλιξη', 'COMPLETED' => 'Ολοκληρωμένη', 'CANCELED' => 'Ακυρωμένη'];
+$statusLabels = [
+    'TODO' => _t('To Do', 'Προς Εκτέλεση'),
+    'IN_PROGRESS' => _t('In Progress', 'Σε Εξέλιξη'),
+    'COMPLETED' => _t('Completed', 'Ολοκληρωμένη'),
+    'CANCELED' => _t('Canceled', 'Ακυρωμένη'),
+];
 
 $sentCount = 0;
 
@@ -41,9 +46,9 @@ foreach ($tasks as $task) {
     $alreadySent = dbFetchValue(
         "SELECT COUNT(*) FROM notifications 
          WHERE user_id IN (SELECT user_id FROM task_assignments WHERE task_id = ?) 
-         AND title = ? 
+         AND title IN (?, ?) 
          AND created_at > DATE_SUB(NOW(), INTERVAL 12 HOUR)",
-        [$task['id'], 'Υπενθύμιση Προθεσμίας']
+        [$task['id'], 'Deadline Reminder', 'Υπενθύμιση Προθεσμίας']
     );
     
     if ($alreadySent > 0) {
@@ -76,8 +81,11 @@ foreach ($tasks as $task) {
         // In-app notification
         sendNotification(
             $user['id'],
-            'Υπενθύμιση Προθεσμίας',
-            "Η εργασία '{$task['title']}' λήγει σε λιγότερο από 24 ώρες!",
+            _t('Deadline Reminder', 'Υπενθύμιση Προθεσμίας'),
+            _t(
+                "Task '{$task['title']}' expires in less than 24 hours!",
+                "Η εργασία '{$task['title']}' λήγει σε λιγότερο από 24 ώρες!"
+            ),
             'info', '', 'task-view.php?id=' . $task['id']
         );
     }
@@ -101,8 +109,11 @@ foreach ($tasks as $task) {
         
         sendNotification(
             $task['responsible_user_id'],
-            'Υπενθύμιση Προθεσμίας',
-            "Η εργασία '{$task['title']}' λήγει σε λιγότερο από 24 ώρες!",
+            _t('Deadline Reminder', 'Υπενθύμιση Προθεσμίας'),
+            _t(
+                "Task '{$task['title']}' expires in less than 24 hours!",
+                "Η εργασία '{$task['title']}' λήγει σε λιγότερο από 24 ώρες!"
+            ),
             'info', '', 'task-view.php?id=' . $task['id']
         );
     }

@@ -158,7 +158,7 @@ foreach ($shifts as $s) {
     }
 
     // Build title
-    $shiftLabel  = 'Κύκλος Συμμετοχών #' . $s['id'];
+    $shiftLabel  = _t('Shift #' . $s['id'], 'Κύκλος Συμμετοχών #' . $s['id']);
     $title       = $s['mission_title'] . ' — ' . $shiftLabel;
     if ($s['is_urgent']) {
         $title = '🔴 ' . $title;

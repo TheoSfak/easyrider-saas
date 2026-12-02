@@ -48,7 +48,8 @@ function saas_reserved_slugs(): array {
         'features', 'modules', 'pricing', 'how-it-works', 'about', 'contact',
         'login', 'logout', 'register', 'dashboard', 'health', 'webhook',
         'webhooks', 'cron', 'robots', 'sitemap', 'favicon', 'mockups',
-        'forgot-password', 'reset-password', 'verify-email', 'guest-join', 'install', 'demo'
+        'forgot-password', 'reset-password', 'verify-email', 'guest-join', 'install', 'demo',
+        'module-radar', 'module-academy', 'module-treasury', 'module-inventory', 'module-domain', 'stack-calculator'
     ];
 }
 

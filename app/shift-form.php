@@ -9,22 +9,22 @@ requirePermission('shifts_manage');
 $id = (int) get('id');
 $missionId = get('mission_id');
 $shift = null;
-$pageTitle = 'Νέος Κύκλος Συμμετοχών';
+$pageTitle = _t('New Participation Round', 'Νέος Κύκλος Συμμετοχών');
 
 if ($id) {
     $shift = dbFetchOne("SELECT * FROM shifts WHERE id = ?", [$id]);
     if (!$shift) {
-        setFlash('error', 'Ο Κύκλος Συμμετοχών δεν βρέθηκε.');
+        setFlash('error', _t('Participation round not found.', 'Ο Κύκλος Συμμετοχών δεν βρέθηκε.'));
         redirect('shifts.php');
     }
     $missionId = $shift['mission_id'];
-    $pageTitle = 'Επεξεργασία Κύκλου Συμμετοχών';
+    $pageTitle = _t('Edit Participation Round', 'Επεξεργασία Κύκλου Συμμετοχών');
 }
 
 // Get mission
 $mission = dbFetchOne("SELECT * FROM missions WHERE id = ? AND deleted_at IS NULL", [$missionId]);
 if (!$mission) {
-    setFlash('error', 'Η αποστολή δεν βρέθηκε.');
+    setFlash('error', _t('Ride not found.', 'Η αποστολή δεν βρέθηκε.'));
     redirect('missions.php');
 }
 
@@ -44,12 +44,12 @@ if (isPost()) {
     
     // Validation using new helpers
     $errors = validateFields([
-        ['validateRequired', $startDate, 'Ημερομηνία έναρξης'],
-        ['validateRequired', $startHour, 'Ώρα έναρξης'],
-        ['validateRequired', $endDate, 'Ημερομηνία λήξης'],
-        ['validateRequired', $endHour, 'Ώρα λήξης'],
-        ['validateNumber', $maxMembers, 1, 100, 'Μέγιστος αριθμός μελών'],
-        ['validateNumber', $minMembers, 1, 100, 'Ελάχιστος αριθμός μελών'],
+        ['validateRequired', $startDate, _t('Start date', 'Ημερομηνία έναρξης')],
+        ['validateRequired', $startHour, _t('Start time', 'Ώρα έναρξης')],
+        ['validateRequired', $endDate, _t('End date', 'Ημερομηνία λήξης')],
+        ['validateRequired', $endHour, _t('End time', 'Ώρα λήξης')],
+        ['validateNumber', $maxMembers, 1, 100, _t('Maximum members', 'Μέγιστος αριθμός μελών')],
+        ['validateNumber', $minMembers, 1, 100, _t('Minimum members', 'Ελάχιστος αριθμός μελών')],
     ]);
     
     if (empty($errors)) {
@@ -63,10 +63,10 @@ if (isPost()) {
         
         // Additional validation
         if ($data['start_time'] >= $data['end_time']) {
-            $errors[] = 'Η λήξη πρέπει να είναι μετά την έναρξη.';
+            $errors[] = _t('End time must be after start time.', 'Η λήξη πρέπει να είναι μετά την έναρξη.');
         }
         if ($data['min_members'] > $data['max_members']) {
-            $errors[] = 'Ο ελάχιστος αριθμός δεν μπορεί να υπερβαίνει τον μέγιστο.';
+            $errors[] = _t('Minimum members cannot exceed maximum members.', 'Ο ελάχιστος αριθμός δεν μπορεί να υπερβαίνει τον μέγιστο.');
         }
     }
     
@@ -84,7 +84,7 @@ if (isPost()) {
                 ]
             );
             logAudit('update', 'shifts', $id);
-            setFlash('success', 'Ο Κύκλος Συμμετοχών ενημερώθηκε.');
+            setFlash('success', _t('Participation round updated.', 'Ο Κύκλος Συμμετοχών ενημερώθηκε.'));
         } else {
             // Create
             $id = dbInsert(
@@ -97,7 +97,7 @@ if (isPost()) {
                 ]
             );
             logAudit('create', 'shifts', $id);
-            setFlash('success', 'Ο Κύκλος Συμμετοχών δημιουργήθηκε.');
+            setFlash('success', _t('Participation round created.', 'Ο Κύκλος Συμμετοχών δημιουργήθηκε.'));
         }
         redirect('mission-view.php?id=' . $missionId);
     }
@@ -119,10 +119,10 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="h3 mb-0"><?= h($pageTitle) ?></h1>
-        <small class="text-muted">Αποστολή: <?= h($mission['title']) ?></small>
+        <small class="text-muted"><?= _t('Ride:', 'Αποστολή:') ?> <?= h($mission['title']) ?></small>
     </div>
     <a href="mission-view.php?id=<?= $missionId ?>" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
     </a>
 </div>
 
@@ -143,7 +143,7 @@ include __DIR__ . '/includes/header.php';
             
             <div class="row">
                 <div class="col-md-6">
-                    <label class="form-label">Έναρξη *</label>
+                    <label class="form-label"><?= _t('Start *', 'Έναρξη *') ?></label>
                     <div class="row">
                         <div class="col-7 mb-3">
                             <input type="date" class="form-control" name="start_date" 
@@ -156,7 +156,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label">Λήξη *</label>
+                    <label class="form-label"><?= _t('End *', 'Λήξη *') ?></label>
                     <div class="row">
                         <div class="col-7 mb-3">
                             <input type="date" class="form-control" name="end_date" 
@@ -172,28 +172,28 @@ include __DIR__ . '/includes/header.php';
             
             <div class="row">
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">Ελάχ. Μέλη</label>
+                    <label class="form-label"><?= _t('Min. Members', 'Ελάχ. Μέλη') ?></label>
                     <input type="number" class="form-control" name="min_members" 
                            value="<?= $form['min_members'] ?>" min="1" required>
                 </div>
                 <div class="col-md-3 mb-3">
-                    <label class="form-label">Μέγ. Μέλη</label>
+                    <label class="form-label"><?= _t('Max. Members', 'Μέγ. Μέλη') ?></label>
                     <input type="number" class="form-control" name="max_members" 
                            value="<?= $form['max_members'] ?>" min="1" required>
                 </div>
             </div>
             
             <div class="mb-3">
-                <label class="form-label">Σημειώσεις (εσωτερικές)</label>
+                <label class="form-label"><?= _t('Notes (internal)', 'Σημειώσεις (εσωτερικές)') ?></label>
                 <textarea class="form-control" name="notes" rows="2"><?= h($form['notes']) ?></textarea>
             </div>
             
             <hr>
             
             <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check-lg me-1"></i>Αποθήκευση
+                <i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
             </button>
-            <a href="mission-view.php?id=<?= $missionId ?>" class="btn btn-outline-secondary">Ακύρωση</a>
+            <a href="mission-view.php?id=<?= $missionId ?>" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
         </form>
     </div>
 </div>

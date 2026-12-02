@@ -34,11 +34,11 @@ $orgName = getSetting('org_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
 $hasLogo = !empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo);
 ?><!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Επαλήθευση Βεβαίωσης / Certificate Verification</title>
+    <title><?= _t('Certificate Verification', 'Επαλήθευση Βεβαίωσης') ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -87,31 +87,29 @@ $hasLogo = !empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLog
 
     <?php if ($number === ''): ?>
         <div class="verify-icon" style="color:#918f86;">🔍</div>
-        <div class="verify-title" style="color:#23231f;">Επαλήθευση Βεβαίωσης / Certificate Verification</div>
-        <div class="verify-subtitle">Εισάγετε τον αριθμό βεβαίωσης παρακάτω. / Enter a certificate number below.</div>
+        <div class="verify-title" style="color:#23231f;"><?= _t('Certificate Verification', 'Επαλήθευση Βεβαίωσης') ?></div>
+        <div class="verify-subtitle"><?= _t('Enter a certificate number below.', 'Εισάγετε τον αριθμό βεβαίωσης παρακάτω.') ?></div>
     <?php elseif ($cert): ?>
         <div class="verify-icon valid">✓</div>
-        <div class="verify-title valid">Γνήσια Βεβαίωση</div>
-        <div class="verify-title valid" style="font-size:12pt;">Genuine Certificate</div>
-        <div class="verify-subtitle">Αυτή η βεβαίωση υπάρχει στο μητρώο μας. / This certificate exists in our records.</div>
+        <div class="verify-title valid"><?= _t('Genuine Certificate', 'Γνήσια Βεβαίωση') ?></div>
+        <div class="verify-subtitle"><?= _t('This certificate exists in our records.', 'Αυτή η βεβαίωση υπάρχει στο μητρώο μας.') ?></div>
         <div class="verify-details">
-            <div class="verify-row"><span class="label">Παραλήπτης / Recipient</span><span class="value"><?= h($cert['recipient_name']) ?></span></div>
-            <div class="verify-row"><span class="label">Δράση / Ride</span><span class="value"><?= h($cert['mission_title']) ?></span></div>
-            <div class="verify-row"><span class="label">Ημερομηνία / Date</span><span class="value"><?= formatDate($cert['start_datetime']) ?></span></div>
-            <div class="verify-row"><span class="label">Έκδοση / Issued</span><span class="value"><?= formatDate($cert['issued_at']) ?></span></div>
+            <div class="verify-row"><span class="label"><?= _t('Recipient', 'Παραλήπτης') ?></span><span class="value"><?= h($cert['recipient_name']) ?></span></div>
+            <div class="verify-row"><span class="label"><?= _t('Ride', 'Δράση') ?></span><span class="value"><?= h($cert['mission_title']) ?></span></div>
+            <div class="verify-row"><span class="label"><?= _t('Date', 'Ημερομηνία') ?></span><span class="value"><?= formatDate($cert['start_datetime']) ?></span></div>
+            <div class="verify-row"><span class="label"><?= _t('Issued', 'Έκδοση') ?></span><span class="value"><?= formatDate($cert['issued_at']) ?></span></div>
         </div>
         <div class="verify-number"><?= h($cert['certificate_number']) ?></div>
     <?php else: ?>
         <div class="verify-icon invalid">✕</div>
-        <div class="verify-title invalid">Δεν Βρέθηκε</div>
-        <div class="verify-title invalid" style="font-size:12pt;">Not Found</div>
-        <div class="verify-subtitle">Δεν βρέθηκε βεβαίωση με αυτόν τον αριθμό. / No certificate matches this number.</div>
+        <div class="verify-title invalid"><?= _t('Not Found', 'Δεν Βρέθηκε') ?></div>
+        <div class="verify-subtitle"><?= _t('No certificate matches this number.', 'Δεν βρέθηκε βεβαίωση με αυτόν τον αριθμό.') ?></div>
         <div class="verify-number"><?= h($number) ?></div>
     <?php endif; ?>
 
     <form class="verify-form" method="get" action="certificate-verify.php">
         <input type="text" name="number" placeholder="EPI-2026-000001" value="<?= h($number) ?>">
-        <button type="submit">Έλεγχος / Check</button>
+        <button type="submit"><?= _t('Check', 'Έλεγχος') ?></button>
     </form>
 </div>
 

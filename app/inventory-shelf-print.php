@@ -12,7 +12,7 @@ requireModuleEnabled('inventory_nav_enabled');
 try {
     dbFetchValue("SELECT 1 FROM inventory_shelf_items LIMIT 1");
 } catch (\PDOException $e) {
-    die('Ο πίνακας inventory_shelf_items δεν υπάρχει ακόμα. Ανοίξτε πρώτα τη σελίδα Υλικά Ραφιού.');
+    die(_t('The inventory_shelf_items table does not exist yet. Open the Shelf Items page first.', 'Ο πίνακας inventory_shelf_items δεν υπάρχει ακόμα. Ανοίξτε πρώτα τη σελίδα Υλικά Ραφιού.'));
 }
 
 // Fetch ALL shelf items (no pagination)
@@ -37,19 +37,19 @@ foreach ($items as &$item) {
 
         if ($totalDays < 0) {
             $item['expiry_class'] = 'danger';
-            $item['expiry_label'] = 'Έληξε';
+            $item['expiry_label'] = _t('Expired', 'Έληξε');
         } elseif ($totalDays <= 90) {
             $item['expiry_class'] = 'danger';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = $months <= 1 ? '< 1 μήνας' : "{$months} μήνες";
+            $item['expiry_label'] = $months <= 1 ? _t('< 1 month', '< 1 μήνας') : _t($months . ' months', $months . ' μήνες');
         } elseif ($totalDays <= 180) {
             $item['expiry_class'] = 'warning';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = "{$months} μήνες";
+            $item['expiry_label'] = _t($months . ' months', $months . ' μήνες');
         } else {
             $item['expiry_class'] = 'success';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = "{$months} μήνες";
+            $item['expiry_label'] = _t($months . ' months', $months . ' μήνες');
         }
     }
 }
@@ -64,11 +64,11 @@ $warningCount = count(array_filter($items, fn($i) => $i['expiry_class'] === 'war
 $orgName   = getSetting('org_name', 'EasyRide');
 $printDate = date('d/m/Y H:i');
 ?><!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Υλικά Ραφιού - <?= h($orgName) ?></title>
+    <title><?= _t('Shelf Items', 'Υλικά Ραφιού') ?> - <?= h($orgName) ?></title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -242,57 +242,57 @@ $printDate = date('d/m/Y H:i');
 
 <!-- Screen-only toolbar -->
 <div class="screen-notice">
-    <span>Προεπισκόπηση Εκτύπωσης &mdash; <?= $totalItems ?> υλικά ραφιού</span>
-    <button onclick="window.print()">&#128438; Εκτύπωση</button>
-    <button onclick="window.close()">&#10005; Κλείσιμο</button>
+    <span><?= _t('Print Preview', 'Προεπισκόπηση Εκτύπωσης') ?> &mdash; <?= $totalItems ?> <?= _t('shelf items', 'υλικά ραφιού') ?></span>
+    <button onclick="window.print()">&#128438; <?= _t('Print', 'Εκτύπωση') ?></button>
+    <button onclick="window.close()">&#10005; <?= _t('Close', 'Κλείσιμο') ?></button>
 </div>
 
 <!-- Print header -->
 <div class="print-header">
     <div>
         <div class="org"><?= h($orgName) ?></div>
-        <div class="title">&#128218; Υλικά Ραφιού</div>
+        <div class="title">&#128218; <?= _t('Shelf Items', 'Υλικά Ραφιού') ?></div>
     </div>
     <div class="meta">
-        <div>Ημ/νία εκτύπωσης: <strong><?= $printDate ?></strong></div>
-        <div>Σύνολο υλικών: <strong><?= $totalItems ?></strong></div>
+        <div><?= _t('Print date:', 'Ημ/νία εκτύπωσης:') ?> <strong><?= $printDate ?></strong></div>
+        <div><?= _t('Total items:', 'Σύνολο υλικών:') ?> <strong><?= $totalItems ?></strong></div>
     </div>
 </div>
 
 <!-- Stats row -->
 <div class="stats-row">
-    <span class="stat-pill total">&#128230; Σύνολο: <strong><?= $totalItems ?></strong></span>
+    <span class="stat-pill total">&#128230; <?= _t('Total:', 'Σύνολο:') ?> <strong><?= $totalItems ?></strong></span>
     <?php if ($expiredCount > 0): ?>
-        <span class="stat-pill expired">&#9888; Ληγμένα: <strong><?= $expiredCount ?></strong></span>
+        <span class="stat-pill expired">&#9888; <?= _t('Expired:', 'Ληγμένα:') ?> <strong><?= $expiredCount ?></strong></span>
     <?php endif; ?>
     <?php if ($soonCount > 0): ?>
-        <span class="stat-pill soon">&#128308; &lt; 3 μήνες: <strong><?= $soonCount ?></strong></span>
+        <span class="stat-pill soon">&#128308; &lt; <?= _t('3 months:', '3 μήνες:') ?> <strong><?= $soonCount ?></strong></span>
     <?php endif; ?>
     <?php if ($warningCount > 0): ?>
-        <span class="stat-pill warning">&#128993; 3-6 μήνες: <strong><?= $warningCount ?></strong></span>
+        <span class="stat-pill warning">&#128993; <?= _t('3-6 months:', '3-6 μήνες:') ?> <strong><?= $warningCount ?></strong></span>
     <?php endif; ?>
     <?php
         $okCount = count(array_filter($items, fn($i) => $i['expiry_class'] === 'success'));
         if ($okCount > 0):
     ?>
-        <span class="stat-pill ok">&#128994; &gt; 6 μήνες: <strong><?= $okCount ?></strong></span>
+        <span class="stat-pill ok">&#128994; &gt; <?= _t('6 months:', '6 μήνες:') ?> <strong><?= $okCount ?></strong></span>
     <?php endif; ?>
 </div>
 
 <?php if (empty($items)): ?>
-    <p style="margin-top:20px; color:#888; text-align:center;">Δεν υπάρχουν καταχωρημένα υλικά ραφιού.</p>
+    <p style="margin-top:20px; color:#888; text-align:center;"><?= _t('No shelf items recorded.', 'Δεν υπάρχουν καταχωρημένα υλικά ραφιού.') ?></p>
 <?php else: ?>
 <table>
     <thead>
         <tr>
             <th class="td-num">#</th>
-            <th>Όνομα</th>
-            <th class="center td-qty">Αριθμός</th>
-            <th class="td-shelf">Ράφι</th>
-            <th>Σημειώσεις</th>
-            <th class="td-expiry">Ημ/νία Λήξης</th>
-            <th class="center td-days">Ημέρες για Λήξη</th>
-            <th class="center td-status">Κατάσταση</th>
+            <th><?= _t('Name', 'Όνομα') ?></th>
+            <th class="center td-qty"><?= _t('Qty', 'Αριθμός') ?></th>
+            <th class="td-shelf"><?= _t('Shelf', 'Ράφι') ?></th>
+            <th><?= _t('Notes', 'Σημειώσεις') ?></th>
+            <th class="td-expiry"><?= _t('Expiry Date', 'Ημ/νία Λήξης') ?></th>
+            <th class="center td-days"><?= _t('Days to Expiry', 'Ημέρες για Λήξη') ?></th>
+            <th class="center td-status"><?= _t('Status', 'Κατάσταση') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -321,9 +321,9 @@ $printDate = date('d/m/Y H:i');
             <td class="td-days">
                 <?php if (isset($item['expiry_days'])): ?>
                     <?php if ($item['expiry_days'] < 0): ?>
-                        <span class="badge-expired">Έληξε <?= abs($item['expiry_days']) ?> ημ.</span>
+                        <span class="badge-expired"><?= _t('Expired', 'Έληξε') ?> <?= abs($item['expiry_days']) ?> <?= _t('d', 'ημ.') ?></span>
                     <?php else: ?>
-                        <span class="days-<?= $item['expiry_class'] ?>"><?= $item['expiry_days'] ?> ημ.</span>
+                        <span class="days-<?= $item['expiry_class'] ?>"><?= $item['expiry_days'] ?> <?= _t('d', 'ημ.') ?></span>
                     <?php endif; ?>
                 <?php else: ?>
                     <span style="color:#aaa;">—</span>
@@ -343,17 +343,17 @@ $printDate = date('d/m/Y H:i');
 
 <!-- Legend -->
 <div class="legend">
-    <span><span class="exp-dot dot-danger" style="display:inline-block;"></span> Ληγμένο / &lt; 3 μήνες</span>
-    <span><span class="exp-dot dot-warning" style="display:inline-block;"></span> 3–6 μήνες (προσοχή)</span>
-    <span><span class="exp-dot dot-success" style="display:inline-block;"></span> &gt; 6 μήνες (OK)</span>
-    <span style="color:#aaa;">Χωρίς ημ. λήξης = χωρίς σήμανση</span>
+    <span><span class="exp-dot dot-danger" style="display:inline-block;"></span> <?= _t('Expired / < 3 months', 'Ληγμένο / < 3 μήνες') ?></span>
+    <span><span class="exp-dot dot-warning" style="display:inline-block;"></span> <?= _t('3–6 months (caution)', '3–6 μήνες (προσοχή)') ?></span>
+    <span><span class="exp-dot dot-success" style="display:inline-block;"></span> &gt; <?= _t('6 months (OK)', '6 μήνες (OK)') ?></span>
+    <span style="color:#aaa;"><?= _t('No expiry date = unmarked', 'Χωρίς ημ. λήξης = χωρίς σήμανση') ?></span>
 </div>
 <?php endif; ?>
 
 <!-- Footer -->
 <div class="print-footer">
-    <span><?= h($orgName) ?> &mdash; Υλικά Ραφιού</span>
-    <span>Εκτυπώθηκε: <?= $printDate ?></span>
+    <span><?= h($orgName) ?> &mdash; <?= _t('Shelf Items', 'Υλικά Ραφιού') ?></span>
+    <span><?= _t('Printed:', 'Εκτυπώθηκε:') ?> <?= $printDate ?></span>
 </div>
 
 <script>

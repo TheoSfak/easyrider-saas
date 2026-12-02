@@ -3,9 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Κουίζ Εκπ
-
-';
+$pageTitle = _t('Training Quizzes', 'Κουίζ Εκπαίδευσης');
 $user = getCurrentUser();
 
 // Get filter
@@ -48,10 +46,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-puzzle me-2"></i>Κουίζ Εκπαίδευσης
+            <i class="bi bi-puzzle me-2"></i><?= _t('Training Quizzes', 'Κουίζ Εκπαίδευσης') ?>
         </h1>
         <a href="training.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Επιστροφή
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
     
@@ -61,9 +59,9 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <form method="get" class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Κατηγορία</label>
+                        <label class="form-label"><?= _t('Category', 'Κατηγορία') ?></label>
                         <select name="category" class="form-select">
-                            <option value="">Όλες οι Κατηγορίες</option>
+                            <option value=""><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $categoryFilter == $cat['id'] ? 'selected' : '' ?>>
                                     <?= h($cat['icon']) ?> <?= h($cat['name']) ?>
@@ -73,10 +71,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="col-md-6 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary me-2">
-                            <i class="bi bi-funnel"></i> Φιλτράρισμα
+                            <i class="bi bi-funnel"></i> <?= _t('Filter', 'Φιλτράρισμα') ?>
                         </button>
                         <a href="training-quizzes.php" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> Καθαρισμός
+                            <i class="bi bi-x-circle"></i> <?= _t('Clear', 'Καθαρισμός') ?>
                         </a>
                     </div>
                 </form>
@@ -88,7 +86,7 @@ include __DIR__ . '/includes/header.php';
     <?php if (empty($quizzes)): ?>
         <div class="alert alert-info">
             <i class="bi bi-info-circle me-2"></i>
-            Δεν βρέθηκαν διαθέσιμα κουίζ <?= $categoryFilter ? 'για την επιλεγμένη κατηγορία' : '' ?>.
+            <?= $categoryFilter ? _t('No quizzes found for the selected category.', 'Δεν βρέθηκαν διαθέσιμα κουίζ για την επιλεγμένη κατηγορία.') : _t('No quizzes found.', 'Δεν βρέθηκαν διαθέσιμα κουίζ.') ?>
         </div>
     <?php else: ?>
         <div class="row">
@@ -103,7 +101,7 @@ include __DIR__ . '/includes/header.php';
                                 </span>
                                 <?php if ($quiz['attempt_count'] > 0): ?>
                                     <span class="badge bg-info">
-                                        <?= $quiz['attempt_count'] ?> Προσπάθειες
+                                        <?= $quiz['attempt_count'] ?> <?= _t('Attempts', 'Προσπάθειες') ?>
                                     </span>
                                 <?php endif; ?>
                             </div>
@@ -118,17 +116,17 @@ include __DIR__ . '/includes/header.php';
                             
                             <!-- Info -->
                             <div class="d-flex justify-content-between text-sm mb-3">
-                                <span><i class="bi bi-question-circle"></i> <?= $quiz['question_count'] ?> Ερωτήσεις</span>
+                                <span><i class="bi bi-question-circle"></i> <?= $quiz['question_count'] ?> <?= _t('Questions', 'Ερωτήσεις') ?></span>
                                 <?php if ($quiz['time_limit_minutes']): ?>
-                                    <span><i class="bi bi-clock"></i> <?= $quiz['time_limit_minutes'] ?> Λεπτά</span>
+                                    <span><i class="bi bi-clock"></i> <?= $quiz['time_limit_minutes'] ?> <?= _t('Minutes', 'Λεπτά') ?></span>
                                 <?php else: ?>
-                                    <span><i class="bi bi-clock"></i> Χωρίς Όριο</span>
+                                    <span><i class="bi bi-clock"></i> <?= _t('No Limit', 'Χωρίς Όριο') ?></span>
                                 <?php endif; ?>
                             </div>
                             
                             <!-- Start Button -->
                             <a href="quiz-take.php?id=<?= $quiz['id'] ?>" class="btn btn-primary w-100">
-                                <i class="bi bi-play-fill"></i> Έναρξη Κουίζ
+                                <i class="bi bi-play-fill"></i> <?= _t('Start Quiz', 'Έναρξη Κουίζ') ?>
                             </a>
                         </div>
                     </div>

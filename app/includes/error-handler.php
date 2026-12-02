@@ -44,7 +44,7 @@ function renderErrorResponse(?Throwable $e = null): void {
         }
         echo json_encode([
             'success'    => false,
-            'error'      => 'Παρουσιάστηκε σφάλμα. Παρακαλώ δοκιμάστε ξανά.',
+            'error'      => (function_exists('_t') ? _t('An error occurred. Please try again.', 'Παρουσιάστηκε σφάλμα. Παρακαλώ δοκιμάστε ξανά.') : 'An error occurred. Please try again.'),
             'request_id' => ERROR_REQUEST_ID,
         ], JSON_UNESCAPED_UNICODE);
         return;
@@ -57,16 +57,23 @@ function renderErrorResponse(?Throwable $e = null): void {
             . '</pre>';
     }
 
-    echo '<!DOCTYPE html><html lang="el"><head><meta charset="utf-8">'
+    $errLang = function_exists('app_lang') ? htmlspecialchars(app_lang(), ENT_QUOTES, 'UTF-8') : 'en';
+    $errTitle = function_exists('_t') ? _t('System Error', 'Σφάλμα Συστήματος') : 'System Error';
+    $errHeading = function_exists('_t') ? _t('Something went wrong', 'Κάτι πήγε στραβά') : 'Something went wrong';
+    $errMsg = function_exists('_t') ? _t('An unexpected error occurred. The administration team has been notified.', 'Παρουσιάστηκε απρόσμενο σφάλμα. Η ομάδα διαχείρισης έχει ενημερωθεί.') : 'An unexpected error occurred. The administration team has been notified.';
+    $errRef = function_exists('_t') ? _t('Reference code:', 'Κωδικός αναφοράς:') : 'Reference code:';
+    $errBack = function_exists('_t') ? _t('Back to Home', 'Επιστροφή στην αρχική') : 'Back to Home';
+
+    echo '<!DOCTYPE html><html lang="' . $errLang . '"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        . '<title>Σφάλμα Συστήματος</title></head>'
+        . '<title>' . $errTitle . '</title></head>'
         . '<body style="font-family:Arial,sans-serif;background:#f4f6f8;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0">'
         . '<div style="text-align:center;max-width:560px;padding:2rem">'
-        . '<h1 style="color:#2c3e50">Κάτι πήγε στραβά</h1>'
-        . '<p style="color:#555">Παρουσιάστηκε απρόσμενο σφάλμα. Η ομάδα διαχείρισης έχει ενημερωθεί.</p>'
-        . '<p style="color:#999;font-size:13px">Κωδικός αναφοράς: <code>' . ERROR_REQUEST_ID . '</code></p>'
+        . '<h1 style="color:#2c3e50">' . $errHeading . '</h1>'
+        . '<p style="color:#555">' . $errMsg . '</p>'
+        . '<p style="color:#999;font-size:13px">' . $errRef . ' <code>' . ERROR_REQUEST_ID . '</code></p>'
         . $detail
-        . '<p><a href="dashboard.php" style="color:#3498db">Επιστροφή στην αρχική</a></p>'
+        . '<p><a href="dashboard.php" style="color:#3498db">' . $errBack . '</a></p>'
         . '</div></body></html>';
 }
 

@@ -2,7 +2,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Email Logs & Αναφορές';
+$pageTitle = _t('Email Logs & Reports', 'Email Logs & Αναφορές');
 $currentPage = 'email-logs';
 
 // ─── Auto-create table if it doesn't exist (first visit after deploy) ───────
@@ -44,8 +44,8 @@ if (isPost()) {
             "DELETE FROM email_logs WHERE created_at < NOW() - INTERVAL ? DAY",
             [$days]
         );
-        logAudit('purge', 'email_logs', 0, "Διαγράφηκαν $deleted εγγραφές παλαιότερες από $days ημέρες");
-        setFlash('success', "Διαγράφηκαν $deleted εγγραφές παλαιότερες από $days ημέρες.");
+        logAudit('purge', 'email_logs', 0, _t("Deleted $deleted records older than $days days", "Διαγράφηκαν $deleted εγγραφές παλαιότερες από $days ημέρες"));
+        setFlash('success', _t("Deleted $deleted records older than $days days.", "Διαγράφηκαν $deleted εγγραφές παλαιότερες από $days ημέρες."));
         redirect('email-logs.php');
     }
     
@@ -57,12 +57,12 @@ if (isPost()) {
             if ($logEntry['notification_code']) {
                 $result = sendNotificationEmail($logEntry['notification_code'], $logEntry['recipient_email']);
                 if ($result['success']) {
-                    setFlash('success', 'Το email στάλθηκε ξανά επιτυχώς στο ' . h($logEntry['recipient_email']));
+                    setFlash('success', _t('Email resent successfully to ', 'Το email στάλθηκε ξανά επιτυχώς στο ') . h($logEntry['recipient_email']));
                 } else {
-                    setFlash('error', 'Αποτυχία επαναποστολής: ' . h($result['message']));
+                    setFlash('error', _t('Resend failed: ', 'Αποτυχία επαναποστολής: ') . h($result['message']));
                 }
             } else {
-                setFlash('warning', 'Δεν είναι δυνατή η επαναποστολή χωρίς κωδικό ειδοποίησης.');
+                setFlash('warning', _t('Cannot resend without a notification code.', 'Δεν είναι δυνατή η επαναποστολή χωρίς κωδικό ειδοποίησης.'));
             }
         }
         redirect('email-logs.php?' . http_build_query(array_filter([
@@ -168,10 +168,10 @@ include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-envelope-check me-2"></i>Email Logs & Αναφορές</h2>
+    <h2><i class="bi bi-envelope-check me-2"></i><?= _t('Email Logs & Reports', 'Email Logs & Αναφορές') ?></h2>
     <div>
         <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#purgeModal">
-            <i class="bi bi-trash me-1"></i>Εκκαθάριση
+            <i class="bi bi-trash me-1"></i><?= _t('Purge', 'Εκκαθάριση') ?>
         </button>
     </div>
 </div>
@@ -181,7 +181,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-3">
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center">
-                <div class="text-muted small mb-1">Σύνολο</div>
+                <div class="text-muted small mb-1"><?= _t('Total', 'Σύνολο') ?></div>
                 <div class="fs-3 fw-bold text-primary"><?= number_format($statsTotal) ?></div>
             </div>
         </div>
@@ -189,7 +189,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-3">
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center">
-                <div class="text-muted small mb-1">Επιτυχημένα</div>
+                <div class="text-muted small mb-1"><?= _t('Successful', 'Επιτυχημένα') ?></div>
                 <div class="fs-3 fw-bold text-success"><?= number_format($statsSuccess) ?></div>
             </div>
         </div>
@@ -197,7 +197,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-3">
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center">
-                <div class="text-muted small mb-1">Αποτυχημένα</div>
+                <div class="text-muted small mb-1"><?= _t('Failed', 'Αποτυχημένα') ?></div>
                 <div class="fs-3 fw-bold text-danger"><?= number_format($statsFailed) ?></div>
             </div>
         </div>
@@ -205,7 +205,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-3">
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center">
-                <div class="text-muted small mb-1">Ποσοστό Επιτυχίας</div>
+                <div class="text-muted small mb-1"><?= _t('Success Rate', 'Ποσοστό Επιτυχίας') ?></div>
                 <div class="fs-3 fw-bold <?= $statsRate >= 95 ? 'text-success' : ($statsRate >= 80 ? 'text-warning' : 'text-danger') ?>">
                     <?= $statsRate ?>%
                 </div>
@@ -219,7 +219,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Daily Chart -->
     <div class="col-md-8">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-graph-up me-1"></i>Ημερήσια Αποστολή</div>
+            <div class="card-header bg-white"><i class="bi bi-graph-up me-1"></i><?= _t('Daily Sending', 'Ημερήσια Αποστολή') ?></div>
             <div class="card-body">
                 <canvas id="dailyChart" height="200"></canvas>
             </div>
@@ -229,10 +229,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Domain Breakdown -->
     <div class="col-md-4">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-globe me-1"></i>Ανά Domain</div>
+            <div class="card-header bg-white"><i class="bi bi-globe me-1"></i><?= _t('By Domain', 'Ανά Domain') ?></div>
             <div class="card-body" style="max-height: 300px; overflow-y: auto;">
                 <?php if (empty($domainStats)): ?>
-                    <p class="text-muted text-center">Δεν υπάρχουν δεδομένα</p>
+                    <p class="text-muted text-center"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></p>
                 <?php else: ?>
                     <table class="table table-sm mb-0">
                         <thead><tr><th>Domain</th><th class="text-center">OK</th><th class="text-center">Fail</th><th class="text-center">%</th></tr></thead>
@@ -263,13 +263,13 @@ include __DIR__ . '/includes/header.php';
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-tag me-1"></i>Ανά Τύπο Ειδοποίησης</div>
+            <div class="card-header bg-white"><i class="bi bi-tag me-1"></i><?= _t('By Notification Type', 'Ανά Τύπο Ειδοποίησης') ?></div>
             <div class="card-body" style="max-height: 250px; overflow-y: auto;">
                 <?php if (empty($codeStats)): ?>
-                    <p class="text-muted text-center">Δεν υπάρχουν δεδομένα</p>
+                    <p class="text-muted text-center"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></p>
                 <?php else: ?>
                     <table class="table table-sm mb-0">
-                        <thead><tr><th>Κωδικός</th><th class="text-center">Σύνολο</th><th class="text-center">OK</th><th class="text-center">Fail</th></tr></thead>
+                        <thead><tr><th><?= _t('Code', 'Κωδικός') ?></th><th class="text-center"><?= _t('Total', 'Σύνολο') ?></th><th class="text-center">OK</th><th class="text-center">Fail</th></tr></thead>
                         <tbody>
                         <?php foreach ($codeStats as $cs): ?>
                             <tr>
@@ -287,10 +287,10 @@ include __DIR__ . '/includes/header.php';
     </div>
     <div class="col-md-6">
         <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white"><i class="bi bi-exclamation-triangle me-1"></i>Top Σφάλματα</div>
+            <div class="card-header bg-white"><i class="bi bi-exclamation-triangle me-1"></i><?= _t('Top Errors', 'Top Σφάλματα') ?></div>
             <div class="card-body" style="max-height: 250px; overflow-y: auto;">
                 <?php if (empty($topErrors)): ?>
-                    <p class="text-muted text-center">Κανένα σφάλμα!</p>
+                    <p class="text-muted text-center"><?= _t('No errors!', 'Κανένα σφάλμα!') ?></p>
                 <?php else: ?>
                     <?php foreach ($topErrors as $err): ?>
                         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -309,36 +309,36 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-2">
-                <label class="form-label small">Από</label>
+                <label class="form-label small"><?= _t('From', 'Από') ?></label>
                 <input type="date" name="from" value="<?= h($filterFrom) ?>" class="form-control form-control-sm">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Έως</label>
+                <label class="form-label small"><?= _t('To', 'Έως') ?></label>
                 <input type="date" name="to" value="<?= h($filterTo) ?>" class="form-control form-control-sm">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Κατάσταση</label>
+                <label class="form-label small"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select name="status" class="form-select form-select-sm">
-                    <option value="">Όλα</option>
-                    <option value="SUCCESS" <?= $filterStatus === 'SUCCESS' ? 'selected' : '' ?>>Επιτυχημένα</option>
-                    <option value="FAILED" <?= $filterStatus === 'FAILED' ? 'selected' : '' ?>>Αποτυχημένα</option>
+                    <option value=""><?= _t('All', 'Όλα') ?></option>
+                    <option value="SUCCESS" <?= $filterStatus === 'SUCCESS' ? 'selected' : '' ?>><?= _t('Successful', 'Επιτυχημένα') ?></option>
+                    <option value="FAILED" <?= $filterStatus === 'FAILED' ? 'selected' : '' ?>><?= _t('Failed', 'Αποτυχημένα') ?></option>
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label small">Email</label>
-                <input type="text" name="email" value="<?= h($filterEmail) ?>" class="form-control form-control-sm" placeholder="Αναζήτηση...">
+                <input type="text" name="email" value="<?= h($filterEmail) ?>" class="form-control form-control-sm" placeholder="<?= _t('Search...', 'Αναζήτηση...') ?>">
             </div>
             <div class="col-md-2">
-                <label class="form-label small">Τύπος</label>
+                <label class="form-label small"><?= _t('Type', 'Τύπος') ?></label>
                 <select name="code" class="form-select form-select-sm">
-                    <option value="">Όλοι</option>
+                    <option value=""><?= _t('All', 'Όλοι') ?></option>
                     <?php foreach ($availableCodes as $ac): ?>
                         <option value="<?= h($ac['code']) ?>" <?= $filterCode === $ac['code'] ? 'selected' : '' ?>><?= h($ac['code']) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div class="col-md-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i>Φίλτρο</button>
+                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-search me-1"></i><?= _t('Filter', 'Φίλτρο') ?></button>
             </div>
         </form>
     </div>
@@ -347,26 +347,26 @@ include __DIR__ . '/includes/header.php';
 <!-- Log Table -->
 <div class="card border-0 shadow-sm">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list-ul me-1"></i>Αρχείο αποστολών (<?= number_format($total) ?>)</span>
+        <span><i class="bi bi-list-ul me-1"></i><?= _t('Send History', 'Αρχείο αποστολών') ?> (<?= number_format($total) ?>)</span>
     </div>
     <div class="card-body p-0">
         <?php if (empty($logs)): ?>
             <div class="text-center text-muted py-5">
                 <i class="bi bi-inbox fs-1"></i>
-                <p class="mt-2">Δεν βρέθηκαν εγγραφές</p>
+                <p class="mt-2"><?= _t('No records found', 'Δεν βρέθηκαν εγγραφές') ?></p>
             </div>
         <?php else: ?>
             <div class="table-responsive">
                 <table class="table table-hover table-sm mb-0">
                     <thead class="table-light">
                         <tr>
-                            <th style="width:140px">Ημερομηνία</th>
-                            <th>Παραλήπτης</th>
-                            <th>Θέμα</th>
-                            <th>Τύπος</th>
-                            <th class="text-center">Κατάσταση</th>
-                            <th>Σφάλμα</th>
-                            <th class="text-center" style="width:90px">Ενέργειες</th>
+                            <th style="width:140px"><?= _t('Date', 'Ημερομηνία') ?></th>
+                            <th><?= _t('Recipient', 'Παραλήπτης') ?></th>
+                            <th><?= _t('Subject', 'Θέμα') ?></th>
+                            <th><?= _t('Type', 'Τύπος') ?></th>
+                            <th class="text-center"><?= _t('Status', 'Κατάσταση') ?></th>
+                            <th><?= _t('Error', 'Σφάλμα') ?></th>
+                            <th class="text-center" style="width:90px"><?= _t('Actions', 'Ενέργειες') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -397,7 +397,7 @@ include __DIR__ . '/includes/header.php';
                             <td class="text-center">
                                 <button class="btn btn-outline-secondary btn-sm" 
                                         data-bs-toggle="modal" data-bs-target="#logModal<?= $l['id'] ?>"
-                                        title="Λεπτομέρειες">
+                                        title="<?= _t('Details', 'Λεπτομέρειες') ?>">
                                     <i class="bi bi-eye"></i>
                                 </button>
                                 <?php if ($l['status'] === 'FAILED' && $l['notification_code']): ?>
@@ -405,8 +405,8 @@ include __DIR__ . '/includes/header.php';
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="resend">
                                         <input type="hidden" name="log_id" value="<?= $l['id'] ?>">
-                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="Επαναποστολή"
-                                                onclick="return confirm('Επαναποστολή email στο <?= h($l['recipient_email']) ?>;')">
+                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="<?= _t('Resend', 'Επαναποστολή') ?>"
+                                                onclick="return confirm(<?= h(json_encode(_t('Resend email to ' . $l['recipient_email'] . '?', 'Επαναποστολή email στο ' . $l['recipient_email'] . ';'), JSON_UNESCAPED_UNICODE)) ?>)">
                                             <i class="bi bi-arrow-repeat"></i>
                                         </button>
                                     </form>
@@ -444,19 +444,19 @@ include __DIR__ . '/includes/header.php';
             <div class="modal-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <strong>Παραλήπτης:</strong><br>
+                        <strong><?= _t('Recipient:', 'Παραλήπτης:') ?></strong><br>
                         <code><?= h($l['recipient_email']) ?></code>
                     </div>
                     <div class="col-md-6">
-                        <strong>Ημερομηνία:</strong><br>
+                        <strong><?= _t('Date:', 'Ημερομηνία:') ?></strong><br>
                         <?= formatDateTime($l['created_at']) ?>
                     </div>
                     <div class="col-md-6">
-                        <strong>Θέμα:</strong><br>
+                        <strong><?= _t('Subject:', 'Θέμα:') ?></strong><br>
                         <?= h($l['subject']) ?>
                     </div>
                     <div class="col-md-6">
-                        <strong>Τύπος:</strong><br>
+                        <strong><?= _t('Type:', 'Τύπος:') ?></strong><br>
                         <?= $l['notification_code'] ? h($l['notification_code']) : 'manual/test' ?>
                     </div>
                     <div class="col-md-6">
@@ -464,24 +464,24 @@ include __DIR__ . '/includes/header.php';
                         <?= h($l['smtp_host'] ?: '-') ?>
                     </div>
                     <div class="col-md-6">
-                        <strong>Αποστολέας:</strong><br>
+                        <strong><?= _t('Sender:', 'Αποστολέας:') ?></strong><br>
                         <?= h($l['from_email'] ?: '-') ?>
                     </div>
                     <?php if ($l['sent_by_name']): ?>
                     <div class="col-md-6">
-                        <strong>Αποστολή από:</strong><br>
+                        <strong><?= _t('Sent by:', 'Αποστολή από:') ?></strong><br>
                         <?= h($l['sent_by_name']) ?>
                     </div>
                     <?php endif; ?>
                     <div class="col-md-6">
-                        <strong>Κατάσταση:</strong><br>
+                        <strong><?= _t('Status:', 'Κατάσταση:') ?></strong><br>
                         <span class="badge <?= $l['status'] === 'SUCCESS' ? 'bg-success' : 'bg-danger' ?>">
                             <?= $l['status'] ?>
                         </span>
                     </div>
                     <?php if ($l['error_message']): ?>
                     <div class="col-12">
-                        <strong class="text-danger">Σφάλμα:</strong><br>
+                        <strong class="text-danger"><?= _t('Error:', 'Σφάλμα:') ?></strong><br>
                         <div class="alert alert-danger small"><?= h($l['error_message']) ?></div>
                     </div>
                     <?php endif; ?>
@@ -494,7 +494,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Κλείσιμο</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Close', 'Κλείσιμο') ?></button>
             </div>
         </div>
     </div>
@@ -509,22 +509,22 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="purge">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-trash me-1"></i>Εκκαθάριση Παλαιών Logs</h5>
+                    <h5 class="modal-title"><i class="bi bi-trash me-1"></i><?= _t('Purge Old Logs', 'Εκκαθάριση Παλαιών Logs') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Διαγραφή email logs παλαιότερων από:</p>
+                    <p><?= _t('Delete email logs older than:', 'Διαγραφή email logs παλαιότερων από:') ?></p>
                     <select name="days" class="form-select">
-                        <option value="30">30 ημέρες</option>
-                        <option value="60">60 ημέρες</option>
-                        <option value="90" selected>90 ημέρες</option>
-                        <option value="180">6 μήνες</option>
-                        <option value="365">1 χρόνο</option>
+                        <option value="30"><?= _t('30 days', '30 ημέρες') ?></option>
+                        <option value="60"><?= _t('60 days', '60 ημέρες') ?></option>
+                        <option value="90" selected><?= _t('90 days', '90 ημέρες') ?></option>
+                        <option value="180"><?= _t('6 months', '6 μήνες') ?></option>
+                        <option value="365"><?= _t('1 year', '1 χρόνο') ?></option>
                     </select>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger">Εκκαθάριση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><?= _t('Purge', 'Εκκαθάριση') ?></button>
                 </div>
             </form>
         </div>
@@ -542,13 +542,13 @@ if (dailyData.length > 0) {
             labels: dailyData.map(d => d.day),
             datasets: [
                 {
-                    label: 'Επιτυχημένα',
+                    label: <?= json_encode(_t('Successful', 'Επιτυχημένα'), JSON_UNESCAPED_UNICODE) ?>,
                     data: dailyData.map(d => d.success_cnt),
                     backgroundColor: 'rgba(40, 167, 69, 0.7)',
                     borderRadius: 4
                 },
                 {
-                    label: 'Αποτυχημένα',
+                    label: <?= json_encode(_t('Failed', 'Αποτυχημένα'), JSON_UNESCAPED_UNICODE) ?>,
                     data: dailyData.map(d => d.failed_cnt),
                     backgroundColor: 'rgba(220, 53, 69, 0.7)',
                     borderRadius: 4
@@ -566,7 +566,7 @@ if (dailyData.length > 0) {
         }
     });
 } else {
-    document.getElementById('dailyChart').parentElement.innerHTML = '<p class="text-muted text-center py-4">Δεν υπάρχουν δεδομένα για γράφημα</p>';
+    document.getElementById('dailyChart').parentElement.innerHTML = '<p class="text-muted text-center py-4">' + <?= json_encode(_t('No data available for chart', 'Δεν υπάρχουν δεδομένα για γράφημα'), JSON_UNESCAPED_UNICODE) ?> + '</p>';
 }
 </script>
 

@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requirePermission('complaints_view');
 
-$pageTitle = 'Διαχείριση Παραπόνων';
+$pageTitle = _t('Complaints Management', 'Διαχείριση Παραπόνων');
 
 // Filters
 $filterStatus = get('status');
@@ -80,7 +80,7 @@ include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="container-fluid">
-    <h2 class="mb-4"><i class="bi bi-chat-left-dots me-2"></i>Διαχείριση Παραπόνων</h2>
+    <h2 class="mb-4"><i class="bi bi-chat-left-dots me-2"></i><?= _t('Complaints Management', 'Διαχείριση Παραπόνων') ?></h2>
     
     <?= showFlash() ?>
     
@@ -90,7 +90,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow-sm border-primary">
                 <div class="card-body text-center py-3">
                     <h3 class="mb-0 text-primary"><?= $stats['new_count'] ?? 0 ?></h3>
-                    <small class="text-muted">Νέα</small>
+                    <small class="text-muted"><?= _t('New', 'Νέα') ?></small>
                 </div>
             </div>
         </div>
@@ -98,7 +98,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow-sm border-warning">
                 <div class="card-body text-center py-3">
                     <h3 class="mb-0 text-warning"><?= $stats['in_review_count'] ?? 0 ?></h3>
-                    <small class="text-muted">Σε Εξέταση</small>
+                    <small class="text-muted"><?= _t('In Review', 'Σε Εξέταση') ?></small>
                 </div>
             </div>
         </div>
@@ -106,7 +106,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow-sm border-success">
                 <div class="card-body text-center py-3">
                     <h3 class="mb-0 text-success"><?= $stats['resolved_count'] ?? 0 ?></h3>
-                    <small class="text-muted">Επιλύθηκαν</small>
+                    <small class="text-muted"><?= _t('Resolved', 'Επιλύθηκαν') ?></small>
                 </div>
             </div>
         </div>
@@ -114,7 +114,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow-sm border-danger">
                 <div class="card-body text-center py-3">
                     <h3 class="mb-0 text-danger"><?= $stats['rejected_count'] ?? 0 ?></h3>
-                    <small class="text-muted">Απορρίφθηκαν</small>
+                    <small class="text-muted"><?= _t('Rejected', 'Απορρίφθηκαν') ?></small>
                 </div>
             </div>
         </div>
@@ -125,39 +125,39 @@ include __DIR__ . '/includes/header.php';
         <div class="card-body py-3">
             <form method="get" class="row g-2 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label small mb-1">Αναζήτηση</label>
-                    <input type="text" name="search" class="form-control form-control-sm" value="<?= h($search) ?>" placeholder="Θέμα, κείμενο, όνομα...">
+                    <label class="form-label small mb-1"><?= _t('Search', 'Αναζήτηση') ?></label>
+                    <input type="text" name="search" class="form-control form-control-sm" value="<?= h($search) ?>" placeholder="<?= _t('Subject, body, name...', 'Θέμα, κείμενο, όνομα...') ?>">
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small mb-1">Κατάσταση</label>
+                    <label class="form-label small mb-1"><?= _t('Status', 'Κατάσταση') ?></label>
                     <select name="status" class="form-select form-select-sm">
-                        <option value="">Όλες</option>
+                        <option value=""><?= _t('All', 'Όλες') ?></option>
                         <?php foreach (COMPLAINT_STATUS_LABELS as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterStatus === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small mb-1">Κατηγορία</label>
+                    <label class="form-label small mb-1"><?= _t('Category', 'Κατηγορία') ?></label>
                     <select name="category" class="form-select form-select-sm">
-                        <option value="">Όλες</option>
+                        <option value=""><?= _t('All', 'Όλες') ?></option>
                         <?php foreach (COMPLAINT_CATEGORY_LABELS as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterCategory === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label small mb-1">Προτεραιότητα</label>
+                    <label class="form-label small mb-1"><?= _t('Priority', 'Προτεραιότητα') ?></label>
                     <select name="priority" class="form-select form-select-sm">
-                        <option value="">Όλες</option>
+                        <option value=""><?= _t('All', 'Όλες') ?></option>
                         <?php foreach (COMPLAINT_PRIORITY_LABELS as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterPriority === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="col-md-3 d-flex gap-1">
-                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Φίλτρο</button>
-                    <a href="complaints.php" class="btn btn-sm btn-outline-secondary">Καθαρισμός</a>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i><?= _t('Filter', 'Φίλτρο') ?></button>
+                    <a href="complaints.php" class="btn btn-sm btn-outline-secondary"><?= _t('Clear', 'Καθαρισμός') ?></a>
                 </div>
             </form>
         </div>
@@ -170,20 +170,20 @@ include __DIR__ . '/includes/header.php';
                 <thead class="table-light">
                     <tr>
                         <th>#</th>
-                        <th>Μέλος</th>
-                        <th>Θέμα</th>
-                        <th>Κατηγορία</th>
-                        <th>Προτεραιότητα</th>
-                        <th>Αποστολή</th>
-                        <th>Κατάσταση</th>
-                        <th>Ημ/νία</th>
+                        <th><?= _t('Member', 'Μέλος') ?></th>
+                        <th><?= _t('Subject', 'Θέμα') ?></th>
+                        <th><?= _t('Category', 'Κατηγορία') ?></th>
+                        <th><?= _t('Priority', 'Προτεραιότητα') ?></th>
+                        <th><?= _t('Ride', 'Αποστολή') ?></th>
+                        <th><?= _t('Status', 'Κατάσταση') ?></th>
+                        <th><?= _t('Date', 'Ημ/νία') ?></th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($complaints)): ?>
                         <tr>
-                            <td colspan="9" class="text-center py-4 text-muted">Δεν βρέθηκαν παράπονα.</td>
+                            <td colspan="9" class="text-center py-4 text-muted"><?= _t('No complaints found.', 'Δεν βρέθηκαν παράπονα.') ?></td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($complaints as $c): ?>
@@ -198,7 +198,7 @@ include __DIR__ . '/includes/header.php';
                                         <strong><?= h($c['subject']) ?></strong>
                                     </a>
                                     <?php if (!empty($c['admin_response'])): ?>
-                                        <br><small class="text-success"><i class="bi bi-reply"></i> Απαντήθηκε</small>
+                                        <br><small class="text-success"><i class="bi bi-reply"></i> <?= _t('Responded', 'Απαντήθηκε') ?></small>
                                     <?php endif; ?>
                                 </td>
                                 <td><small><?= h(COMPLAINT_CATEGORY_LABELS[$c['category']] ?? $c['category']) ?></small></td>
@@ -221,7 +221,7 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td><small><?= formatDateTime($c['created_at']) ?></small></td>
                                 <td>
-                                    <a href="complaint-view.php?id=<?= $c['id'] ?>" class="btn btn-sm btn-outline-primary" title="Προβολή / Απάντηση">
+                                    <a href="complaint-view.php?id=<?= $c['id'] ?>" class="btn btn-sm btn-outline-primary" title="<?= _t('View / Respond', 'Προβολή / Απάντηση') ?>">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

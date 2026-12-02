@@ -10,16 +10,16 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
 if (!canManageInventory()) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('inventory.php');
 }
 
-$pageTitle = 'Υλικά Ραφιού';
+$pageTitle = _t('Shelf Items', 'Υλικά Ραφιού');
 $user = getCurrentUser();
 
 // =============================================
@@ -67,7 +67,7 @@ if (isPost()) {
             $deptId = post('department_id') ?: null;
             
             if (empty($name)) {
-                setFlash('error', 'Το όνομα είναι υποχρεωτικό.');
+                setFlash('error', _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.'));
                 redirect('inventory-shelf.php');
             }
             
@@ -79,7 +79,7 @@ if (isPost()) {
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 [$name, $quantity, $shelf ?: null, $expiryDate, $notes ?: null, $deptId, $maxSort + 1, getCurrentUserId()]
             );
-            setFlash('success', 'Το υλικό προστέθηκε επιτυχώς.');
+            setFlash('success', _t('Item added successfully.', 'Το υλικό προστέθηκε επιτυχώς.'));
             redirect('inventory-shelf.php');
             break;
             
@@ -93,10 +93,10 @@ if (isPost()) {
             
             dbInsert(
                 "INSERT INTO inventory_shelf_items (name, quantity, shelf, sort_order, created_by) VALUES (?, 1, ?, ?, ?)",
-                ['Νέο υλικό', null, $afterSort + 1, getCurrentUserId()]
+                [_t('New item', 'Νέο υλικό'), null, $afterSort + 1, getCurrentUserId()]
             );
             $newId = dbFetchValue("SELECT LAST_INSERT_ID()");
-            setFlash('success', 'Προστέθηκε νέα γραμμή. Επεξεργαστείτε τα στοιχεία.');
+            setFlash('success', _t('New row added. Edit the details.', 'Προστέθηκε νέα γραμμή. Επεξεργαστείτε τα στοιχεία.'));
             redirect('inventory-shelf.php#row-' . $newId);
             break;
             
@@ -110,7 +110,7 @@ if (isPost()) {
             $deptId = post('department_id') ?: null;
             
             if (empty($name)) {
-                setFlash('error', 'Το όνομα είναι υποχρεωτικό.');
+                setFlash('error', _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.'));
                 redirect('inventory-shelf.php');
             }
             
@@ -118,7 +118,7 @@ if (isPost()) {
                 "UPDATE inventory_shelf_items SET name = ?, quantity = ?, shelf = ?, expiry_date = ?, notes = ?, department_id = ? WHERE id = ?",
                 [$name, $quantity, $shelf ?: null, $expiryDate, $notes ?: null, $deptId, $id]
             );
-            setFlash('success', 'Το υλικό ενημερώθηκε.');
+            setFlash('success', _t('Item updated.', 'Το υλικό ενημερώθηκε.'));
             redirect('inventory-shelf.php');
             break;
             
@@ -127,7 +127,7 @@ if (isPost()) {
             $item = dbFetchOne("SELECT name FROM inventory_shelf_items WHERE id = ?", [$id]);
             if ($item) {
                 dbExecute("DELETE FROM inventory_shelf_items WHERE id = ?", [$id]);
-                setFlash('success', 'Το υλικό "' . $item['name'] . '" διαγράφηκε.');
+                setFlash('success', _t('Item "' . $item['name'] . '" deleted.', 'Το υλικό "' . $item['name'] . '" διαγράφηκε.'));
             }
             redirect('inventory-shelf.php');
             break;
@@ -164,22 +164,22 @@ foreach ($items as &$item) {
         
         if ($totalDays < 0) {
             $item['expiry_class'] = 'danger';
-            $item['expiry_label'] = 'Έληξε';
+            $item['expiry_label'] = _t('Expired', 'Έληξε');
         } elseif ($totalDays <= 90) {
-            // < 3 μήνες → κόκκινο (επείγον)
+            // < 3 months -> red (urgent)
             $item['expiry_class'] = 'danger';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = $months <= 1 ? 'Λιγότερο από 1 μήνα' : "{$months} μήνες";
+            $item['expiry_label'] = $months <= 1 ? _t('Less than 1 month', 'Λιγότερο από 1 μήνα') : _t($months . ' months', $months . ' μήνες');
         } elseif ($totalDays <= 180) {
-            // 3-6 μήνες → κίτρινο (προσοχή)
+            // 3-6 months -> yellow (warning)
             $item['expiry_class'] = 'warning';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = "{$months} μήνες";
+            $item['expiry_label'] = _t($months . ' months', $months . ' μήνες');
         } else {
-            // > 6 μήνες → πράσινο (OK)
+            // > 6 months -> green (OK)
             $item['expiry_class'] = 'success';
             $months = round($totalDays / 30);
-            $item['expiry_label'] = "{$months} μήνες";
+            $item['expiry_label'] = _t($months . ' months', $months . ' μήνες');
         }
     }
 }
@@ -196,20 +196,20 @@ include __DIR__ . '/includes/header.php';
 
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0"><i class="bi bi-grid-3x3 me-2"></i>Υλικά Ραφιού</h1>
+        <h1 class="h3 mb-0"><i class="bi bi-grid-3x3 me-2"></i><?= _t('Shelf Items', 'Υλικά Ραφιού') ?></h1>
         <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-secondary me-1"><?= $totalItems ?> υλικά</span>
+            <span class="badge bg-secondary me-1"><?= $totalItems ?> <?= _t('items', 'υλικά') ?></span>
             <?php if ($expiredCount > 0): ?>
-                <span class="badge bg-danger me-1"><?= $expiredCount ?> ληγμένα</span>
+                <span class="badge bg-danger me-1"><?= $expiredCount ?> <?= _t('expired', 'ληγμένα') ?></span>
             <?php endif; ?>
             <?php if ($soonCount > 0): ?>
-                <span class="badge bg-danger me-1"><?= $soonCount ?> < 3 μήνες</span>
+                <span class="badge bg-danger me-1"><?= $soonCount ?> &lt; <?= _t('3 months', '3 μήνες') ?></span>
             <?php endif; ?>
             <?php if ($warningCount > 0): ?>
-                <span class="badge bg-warning text-dark me-2"><?= $warningCount ?> κοντά σε λήξη</span>
+                <span class="badge bg-warning text-dark me-2"><?= $warningCount ?> <?= _t('expiring soon', 'κοντά σε λήξη') ?></span>
             <?php endif; ?>
-            <a href="inventory-shelf-print.php" target="_blank" class="btn btn-outline-secondary btn-sm" title="Εκτύπωση λίστας ραφιού">
-                <i class="bi bi-printer me-1"></i>Εκτύπωση
+            <a href="inventory-shelf-print.php" target="_blank" class="btn btn-outline-secondary btn-sm" title="<?= _t('Print shelf list', 'Εκτύπωση λίστας ραφιού') ?>">
+                <i class="bi bi-printer me-1"></i><?= _t('Print', 'Εκτύπωση') ?>
             </a>
         </div>
     </div>
@@ -218,9 +218,9 @@ include __DIR__ . '/includes/header.php';
     
     <!-- Legend -->
     <div class="mb-3 d-flex gap-3 align-items-center small text-muted">
-        <span><i class="bi bi-circle-fill text-success"></i> > 6 μήνες</span>
-        <span><i class="bi bi-circle-fill text-warning"></i> 3-6 μήνες</span>
-        <span><i class="bi bi-circle-fill text-danger"></i> Έληξε / < 3 μήνες</span>
+        <span><i class="bi bi-circle-fill text-success"></i> &gt; <?= _t('6 months', '6 μήνες') ?></span>
+        <span><i class="bi bi-circle-fill text-warning"></i> <?= _t('3-6 months', '3-6 μήνες') ?></span>
+        <span><i class="bi bi-circle-fill text-danger"></i> <?= _t('Expired / < 3 months', 'Έληξε / < 3 μήνες') ?></span>
     </div>
     
     <!-- Items Table -->
@@ -231,14 +231,14 @@ include __DIR__ . '/includes/header.php';
                     <thead class="table-light">
                         <tr>
                             <th style="width: 30px">#</th>
-                            <th>Όνομα</th>
-                            <th style="width: 130px" class="text-center">Αριθμός είδους</th>
-                            <th style="width: 150px">Ράφι</th>
-                            <th>Σημειώσεις</th>
-                            <th style="width: 160px">Ημερομηνία Λήξης</th>
-                            <th style="width: 110px" class="text-center">Ημέρες για Λήξη</th>
-                            <th style="width: 40px" class="text-center">Κατάσταση</th>
-                            <th style="width: 130px" class="text-center">Ενέργειες</th>
+                            <th><?= _t('Name', 'Όνομα') ?></th>
+                            <th style="width: 130px" class="text-center"><?= _t('Quantity', 'Αριθμός είδους') ?></th>
+                            <th style="width: 150px"><?= _t('Shelf', 'Ράφι') ?></th>
+                            <th><?= _t('Notes', 'Σημειώσεις') ?></th>
+                            <th style="width: 160px"><?= _t('Expiry Date', 'Ημερομηνία Λήξης') ?></th>
+                            <th style="width: 110px" class="text-center"><?= _t('Days to Expiry', 'Ημέρες για Λήξη') ?></th>
+                            <th style="width: 40px" class="text-center"><?= _t('Status', 'Κατάσταση') ?></th>
+                            <th style="width: 130px" class="text-center"><?= _t('Actions', 'Ενέργειες') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -246,7 +246,7 @@ include __DIR__ . '/includes/header.php';
                             <tr>
                                 <td colspan="9" class="text-center text-muted py-4">
                                     <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                    Δεν υπάρχουν υλικά ραφιού. Προσθέστε το πρώτο παρακάτω.
+                                    <?= _t('No shelf items found. Add the first one below.', 'Δεν υπάρχουν υλικά ραφιού. Προσθέστε το πρώτο παρακάτω.') ?>
                                 </td>
                             </tr>
                         <?php else: ?>
@@ -261,28 +261,28 @@ include __DIR__ . '/includes/header.php';
                                                 <input type="hidden" name="action" value="edit">
                                                 <input type="hidden" name="id" value="<?= $item['id'] ?>">
                                                 <div class="col-md-2">
-                                                    <label class="form-label small mb-0">Όνομα</label>
+                                                    <label class="form-label small mb-0"><?= _t('Name', 'Όνομα') ?></label>
                                                     <input type="text" name="name" class="form-control form-control-sm" value="<?= h($item['name']) ?>" required>
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label small mb-0">Αριθμός είδους</label>
+                                                    <label class="form-label small mb-0"><?= _t('Quantity', 'Αριθμός είδους') ?></label>
                                                     <input type="number" name="quantity" class="form-control form-control-sm" value="<?= $item['quantity'] ?>" min="0" required>
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label small mb-0">Ράφι</label>
+                                                    <label class="form-label small mb-0"><?= _t('Shelf', 'Ράφι') ?></label>
                                                     <input type="text" name="shelf" class="form-control form-control-sm" value="<?= h($item['shelf'] ?? '') ?>">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label small mb-0">Ημ. Λήξης</label>
+                                                    <label class="form-label small mb-0"><?= _t('Expiry Date', 'Ημ. Λήξης') ?></label>
                                                     <input type="date" name="expiry_date" class="form-control form-control-sm" value="<?= $item['expiry_date'] ?? '' ?>">
                                                 </div>
                                                 <div class="col-md-2">
-                                                    <label class="form-label small mb-0">Σημειώσεις</label>
+                                                    <label class="form-label small mb-0"><?= _t('Notes', 'Σημειώσεις') ?></label>
                                                     <input type="text" name="notes" class="form-control form-control-sm" value="<?= h($item['notes'] ?? '') ?>">
                                                 </div>
                                                 <input type="hidden" name="department_id" value="<?= $item['department_id'] ?? '' ?>">
                                                 <div class="col-md-2">
-                                                    <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Αποθήκευση</button>
+                                                    <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> <?= _t('Save', 'Αποθήκευση') ?></button>
                                                     <a href="inventory-shelf.php" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x"></i></a>
                                                 </div>
                                             </form>
@@ -323,13 +323,13 @@ include __DIR__ . '/includes/header.php';
                                             <?php if (isset($item['expiry_days'])): ?>
                                                 <?php if ($item['expiry_days'] < 0): ?>
                                                     <span class="badge bg-danger">
-                                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>Έληξε <?= abs($item['expiry_days']) ?>η
+                                                        <i class="bi bi-exclamation-triangle-fill me-1"></i><?= _t('Expired', 'Έληξε') ?> <?= abs($item['expiry_days']) ?><?= _t('d', 'η') ?>
                                                     </span>
                                                 <?php else: ?>
                                                     <span class="fw-bold text-<?= $item['expiry_class'] ?>">
                                                         <?= $item['expiry_days'] ?>
                                                     </span>
-                                                    <small class="text-muted"> ημ.</small>
+                                                    <small class="text-muted"> <?= _t('d', 'ημ.') ?></small>
                                                 <?php endif; ?>
                                             <?php else: ?>
                                                 <span class="text-muted">—</span>
@@ -347,7 +347,7 @@ include __DIR__ . '/includes/header.php';
                                         <td class="text-center">
                                             <div class="btn-group btn-group-sm">
                                                 <a href="inventory-shelf.php?edit=<?= $item['id'] ?>#row-<?= $item['id'] ?>" 
-                                                   class="btn btn-outline-primary" title="Επεξεργασία">
+                                                   class="btn btn-outline-primary" title="<?= _t('Edit', 'Επεξεργασία') ?>">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
                                                 <button type="button" class="btn btn-outline-danger" 
@@ -370,7 +370,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Add New Item Form -->
     <div class="card shadow-sm mt-4">
         <div class="card-header bg-primary text-white">
-            <i class="bi bi-plus-circle me-2"></i>Προσθήκη Νέου Υλικού
+            <i class="bi bi-plus-circle me-2"></i><?= _t('Add New Item', 'Προσθήκη Νέου Υλικού') ?>
         </div>
         <div class="card-body">
             <form method="post">
@@ -378,28 +378,28 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="add">
                 <div class="row g-3">
                     <div class="col-md-2">
-                        <label class="form-label">Όνομα <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" required placeholder="π.χ. Γάζες αποστειρωμένες">
+                        <label class="form-label"><?= _t('Name', 'Όνομα') ?> <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" required placeholder="<?= _t('e.g. Sterile gauze', 'π.χ. Γάζες αποστειρωμένες') ?>">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Αριθμός είδους</label>
+                        <label class="form-label"><?= _t('Quantity', 'Αριθμός είδους') ?></label>
                         <input type="number" name="quantity" class="form-control" value="1" min="0">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Ράφι</label>
-                        <input type="text" name="shelf" class="form-control" placeholder="π.χ. Α1">
+                        <label class="form-label"><?= _t('Shelf', 'Ράφι') ?></label>
+                        <input type="text" name="shelf" class="form-control" placeholder="<?= _t('e.g. A1', 'π.χ. Α1') ?>">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Ημ. Λήξης</label>
+                        <label class="form-label"><?= _t('Expiry Date', 'Ημ. Λήξης') ?></label>
                         <input type="date" name="expiry_date" class="form-control">
                     </div>
                     <div class="col-md-2">
-                        <label class="form-label">Σημειώσεις</label>
-                        <input type="text" name="notes" class="form-control" placeholder="Προαιρετικά">
+                        <label class="form-label"><?= _t('Notes', 'Σημειώσεις') ?></label>
+                        <input type="text" name="notes" class="form-control" placeholder="<?= _t('Optional', 'Προαιρετικά') ?>">
                     </div>
                     <?php if (!empty($departments)): ?>
                     <div class="col-md-2">
-                        <label class="form-label">Παράρτημα</label>
+                        <label class="form-label"><?= _t('Department', 'Παράρτημα') ?></label>
                         <select name="department_id" class="form-select">
                             <option value="">—</option>
                             <?php foreach ($departments as $dept): ?>
@@ -411,7 +411,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="mt-3">
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-plus-circle me-1"></i>Προσθήκη
+                        <i class="bi bi-plus-circle me-1"></i><?= _t('Add', 'Προσθήκη') ?>
                     </button>
                 </div>
             </form>
@@ -428,15 +428,15 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="id" id="deleteId">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Διαγραφή Υλικού</h5>
+                    <h5 class="modal-title"><i class="bi bi-trash me-2"></i><?= _t('Delete Item', 'Διαγραφή Υλικού') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Είστε σίγουροι ότι θέλετε να διαγράψετε το υλικό <strong id="deleteName"></strong>;</p>
+                    <p><?= _t('Are you sure you want to delete item', 'Είστε σίγουροι ότι θέλετε να διαγράψετε το υλικό') ?> <strong id="deleteName"></strong><?= _t('?', ';') ?></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>

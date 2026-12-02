@@ -8,7 +8,7 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Τύποι Αποστολών';
+$pageTitle = _t('Mission Types', 'Τύποι Αποστολών');
 
 // Handle actions
 if (isPost()) {
@@ -30,7 +30,7 @@ if (isPost()) {
             $stationaryThreshold = post('stationary_threshold_meters', '') !== '' ? (int)post('stationary_threshold_meters') : null;
 
             if (empty($name)) {
-                setFlash('error', 'Το όνομα είναι υποχρεωτικό.');
+                setFlash('error', _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.'));
             } else {
                 if ($id) {
                     dbExecute(
@@ -39,7 +39,7 @@ if (isPost()) {
                         [$name, $description, $color, $icon, $sortOrder, $isActive, $offRouteThreshold, $stationaryWindow, $stationaryThreshold, $id]
                     );
                     logAudit('update', 'mission_types', $id);
-                    setFlash('success', 'Ο τύπος αποστολής ενημερώθηκε.');
+                    setFlash('success', _t('Mission type updated.', 'Ο τύπος αποστολής ενημερώθηκε.'));
                 } else {
                     $newId = dbInsert(
                         "INSERT INTO mission_types (name, description, color, icon, sort_order, is_active,
@@ -48,7 +48,7 @@ if (isPost()) {
                         [$name, $description, $color, $icon, $sortOrder, $isActive, $offRouteThreshold, $stationaryWindow, $stationaryThreshold]
                     );
                     logAudit('create', 'mission_types', $newId);
-                    setFlash('success', 'Ο τύπος αποστολής δημιουργήθηκε.');
+                    setFlash('success', _t('Mission type created.', 'Ο τύπος αποστολής δημιουργήθηκε.'));
                 }
             }
             break;
@@ -58,11 +58,11 @@ if (isPost()) {
             // Check if used by any mission
             $usageCount = dbFetchValue("SELECT COUNT(*) FROM missions WHERE mission_type_id = ?", [$id]);
             if ($usageCount > 0) {
-                setFlash('error', "Ο τύπος χρησιμοποιείται σε $usageCount αποστολές. Απενεργοποιήστε τον αντί να τον διαγράψετε.");
+                setFlash('error', _t("This type is used in $usageCount missions. Disable it instead of deleting it.", "Ο τύπος χρησιμοποιείται σε $usageCount αποστολές. Απενεργοποιήστε τον αντί να τον διαγράψετε."));
             } else {
                 dbExecute("DELETE FROM mission_types WHERE id = ?", [$id]);
                 logAudit('delete', 'mission_types', $id);
-                setFlash('success', 'Ο τύπος αποστολής διαγράφηκε.');
+                setFlash('success', _t('Mission type deleted.', 'Ο τύπος αποστολής διαγράφηκε.'));
             }
             break;
     }
@@ -80,33 +80,33 @@ $missionTypes = dbFetchAll(
 
 // Available Bootstrap colors for dropdown
 $colorOptions = [
-    'primary' => 'Μπλε',
-    'success' => 'Πράσινο',
-    'danger' => 'Κόκκινο',
-    'warning' => 'Κίτρινο',
-    'info' => 'Γαλάζιο',
-    'secondary' => 'Γκρι',
-    'dark' => 'Σκούρο',
+    'primary' => _t('Blue', 'Μπλε'),
+    'success' => _t('Green', 'Πράσινο'),
+    'danger' => _t('Red', 'Κόκκινο'),
+    'warning' => _t('Yellow', 'Κίτρινο'),
+    'info' => _t('Light Blue', 'Γαλάζιο'),
+    'secondary' => _t('Gray', 'Γκρι'),
+    'dark' => _t('Dark', 'Σκούρο'),
 ];
 
 // Available icons
 $iconOptions = [
-    'bi-people' => 'Άνθρωποι',
-    'bi-heart-pulse' => 'Υγεία',
-    'bi-mortarboard' => 'Εκπαίδευση',
-    'bi-life-preserver' => 'Διάσωση',
-    'bi-flag' => 'Σημαία',
-    'bi-house' => 'Σπίτι',
-    'bi-tree' => 'Δέντρο',
-    'bi-tsunami' => 'Φυσική καταστροφή',
-    'bi-fire' => 'Φωτιά',
-    'bi-shield-check' => 'Ασφάλεια',
-    'bi-truck' => 'Μεταφορά',
-    'bi-basket' => 'Τρόφιμα',
-    'bi-clipboard2-pulse' => 'Ιατρική',
-    'bi-tools' => 'Εργαλεία',
-    'bi-megaphone' => 'Ενημέρωση',
-    'bi-globe' => 'Περιβάλλον',
+    'bi-people' => _t('People', 'Άνθρωποι'),
+    'bi-heart-pulse' => _t('Health', 'Υγεία'),
+    'bi-mortarboard' => _t('Training', 'Εκπαίδευση'),
+    'bi-life-preserver' => _t('Rescue', 'Διάσωση'),
+    'bi-flag' => _t('Flag', 'Σημαία'),
+    'bi-house' => _t('House', 'Σπίτι'),
+    'bi-tree' => _t('Tree', 'Δέντρο'),
+    'bi-tsunami' => _t('Natural disaster', 'Φυσική καταστροφή'),
+    'bi-fire' => _t('Fire', 'Φωτιά'),
+    'bi-shield-check' => _t('Safety', 'Ασφάλεια'),
+    'bi-truck' => _t('Transport', 'Μεταφορά'),
+    'bi-basket' => _t('Food', 'Τρόφιμα'),
+    'bi-clipboard2-pulse' => _t('Medical', 'Ιατρική'),
+    'bi-tools' => _t('Tools', 'Εργαλεία'),
+    'bi-megaphone' => _t('Information', 'Ενημέρωση'),
+    'bi-globe' => _t('Environment', 'Περιβάλλον'),
 ];
 
 include __DIR__ . '/includes/header.php';
@@ -114,11 +114,11 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-tags me-2"></i>Τύποι Αποστολών
+        <i class="bi bi-tags me-2"></i><?= _t('Mission Types', 'Τύποι Αποστολών') ?>
     </h1>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#typeModal" 
             onclick="resetForm()">
-        <i class="bi bi-plus-lg me-1"></i>Νέος Τύπος
+        <i class="bi bi-plus-lg me-1"></i><?= _t('New Type', 'Νέος Τύπος') ?>
     </button>
 </div>
 
@@ -129,13 +129,13 @@ include __DIR__ . '/includes/header.php';
         <table class="table table-hover mb-0 align-middle">
             <thead class="table-light">
                 <tr>
-                    <th width="50">Σειρά</th>
-                    <th>Εικονίδιο</th>
-                    <th>Όνομα</th>
-                    <th>Περιγραφή</th>
-                    <th>Χρώμα</th>
-                    <th class="text-center">Αποστολές</th>
-                    <th>Κατάσταση</th>
+                    <th width="50"><?= _t('Order', 'Σειρά') ?></th>
+                    <th><?= _t('Icon', 'Εικονίδιο') ?></th>
+                    <th><?= _t('Name', 'Όνομα') ?></th>
+                    <th><?= _t('Description', 'Περιγραφή') ?></th>
+                    <th><?= _t('Color', 'Χρώμα') ?></th>
+                    <th class="text-center"><?= _t('Missions', 'Αποστολές') ?></th>
+                    <th><?= _t('Status', 'Κατάσταση') ?></th>
                     <th></th>
                 </tr>
             </thead>
@@ -143,7 +143,7 @@ include __DIR__ . '/includes/header.php';
                 <?php if (empty($missionTypes)): ?>
                     <tr>
                         <td colspan="8" class="text-center py-4 text-muted">
-                            Δεν υπάρχουν τύποι αποστολών
+                            <?= _t('No mission types found', 'Δεν υπάρχουν τύποι αποστολών') ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -163,9 +163,9 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td>
                                 <?php if ($mt['is_active']): ?>
-                                    <span class="badge bg-success">Ενεργό</span>
+                                    <span class="badge bg-success"><?= _t('Active', 'Ενεργό') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-secondary">Ανενεργό</span>
+                                    <span class="badge bg-secondary"><?= _t('Inactive', 'Ανενεργό') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-end">
@@ -174,7 +174,7 @@ include __DIR__ . '/includes/header.php';
                                     <i class="bi bi-pencil"></i>
                                 </button>
                                 <?php if ($mt['missions_count'] == 0): ?>
-                                    <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή τύπου αποστολής;')">
+                                    <form method="post" class="d-inline" onsubmit="return confirm('<?= _t('Delete mission type?', 'Διαγραφή τύπου αποστολής;') ?>')">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="id" value="<?= $mt['id'] ?>">
@@ -202,21 +202,21 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="id" value="" id="formId">
                 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="modalTitle">Νέος Τύπος Αποστολής</h5>
+                    <h5 class="modal-title" id="modalTitle"><?= _t('New Mission Type', 'Νέος Τύπος Αποστολής') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Όνομα *</label>
+                        <label class="form-label"><?= _t('Name', 'Όνομα') ?> *</label>
                         <input type="text" class="form-control" name="name" id="formName" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <input type="text" class="form-control" name="description" id="formDescription">
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Χρώμα</label>
+                            <label class="form-label"><?= _t('Color', 'Χρώμα') ?></label>
                             <select class="form-select" name="color" id="formColor">
                                 <?php foreach ($colorOptions as $val => $label): ?>
                                     <option value="<?= $val ?>"><?= h($label) ?></option>
@@ -224,7 +224,7 @@ include __DIR__ . '/includes/header.php';
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Εικονίδιο</label>
+                            <label class="form-label"><?= _t('Icon', 'Εικονίδιο') ?></label>
                             <select class="form-select" name="icon" id="formIcon">
                                 <?php foreach ($iconOptions as $val => $label): ?>
                                     <option value="<?= $val ?>"><?= h($label) ?> (<?= $val ?>)</option>
@@ -234,46 +234,46 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Σειρά εμφάνισης</label>
+                            <label class="form-label"><?= _t('Display Order', 'Σειρά εμφάνισης') ?></label>
                             <input type="number" class="form-control" name="sort_order" id="formSortOrder" value="0" min="0">
                         </div>
                         <div class="col-md-6 mb-3 d-flex align-items-end">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="is_active" id="formIsActive" checked>
-                                <label class="form-check-label" for="formIsActive">Ενεργός</label>
+                                <label class="form-check-label" for="formIsActive"><?= _t('Active', 'Ενεργός') ?></label>
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Κατώφλια ασφαλείας Ride Control <small class="text-muted">(προαιρετικό — κενό = προεπιλογή εφαρμογής)</small></label>
+                        <label class="form-label"><?= _t('Ride Control Safety Thresholds', 'Κατώφλια ασφαλείας Ride Control') ?> <small class="text-muted">(<?= _t('optional — blank = app default', 'προαιρετικό — κενό = προεπιλογή εφαρμογής') ?>)</small></label>
                         <div class="row g-2">
                             <div class="col-md-4">
-                                <label class="form-label small text-muted mb-1">Εκτός διαδρομής (μέτρα)</label>
+                                <label class="form-label small text-muted mb-1"><?= _t('Off-route (meters)', 'Εκτός διαδρομής (μέτρα)') ?></label>
                                 <input type="number" class="form-control form-control-sm" name="off_route_threshold_meters" id="formOffRouteThreshold" min="0" placeholder="350">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small text-muted mb-1">Παράθυρο ακινησίας (λεπτά)</label>
+                                <label class="form-label small text-muted mb-1"><?= _t('Stationary window (min)', 'Παράθυρο ακινησίας (λεπτά)') ?></label>
                                 <input type="number" class="form-control form-control-sm" name="stationary_window_minutes" id="formStationaryWindow" min="1" placeholder="5">
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small text-muted mb-1">Ακινησία (μέτρα)</label>
+                                <label class="form-label small text-muted mb-1"><?= _t('Stationary (meters)', 'Ακινησία (μέτρα)') ?></label>
                                 <input type="number" class="form-control form-control-sm" name="stationary_threshold_meters" id="formStationaryThreshold" min="0" placeholder="35">
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Προεπισκόπηση</label>
+                        <label class="form-label"><?= _t('Preview', 'Προεπισκόπηση') ?></label>
                         <div id="preview" class="p-3 bg-light rounded text-center">
                             <i class="bi bi-flag fs-3 text-primary" id="previewIcon"></i>
                             <br>
-                            <span class="badge bg-primary mt-2" id="previewBadge">Νέος Τύπος</span>
+                            <span class="badge bg-primary mt-2" id="previewBadge"><?= _t('New Type', 'Νέος Τύπος') ?></span>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-lg me-1"></i>Αποθήκευση
+                        <i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
                     </button>
                 </div>
             </form>
@@ -294,7 +294,7 @@ function resetForm() {
     document.getElementById('formOffRouteThreshold').value = '';
     document.getElementById('formStationaryWindow').value = '';
     document.getElementById('formStationaryThreshold').value = '';
-    document.getElementById('modalTitle').textContent = 'Νέος Τύπος Αποστολής';
+    document.getElementById('modalTitle').textContent = '<?= _t('New Mission Type', 'Νέος Τύπος Αποστολής') ?>';
     updatePreview();
 }
 
@@ -310,7 +310,7 @@ function editType(mt) {
     document.getElementById('formOffRouteThreshold').value = mt.off_route_threshold_meters ?? '';
     document.getElementById('formStationaryWindow').value = mt.stationary_window_minutes ?? '';
     document.getElementById('formStationaryThreshold').value = mt.stationary_threshold_meters ?? '';
-    document.getElementById('modalTitle').textContent = 'Επεξεργασία: ' + mt.name;
+    document.getElementById('modalTitle').textContent = '<?= _t('Edit:', 'Επεξεργασία:') ?> ' + mt.name;
     updatePreview();
     new bootstrap.Modal(document.getElementById('typeModal')).show();
 }
@@ -318,7 +318,7 @@ function editType(mt) {
 function updatePreview() {
     const color = document.getElementById('formColor').value;
     const icon = document.getElementById('formIcon').value;
-    const name = document.getElementById('formName').value || 'Νέος Τύπος';
+    const name = document.getElementById('formName').value || '<?= _t('New Type', 'Νέος Τύπος') ?>';
     
     const previewIcon = document.getElementById('previewIcon');
     previewIcon.className = 'bi ' + icon + ' fs-3 text-' + color;

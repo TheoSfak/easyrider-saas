@@ -23,14 +23,14 @@ $mission = dbFetchOne(
     [$missionId]
 );
 if (!$mission) {
-    setFlash('error', 'Η δράση δεν βρέθηκε.');
+    setFlash('error', _t('Ride not found.', 'Η δράση δεν βρέθηκε.'));
     redirect('missions.php');
 }
 
 $currentUser = getCurrentUser();
 $isResponsible = !empty($mission['responsible_user_id']) && (int)$mission['responsible_user_id'] === (int)$currentUser['id'];
 if (!isRideController($mission, $currentUser) && !$isResponsible && !hasPagePermission('missions_view')) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης στο Ride Report.');
+    setFlash('error', _t('You do not have permission to access the Ride Report.', 'Δεν έχετε δικαίωμα πρόσβασης στο Ride Report.'));
     redirect('mission-view.php?id=' . $missionId);
 }
 
@@ -44,14 +44,14 @@ $activeEvents = array_values(array_filter($rideEvents, fn($event) => empty($even
 $resolvedEvents = array_values(array_filter($rideEvents, fn($event) => !empty($event['resolved_at'])));
 $typeLabels = [
     'status_needs_help' => 'SOS',
-    'status_breakdown' => 'Βλάβη',
-    'status_left_behind' => 'Έμεινε πίσω',
-    'status_on_way' => 'Σε κίνηση',
-    'status_on_site' => 'Στάση',
-    'status_ok' => 'ΟΚ',
-    'off_route' => 'Εκτός διαδρομής',
-    'stationary' => 'Ακίνητος',
-    'stale' => 'Χωρίς πρόσφατο στίγμα',
+    'status_breakdown' => _t('Breakdown', 'Βλάβη'),
+    'status_left_behind' => _t('Left behind', 'Έμεινε πίσω'),
+    'status_on_way' => _t('Rolling', 'Σε κίνηση'),
+    'status_on_site' => _t('Stop', 'Στάση'),
+    'status_ok' => _t('OK', 'ΟΚ'),
+    'off_route' => _t('Off route', 'Εκτός διαδρομής'),
+    'stationary' => _t('Stationary', 'Ακίνητος'),
+    'stale' => _t('No recent ping', 'Χωρίς πρόσφατο στίγμα'),
 ];
 
 $shifts = dbFetchAll(
@@ -94,7 +94,7 @@ function reportEventLabel(array $event, array $typeLabels): string {
 }
 ?>
 <!doctype html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -139,33 +139,33 @@ function reportEventLabel(array $event, array $typeLabels): string {
 <body>
 <div class="page">
     <div class="top-actions">
-        <a class="btn" href="mission-view.php?id=<?= $missionId ?>">Πίσω στη δράση</a>
-        <button class="btn btn-primary" onclick="window.print()">Εκτύπωση / PDF</button>
+        <a class="btn" href="mission-view.php?id=<?= $missionId ?>"><?= _t('Back to ride', 'Πίσω στη δράση') ?></a>
+        <button class="btn btn-primary" onclick="window.print()"><?= _t('Print / PDF', 'Εκτύπωση / PDF') ?></button>
     </div>
 
     <h1>Ride Report</h1>
-    <div class="muted"><?= h($mission['title']) ?> · Δημιουργήθηκε <?= date('d/m/Y H:i') ?></div>
+    <div class="muted"><?= h($mission['title']) ?> · <?= _t('Generated', 'Δημιουργήθηκε') ?> <?= date('d/m/Y H:i') ?></div>
 
     <div class="meta-grid">
-        <div class="meta"><strong>Τύπος:</strong> <?= h($mission['type_name'] ?: '-') ?></div>
-        <div class="meta"><strong>Τοποθεσία:</strong> <?= h($mission['location'] ?: '-') ?></div>
-        <div class="meta"><strong>Έναρξη:</strong> <?= formatDateTime($mission['start_datetime']) ?></div>
-        <div class="meta"><strong>Λήξη:</strong> <?= formatDateTime($mission['end_datetime']) ?></div>
-        <div class="meta"><strong>Υπεύθυνος:</strong> <?= h($mission['responsible_name'] ?: '-') ?></div>
-        <div class="meta"><strong>Δημιουργός:</strong> <?= h($mission['creator_name'] ?: '-') ?></div>
+        <div class="meta"><strong><?= _t('Type:', 'Τύπος:') ?></strong> <?= h($mission['type_name'] ?: '-') ?></div>
+        <div class="meta"><strong><?= _t('Location:', 'Τοποθεσία:') ?></strong> <?= h($mission['location'] ?: '-') ?></div>
+        <div class="meta"><strong><?= _t('Start:', 'Έναρξη:') ?></strong> <?= formatDateTime($mission['start_datetime']) ?></div>
+        <div class="meta"><strong><?= _t('End:', 'Λήξη:') ?></strong> <?= formatDateTime($mission['end_datetime']) ?></div>
+        <div class="meta"><strong><?= _t('Road Captain / Lead:', 'Υπεύθυνος:') ?></strong> <?= h($mission['responsible_name'] ?: '-') ?></div>
+        <div class="meta"><strong><?= _t('Created by:', 'Δημιουργός:') ?></strong> <?= h($mission['creator_name'] ?: '-') ?></div>
     </div>
 
     <div class="grid">
-        <div class="metric"><strong><?= (int)$rideSummary['ping_stats']['riders'] ?></strong><span>μέλη με GPS</span></div>
-        <div class="metric"><strong><?= (int)$rideSummary['ping_stats']['total_pings'] ?></strong><span>στίγματα GPS</span></div>
-        <div class="metric"><strong><?= count($rideEvents) ?></strong><span>συμβάντα</span></div>
-        <div class="metric"><strong><?= count($resolvedEvents) ?></strong><span>επιλυμένα</span></div>
+        <div class="metric"><strong><?= (int)$rideSummary['ping_stats']['riders'] ?></strong><span><?= _t('riders with GPS', 'μέλη με GPS') ?></span></div>
+        <div class="metric"><strong><?= (int)$rideSummary['ping_stats']['total_pings'] ?></strong><span><?= _t('GPS pings', 'στίγματα GPS') ?></span></div>
+        <div class="metric"><strong><?= count($rideEvents) ?></strong><span><?= _t('events', 'συμβάντα') ?></span></div>
+        <div class="metric"><strong><?= count($resolvedEvents) ?></strong><span><?= _t('resolved', 'επιλυμένα') ?></span></div>
     </div>
 
-    <h2>Checklist Εκκίνησης</h2>
-    <p><strong><?= (int)$rideChecklist['completed'] ?>/<?= (int)$rideChecklist['total'] ?></strong> ολοκληρωμένα (<?= (int)$rideChecklist['percent'] ?>%).</p>
+    <h2><?= _t('Start Checklist', 'Checklist Εκκίνησης') ?></h2>
+    <p><strong><?= (int)$rideChecklist['completed'] ?>/<?= (int)$rideChecklist['total'] ?></strong> <?= _t('completed', 'ολοκληρωμένα') ?> (<?= (int)$rideChecklist['percent'] ?>%).</p>
     <table>
-        <thead><tr><th>Έλεγχος</th><th>Κατάσταση</th><th>Από</th><th>Ώρα</th></tr></thead>
+        <thead><tr><th><?= _t('Check', 'Έλεγχος') ?></th><th><?= _t('Status', 'Κατάσταση') ?></th><th><?= _t('By', 'Από') ?></th><th><?= _t('Time', 'Ώρα') ?></th></tr></thead>
         <tbody>
         <?php foreach ($rideChecklist['items'] as $item): ?>
             <tr>
@@ -178,31 +178,31 @@ function reportEventLabel(array $event, array $typeLabels): string {
         </tbody>
     </table>
 
-    <h2>Σύνοψη Ride Mode</h2>
+    <h2><?= _t('Ride Mode Summary', 'Σύνοψη Ride Mode') ?></h2>
     <pre><?= h($rideSummary['summary']) ?></pre>
     <?php if (!empty($rideSummary['incidents'])): ?>
-        <h3>Συμβάντα για Debrief</h3>
+        <h3><?= _t('Incidents for Debrief', 'Συμβάντα για Debrief') ?></h3>
         <pre><?= h($rideSummary['incidents']) ?></pre>
     <?php endif; ?>
 
-    <h2>Διαδρομή</h2>
+    <h2><?= _t('Route', 'Διαδρομή') ?></h2>
     <?php if ($directionsUrl): ?>
         <p><strong>Google Maps:</strong> <a href="<?= h($directionsUrl) ?>"><?= h($directionsUrl) ?></a></p>
     <?php endif; ?>
     <?php if (!empty($routePoints)): ?>
         <p>
-            <strong>Απόσταση:</strong> <?= h($routeMetrics['distance_label']) ?> &nbsp;
-            <strong>Οδήγηση:</strong> <?= h($routeMetrics['moving_label']) ?> &nbsp;
-            <strong>Στάσεις:</strong> <?= h($routeMetrics['stop_label']) ?> &nbsp;
-            <strong>Σύνολο:</strong> <?= h($routeMetrics['total_label']) ?>
+            <strong><?= _t('Distance:', 'Απόσταση:') ?></strong> <?= h($routeMetrics['distance_label']) ?> &nbsp;
+            <strong><?= _t('Riding:', 'Οδήγηση:') ?></strong> <?= h($routeMetrics['moving_label']) ?> &nbsp;
+            <strong><?= _t('Stops:', 'Στάσεις:') ?></strong> <?= h($routeMetrics['stop_label']) ?> &nbsp;
+            <strong><?= _t('Total:', 'Σύνολο:') ?></strong> <?= h($routeMetrics['total_label']) ?>
         </p>
         <table>
-            <thead><tr><th>#</th><th>Σημείο</th><th>Ώρα</th><th>Στάση</th><th>Σημειώσεις</th></tr></thead>
+            <thead><tr><th>#</th><th><?= _t('Stop', 'Σημείο') ?></th><th><?= _t('Time', 'Ώρα') ?></th><th><?= _t('Break', 'Στάση') ?></th><th><?= _t('Notes', 'Σημειώσεις') ?></th></tr></thead>
             <tbody>
             <?php foreach (rideItineraryStops($routePoints) as $idx => $point): ?>
                 <tr>
                     <td><?= $idx + 1 ?></td>
-                    <td><?= h($point['title'] ?: 'Σημείο ' . ($idx + 1)) ?></td>
+                    <td><?= h($point['title'] ?: _t('Stop ', 'Σημείο ') . ($idx + 1)) ?></td>
                     <td><?= h($point['scheduled_time'] ?: '-') ?></td>
                     <td><?= $point['stop_minutes'] > 0 ? (int)$point['stop_minutes'] . "'" : '-' ?></td>
                     <td><?= h($point['notes'] ?: '-') ?></td>
@@ -211,15 +211,15 @@ function reportEventLabel(array $event, array $typeLabels): string {
             </tbody>
         </table>
     <?php else: ?>
-        <p class="muted">Δεν έχει οριστεί χρονοδιάγραμμα διαδρομής.</p>
+        <p class="muted"><?= _t('No route schedule has been set.', 'Δεν έχει οριστεί χρονοδιάγραμμα διαδρομής.') ?></p>
     <?php endif; ?>
 
-    <h2>Συμβάντα Διαδρομής</h2>
+    <h2><?= _t('Route Events', 'Συμβάντα Διαδρομής') ?></h2>
     <?php if (empty($rideEvents)): ?>
-        <p class="muted">Δεν υπάρχουν καταγεγραμμένα συμβάντα.</p>
+        <p class="muted"><?= _t('No events recorded.', 'Δεν υπάρχουν καταγεγραμμένα συμβάντα.') ?></p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Ώρα</th><th>Τύπος</th><th>Μέλος</th><th>Μήνυμα</th><th>Κατάσταση</th></tr></thead>
+            <thead><tr><th><?= _t('Time', 'Ώρα') ?></th><th><?= _t('Type', 'Τύπος') ?></th><th><?= _t('Member', 'Μέλος') ?></th><th><?= _t('Message', 'Μήνυμα') ?></th><th><?= _t('Status', 'Κατάσταση') ?></th></tr></thead>
             <tbody>
             <?php foreach (array_reverse($rideEvents) as $event): ?>
                 <tr>
@@ -229,10 +229,10 @@ function reportEventLabel(array $event, array $typeLabels): string {
                     <td><?= h($event['message'] ?: '-') ?></td>
                     <td>
                         <?php if (!empty($event['resolved_at'])): ?>
-                            <span class="badge success">Επιλύθηκε</span><br>
+                            <span class="badge success"><?= _t('Resolved', 'Επιλύθηκε') ?></span><br>
                             <span class="muted"><?= h($event['resolved_by_name'] ?: '-') ?> · <?= formatDateTime($event['resolved_at']) ?></span>
                         <?php else: ?>
-                            <span class="badge danger">Ενεργό</span>
+                            <span class="badge danger"><?= _t('Active', 'Ενεργό') ?></span>
                         <?php endif; ?>
                     </td>
                 </tr>
@@ -241,13 +241,13 @@ function reportEventLabel(array $event, array $typeLabels): string {
         </table>
     <?php endif; ?>
 
-    <h2>Κύκλοι Συμμετοχών & Συμμετοχές</h2>
+    <h2><?= _t('Shifts & Participations', 'Κύκλοι Συμμετοχών & Συμμετοχές') ?></h2>
     <table>
-        <thead><tr><th>Κύκλος Συμμετοχών</th><th>Ώρες</th><th>Εγκεκριμένα μέλη</th></tr></thead>
+        <thead><tr><th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th><th><?= _t('Hours', 'Ώρες') ?></th><th><?= _t('Approved Members', 'Εγκεκριμένα μέλη') ?></th></tr></thead>
         <tbody>
         <?php foreach ($shifts as $shift): ?>
             <tr>
-                <td><?= h($shift['title'] ?? 'Κύκλος Συμμετοχών #' . $shift['id']) ?></td>
+                <td><?= h($shift['title'] ?? _t('Shift #', 'Κύκλος Συμμετοχών #') . $shift['id']) ?></td>
                 <td><?= formatDateTime($shift['start_time']) ?> - <?= formatDateTime($shift['end_time']) ?></td>
                 <td><?= (int)$shift['approved_count'] ?></td>
             </tr>
@@ -255,12 +255,12 @@ function reportEventLabel(array $event, array $typeLabels): string {
         </tbody>
     </table>
 
-    <h2>Τελευταία Στίγματα Μελών</h2>
+    <h2><?= _t('Latest Member GPS Pings', 'Τελευταία Στίγματα Μελών') ?></h2>
     <?php if (empty($latestPings)): ?>
-        <p class="muted">Δεν υπάρχουν στίγματα GPS.</p>
+        <p class="muted"><?= _t('No GPS pings recorded.', 'Δεν υπάρχουν στίγματα GPS.') ?></p>
     <?php else: ?>
         <table>
-            <thead><tr><th>Μέλος</th><th>Ώρα</th><th>Συντεταγμένες</th><th>Χάρτης</th></tr></thead>
+            <thead><tr><th><?= _t('Member', 'Μέλος') ?></th><th><?= _t('Time', 'Ώρα') ?></th><th><?= _t('Coordinates', 'Συντεταγμένες') ?></th><th><?= _t('Map', 'Χάρτης') ?></th></tr></thead>
             <tbody>
             <?php foreach ($latestPings as $ping): ?>
                 <?php $pingUrl = 'https://www.google.com/maps?q=' . urlencode($ping['lat'] . ',' . $ping['lng']); ?>
@@ -268,7 +268,7 @@ function reportEventLabel(array $event, array $typeLabels): string {
                     <td><?= h($ping['name']) ?></td>
                     <td><?= formatDateTime($ping['created_at']) ?></td>
                     <td><?= h($ping['lat']) ?>, <?= h($ping['lng']) ?></td>
-                    <td><a href="<?= h($pingUrl) ?>">Άνοιγμα</a></td>
+                    <td><a href="<?= h($pingUrl) ?>"><?= _t('Open', 'Άνοιγμα') ?></a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

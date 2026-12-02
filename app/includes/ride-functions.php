@@ -295,8 +295,8 @@ function escalateStaleRideEvents(int $missionId, array $mission): void {
         }
         sendPushToUsers(
             $controllerIds,
-            'Ανεπίλυτο SOS: ' . $mission['title'],
-            ($event['message'] ?: 'SOS') . ' — παραμένει ανοιχτό πάνω από ' . RIDE_EVENT_ESCALATION_MINUTES . ' λεπτά',
+            _t('Unresolved SOS: ', 'Ανεπίλυτο SOS: ') . $mission['title'],
+            ($event['message'] ?: 'SOS') . _t(' — remains open for more than ' . RIDE_EVENT_ESCALATION_MINUTES . ' minutes', ' — παραμένει ανοιχτό πάνω από ' . RIDE_EVENT_ESCALATION_MINUTES . ' λεπτά'),
             ['tag' => 'ride-escalation-' . $event['id'], 'url' => './ride-mode.php?mission_id=' . $missionId]
         );
     }
@@ -348,8 +348,8 @@ function escalateUnconfirmedDecelerationEvents(int $missionId, array $mission): 
         }
         sendPushToUsers(
             $controllerIds,
-            'Χωρίς απάντηση: ' . $mission['title'],
-            ($event['message'] ?: 'Απότομη επιβράδυνση') . ' — δεν απάντησε στο "Είσαι καλά;"',
+            _t('No response: ', 'Χωρίς απάντηση: ') . $mission['title'],
+            ($event['message'] ?: _t('Sudden deceleration', 'Απότομη επιβράδυνση')) . _t(' — did not answer "Are you OK?"', ' — δεν απάντησε στο "Είσαι καλά;"'),
             ['tag' => 'ride-event-' . $missionId, 'url' => './ride-mode.php?mission_id=' . $missionId]
         );
     }
@@ -398,8 +398,8 @@ function escalateDecelerationIfStationary(int $userId, int $missionId, array $mi
     }
     sendPushToUsers(
         getRideControllerUserIds($mission),
-        'Πιθανό συμβάν: ' . $mission['title'],
-        ($event['message'] ?: 'Απότομη επιβράδυνση') . ' — και παραμένει ακίνητος/η',
+        _t('Possible incident: ', 'Πιθανό συμβάν: ') . $mission['title'],
+        ($event['message'] ?: _t('Sudden deceleration', 'Απότομη επιβράδυνση')) . _t(' — and remains stationary', ' — και παραμένει ακίνητος/η'),
         ['tag' => 'ride-event-' . $missionId, 'url' => './ride-mode.php?mission_id=' . $missionId]
     );
 }
@@ -477,8 +477,8 @@ function detectGroupSplit(int $missionId, array $mission, array $participants, i
             'mission_id' => $missionId,
             'event_type' => 'group_split',
             'severity' => 'warning',
-            'title' => 'Διάσπαση ομάδας',
-            'message' => 'Η ομάδα χωρίστηκε σε ' . count($clusters) . ' τμήματα (' . $sizes . ' άτομα)',
+            'title' => _t('Group split', 'Διάσπαση ομάδας'),
+            'message' => _t('The group split into ' . count($clusters) . ' parts (' . $sizes . ' riders)', 'Η ομάδα χωρίστηκε σε ' . count($clusters) . ' τμήματα (' . $sizes . ' άτομα)'),
             // Without a fingerprint recordRideEvent()'s ON DUPLICATE KEY
             // UPDATE has nothing to dedupe on — a NULL never collides in a
             // unique index. This runs from the endpoint every screen polls
@@ -506,8 +506,8 @@ function detectGroupSplit(int $missionId, array $mission, array $participants, i
             'mission_id' => $missionId,
             'event_type' => 'group_rejoined',
             'severity' => 'info',
-            'title' => 'Επανένωση ομάδας',
-            'message' => 'Η ομάδα επανενώθηκε σε μία ενιαία ομάδα.',
+            'title' => _t('Group rejoined', 'Επανένωση ομάδας'),
+            'message' => _t('The group rejoined into a single unit.', 'Η ομάδα επανενώθηκε σε μία ενιαία ομάδα.'),
             'fingerprint' => 'rejoin:' . $missionId . ':' . date('YmdHi'),
         ]);
     }
@@ -815,7 +815,7 @@ function rideFormatDurationMinutes(int $minutes): string {
 
     $hours = intdiv($minutes, 60);
     $remaining = $minutes % 60;
-    return $remaining > 0 ? $hours . 'ω ' . $remaining . "'" : $hours . 'ω';
+    return $remaining > 0 ? $hours . _t('h ', 'ω ') . $remaining . "'" : $hours . _t('h', 'ω');
 }
 
 function rideRouteMetrics(array $routePoints): array {
@@ -1059,7 +1059,7 @@ function buildActualRideReplayData(array $mission, ?string $dayDate = null, bool
         if (!isset($tracksByUser[$userId])) {
             $tracksByUser[$userId] = [
                 'user_id' => $userId,
-                'name' => trim((string)($row['user_name'] ?? '')) ?: 'Μέλος',
+                'name' => trim((string)($row['user_name'] ?? '')) ?: _t('Member', 'Μέλος'),
                 'points' => [],
                 'distanceMeters' => 0.0,
             ];
@@ -1107,11 +1107,11 @@ function buildActualRideReplayData(array $mission, ?string $dayDate = null, bool
             );
         }
 
-        $label = $public ? ('Αναβάτης ' . ($trackIndex + 1)) : $track['name'];
+        $label = $public ? (_t('Rider ', 'Αναβάτης ') . ($trackIndex + 1)) : $track['name'];
         if (!$public && (int)($mission['responsible_user_id'] ?? 0) === (int)$userId) {
-            $label .= ' · Υπεύθυνος';
+            $label .= _t(' · Lead', ' · Υπεύθυνος');
         }
-        $publicLabels[$userId] = 'Αναβάτης ' . ($trackIndex + 1);
+        $publicLabels[$userId] = _t('Rider ', 'Αναβάτης ') . ($trackIndex + 1);
 
         $tracks[] = [
             'id' => $public ? ('rider_' . ($trackIndex + 1)) : $userId,
@@ -1149,8 +1149,8 @@ function buildActualRideReplayData(array $mission, ?string $dayDate = null, bool
         $title = $statusOptions[$type]['label'] ?? (string)$event['title'];
         $userId = (int)($event['user_id'] ?? 0);
         $userLabel = $public
-            ? ($publicLabels[$userId] ?? 'Αναβάτης')
-            : (trim((string)($event['user_name'] ?? '')) ?: 'Μέλος');
+            ? ($publicLabels[$userId] ?? _t('Rider', 'Αναβάτης'))
+            : (trim((string)($event['user_name'] ?? '')) ?: _t('Member', 'Μέλος'));
 
         $events[] = [
             'lat' => (float)$event['lat'],
@@ -1297,7 +1297,7 @@ function buildRideGpsReportStats(array $mission): array {
         $userId = (int)$row['user_id'];
         if (!isset($byUser[$userId])) {
             $byUser[$userId] = [
-                'name' => trim((string)($row['user_name'] ?? '')) ?: 'Μέλος',
+                'name' => trim((string)($row['user_name'] ?? '')) ?: _t('Member', 'Μέλος'),
                 'photo' => $row['profile_photo'] ?: null,
                 'points' => [],
             ];
@@ -1598,7 +1598,7 @@ function buildCheckpointArrivalStatus(array $mission): array {
         $totalCount = count($riders);
 
         $result[] = [
-            'title' => $checkpoint['title'] ?: 'Σημείο ' . ($idx + 1),
+            'title' => $checkpoint['title'] ?: _t('Stop ', 'Σημείο ') . ($idx + 1),
             'arrived_count' => $arrivedCount,
             'total_count' => $totalCount,
             'arrived' => $arrived,
@@ -1820,7 +1820,7 @@ function resolveActiveMissionDayRoute(array $mission): array {
             : $missionDays[count($missionDays) - 1];
     }
 
-    $label = ($activeDay['title'] ?: 'Μέρα ' . (int)$activeDay['day_number'])
+    $label = ($activeDay['title'] ?: _t('Day ', 'Μέρα ') . (int)$activeDay['day_number'])
         . ' · ' . date('d/m', strtotime($activeDay['day_date']));
 
     return array_merge($mission, [
@@ -2029,10 +2029,10 @@ function getResolvedRideEventFingerprints(int $missionId): array {
 
 function ridePartnerTypeMeta(): array {
     return [
-        'workshop' => ['label' => 'Συνεργείο', 'icon' => 'bi-tools', 'color' => '#0d6efd'],
-        'parts' => ['label' => 'Ανταλλακτικά', 'icon' => 'bi-gear', 'color' => '#198754'],
-        'tires' => ['label' => 'Ελαστικά', 'icon' => 'bi-circle', 'color' => '#ffc107'],
-        'roadside' => ['label' => 'Οδική Βοήθεια', 'icon' => 'bi-truck', 'color' => '#dc3545'],
+        'workshop' => ['label' => _t('Workshop', 'Συνεργείο'), 'icon' => 'bi-tools', 'color' => '#0d6efd'],
+        'parts' => ['label' => _t('Spare Parts', 'Ανταλλακτικά'), 'icon' => 'bi-gear', 'color' => '#198754'],
+        'tires' => ['label' => _t('Tires', 'Ελαστικά'), 'icon' => 'bi-circle', 'color' => '#ffc107'],
+        'roadside' => ['label' => _t('Roadside Assistance', 'Οδική Βοήθεια'), 'icon' => 'bi-truck', 'color' => '#dc3545'],
     ];
 }
 
@@ -2108,7 +2108,7 @@ function buildRideActivityLog(int $missionId, int $limit = 500): array {
             'actor' => $event['user_name'] ?: '—',
             'summary' => $event['title'],
             'detail' => $event['message'] ?: '',
-            'status' => $event['resolved_at'] ? 'Επιλύθηκε' : 'Ενεργό',
+            'status' => $event['resolved_at'] ? _t('Resolved', 'Επιλύθηκε') : _t('Active', 'Ενεργό'),
         ];
     }
 
@@ -2124,7 +2124,7 @@ function buildRideActivityLog(int $missionId, int $limit = 500): array {
             'kind' => 'chat',
             'ts' => strtotime($row['created_at']),
             'actor' => $row['user_name'],
-            'summary' => 'Μήνυμα συζήτησης',
+            'summary' => _t('Chat message', 'Μήνυμα συζήτησης'),
             'detail' => $row['message'],
             'status' => '',
         ];
@@ -2138,13 +2138,13 @@ function buildRideActivityLog(int $missionId, int $limit = 500): array {
          WHERE c.mission_id = ? ORDER BY c.id DESC LIMIT ?",
         [$missionId, $limit]
     );
-    $typeLabels = ['location' => 'Θέση', 'photo' => 'Φωτογραφία', 'free' => 'Οδηγία'];
+    $typeLabels = ['location' => _t('Location', 'Θέση'), 'photo' => _t('Photo', 'Φωτογραφία'), 'free' => _t('Instruction', 'Οδηγία')];
     foreach ($commandRows as $row) {
         $entries[] = [
             'kind' => 'command',
             'ts' => strtotime($row['created_at']),
             'actor' => $row['created_by_name'],
-            'summary' => 'Εντολή: ' . ($typeLabels[$row['command_type']] ?? $row['command_type']) . ' → ' . ($row['target_name'] ?: 'Όλοι'),
+            'summary' => _t('Command: ', 'Εντολή: ') . ($typeLabels[$row['command_type']] ?? $row['command_type']) . ' → ' . ($row['target_name'] ?: _t('All', 'Όλοι')),
             'detail' => $row['instruction'] ?: '',
             'status' => '',
         ];
@@ -2204,18 +2204,18 @@ function buildRideDebriefSuggestion(int $missionId): array {
 
     $typeLabels = [
         'needs_help' => 'SOS',
-        'breakdown' => 'βλάβη',
-        'left_behind' => 'μέλος που έμεινε πίσω',
-        'off_route' => 'εκτός διαδρομής',
-        'stationary' => 'ακινητοποίηση',
-        'stale' => 'απώλεια στίγματος',
-        'sudden_deceleration' => 'απότομη επιβράδυνση',
-        'nervous_riding' => 'νευρική οδήγηση',
-        'group_split' => 'διάσπαση ομάδας',
-        'group_rejoined' => 'επανένωση ομάδας',
-        'on_way' => 'έναρξη/κίνηση',
-        'on_site' => 'στάση',
-        'ok' => 'δήλωση ΟΚ',
+        'breakdown' => _t('breakdown', 'βλάβη'),
+        'left_behind' => _t('rider left behind', 'μέλος που έμεινε πίσω'),
+        'off_route' => _t('off route', 'εκτός διαδρομής'),
+        'stationary' => _t('stationary', 'ακινητοποίηση'),
+        'stale' => _t('signal lost', 'απώλεια στίγματος'),
+        'sudden_deceleration' => _t('sudden deceleration', 'απότομη επιβράδυνση'),
+        'nervous_riding' => _t('nervous riding', 'νευρική οδήγηση'),
+        'group_split' => _t('group split', 'διάσπαση ομάδας'),
+        'group_rejoined' => _t('group rejoined', 'επανένωση ομάδας'),
+        'on_way' => _t('start/rolling', 'έναρξη/κίνηση'),
+        'on_site' => _t('stop', 'στάση'),
+        'ok' => _t('OK status', 'δήλωση ΟΚ'),
     ];
 
     $countParts = [];
@@ -2225,22 +2225,22 @@ function buildRideDebriefSuggestion(int $missionId): array {
 
     $summaryLines = [];
     if ($pingStats['riders'] > 0) {
-        $summaryLines[] = 'Το Ride Mode χρησιμοποιήθηκε από ' . $pingStats['riders'] . ' μέλη με ' . $pingStats['total_pings'] . ' στίγματα GPS'
+        $summaryLines[] = _t('Ride Mode was used by ' . $pingStats['riders'] . ' riders with ' . $pingStats['total_pings'] . ' GPS pings', 'Το Ride Mode χρησιμοποιήθηκε από ' . $pingStats['riders'] . ' μέλη με ' . $pingStats['total_pings'] . ' στίγματα GPS')
             . ($pingStats['first_ping'] && $pingStats['last_ping']
-                ? ' από ' . date('H:i', strtotime($pingStats['first_ping'])) . ' έως ' . date('H:i', strtotime($pingStats['last_ping'])) . '.'
+                ? _t(' from ' . date('H:i', strtotime($pingStats['first_ping'])) . ' to ' . date('H:i', strtotime($pingStats['last_ping'])) . '.', ' από ' . date('H:i', strtotime($pingStats['first_ping'])) . ' έως ' . date('H:i', strtotime($pingStats['last_ping'])) . '.')
                 : '.');
     } else {
-        $summaryLines[] = 'Δεν καταγράφηκαν στίγματα GPS από Ride Mode.';
+        $summaryLines[] = _t('No GPS pings recorded from Ride Mode.', 'Δεν καταγράφηκαν στίγματα GPS από Ride Mode.');
     }
 
     if (!empty($countParts)) {
-        $summaryLines[] = 'Καταγράφηκαν ' . count($events) . ' συμβάντα διαδρομής: ' . implode(', ', $countParts) . '.';
+        $summaryLines[] = _t(count($events) . ' route events recorded: ' . implode(', ', $countParts) . '.', 'Καταγράφηκαν ' . count($events) . ' συμβάντα διαδρομής: ' . implode(', ', $countParts) . '.');
     } else {
-        $summaryLines[] = 'Δεν καταγράφηκαν συμβάντα διαδρομής.';
+        $summaryLines[] = _t('No route events recorded.', 'Δεν καταγράφηκαν συμβάντα διαδρομής.');
     }
 
     if (count($events) > 0) {
-        $summaryLines[] = $resolvedCount . ' από τα ' . count($events) . ' συμβάντα έχουν σημειωθεί ως επιλυμένα.';
+        $summaryLines[] = _t($resolvedCount . ' of ' . count($events) . ' events marked as resolved.', $resolvedCount . ' από τα ' . count($events) . ' συμβάντα έχουν σημειωθεί ως επιλυμένα.');
     }
 
     $incidentLines = [];
@@ -2254,7 +2254,7 @@ function buildRideDebriefSuggestion(int $missionId): array {
         }
         $line = date('H:i', strtotime($event['created_at'])) . ' - ' . ($event['message'] ?: $event['title']);
         if (!empty($event['resolved_at'])) {
-            $line .= ' (επιλύθηκε ' . date('H:i', strtotime($event['resolved_at'])) . ')';
+            $line .= _t(' (resolved ', ' (επιλύθηκε ') . date('H:i', strtotime($event['resolved_at'])) . ')';
         }
         $incidentLines[] = $line;
     }
@@ -2357,13 +2357,13 @@ function getRideReadinessSummary(int $missionId): array {
 
 function rideChecklistDefinitions(): array {
     return [
-        'ride_link_sent' => 'Στάλθηκε Ride Link στους συμμετέχοντες',
-        'gps_ready' => 'Οι βασικοί συμμετέχοντες στέλνουν GPS',
-        'route_confirmed' => 'Επιβεβαιώθηκε η διαδρομή και τα σημεία στάσης',
-        'navigation_ready' => 'Ο road captain έχει ανοίξει πλοήγηση',
-        'screen_notice' => 'Έγινε ενημέρωση ότι η οθόνη πρέπει να μένει ανοιχτή',
-        'partners_checked' => 'Ελέγχθηκαν κοντινοί συνεργάτες/οδική βοήθεια',
-        'sweep_rider' => 'Ορίστηκε τελευταίος/sweep rider',
+        'ride_link_sent' => _t('Ride Link sent to participants', 'Στάλθηκε Ride Link στους συμμετέχοντες'),
+        'gps_ready' => _t('Key participants are broadcasting GPS', 'Οι βασικοί συμμετέχοντες στέλνουν GPS'),
+        'route_confirmed' => _t('Route and stop points confirmed', 'Επιβεβαιώθηκε η διαδρομή και τα σημεία στάσης'),
+        'navigation_ready' => _t('Road captain has opened navigation', 'Ο road captain έχει ανοίξει πλοήγηση'),
+        'screen_notice' => _t('Riders notified to keep screen awake', 'Έγινε ενημέρωση ότι η οθόνη πρέπει να μένει ανοιχτή'),
+        'partners_checked' => _t('Nearby partners / roadside assistance checked', 'Ελέγχθηκαν κοντινοί συνεργάτες/οδική βοήθεια'),
+        'sweep_rider' => _t('Sweep rider assigned', 'Ορίστηκε τελευταίος/sweep rider'),
     ];
 }
 
@@ -2458,69 +2458,69 @@ function getRideChecklistSummary(int $missionId): array {
 function riderChecklistDefinitions(): array {
     return [
         'tires' => [
-            'group' => 'Μηχανή',
-            'label' => 'Ελαστικά',
-            'hint' => 'Πίεση με κρύα λάστιχα, πέλμα, σκισίματα ή καρφιά στα πλαϊνά.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Tires', 'Ελαστικά'),
+            'hint' => _t('Cold tire pressure, tread depth, no cuts or nails in sidewalls.', 'Πίεση με κρύα λάστιχα, πέλμα, σκισίματα ή καρφιά στα πλαϊνά.'),
         ],
         'brakes' => [
-            'group' => 'Μηχανή',
-            'label' => 'Φρένα',
-            'hint' => 'Διαδρομή μανέτας και ποδομοχλού, πάχος στα τακάκια, στάθμη υγρών.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Brakes', 'Φρένα'),
+            'hint' => _t('Lever and pedal travel, brake pad thickness, fluid level.', 'Διαδρομή μανέτας και ποδομοχλού, πάχος στα τακάκια, στάθμη υγρών.'),
         ],
         'lights' => [
-            'group' => 'Μηχανή',
-            'label' => 'Φώτα, φλας & κόρνα',
-            'hint' => 'Μεσαία, μεγάλα, στοπ και από τα δύο φρένα, φλας, κόρνα.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Lights, turn signals & horn', 'Φώτα, φλας & κόρνα'),
+            'hint' => _t('Low/high beam, brake light from both brakes, turn signals, horn.', 'Μεσαία, μεγάλα, στοπ και από τα δύο φρένα, φλας, κόρνα.'),
         ],
         'fluids' => [
-            'group' => 'Μηχανή',
-            'label' => 'Υγρά & διαρροές',
-            'hint' => 'Λάδι κινητήρα, ψυκτικό, καμία διαρροή κάτω από τη μηχανή.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Fluids & leaks', 'Υγρά & διαρροές'),
+            'hint' => _t('Engine oil, coolant, no leaks underneath the bike.', 'Λάδι κινητήρα, ψυκτικό, καμία διαρροή κάτω από τη μηχανή.'),
         ],
         'drive' => [
-            'group' => 'Μηχανή',
-            'label' => 'Μετάδοση',
-            'hint' => 'Αλυσίδα, ιμάντας ή άξονας: τέντωμα και λίπανση όπου χρειάζεται.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Drivetrain', 'Μετάδοση'),
+            'hint' => _t('Chain, belt, or shaft: tension and lubrication where needed.', 'Αλυσίδα, ιμάντας ή άξονας: τέντωμα και λίπανση όπου χρειάζεται.'),
         ],
         'controls' => [
-            'group' => 'Μηχανή',
-            'label' => 'Χειριστήρια & καθρέπτες',
-            'hint' => 'Το γκάζι επαναφέρει μόνο του, ντίζες ελεύθερες, τιμόνι χωρίς μάγκωμα, καθρέπτες ρυθμισμένοι.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Controls & mirrors', 'Χειριστήρια & καθρέπτες'),
+            'hint' => _t('Throttle snaps back, cables free, smooth steering, mirrors adjusted.', 'Το γκάζι επαναφέρει μόνο του, ντίζες ελεύθερες, τιμόνι χωρίς μάγκωμα, καθρέπτες ρυθμισμένοι.'),
         ],
         'chassis' => [
-            'group' => 'Μηχανή',
-            'label' => 'Πλαίσιο & αναρτήσεις',
-            'hint' => 'Αναρτήσεις, ρουλεμάν τιμονιού, βίδες αξόνων σφιγμένες.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Chassis & suspension', 'Πλαίσιο & αναρτήσεις'),
+            'hint' => _t('Suspension, steering bearings, axle bolts tightened.', 'Αναρτήσεις, ρουλεμάν τιμονιού, βίδες αξόνων σφιγμένες.'),
         ],
         'stands' => [
-            'group' => 'Μηχανή',
-            'label' => 'Σταντ',
-            'hint' => 'Πλαϊνό και κεντρικό κλείνουν και ασφαλίζουν, ελατήριο στη θέση του.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Stands', 'Σταντ'),
+            'hint' => _t('Side and center stands fold and lock properly, return spring in place.', 'Πλαϊνό και κεντρικό κλείνουν και ασφαλίζουν, ελατήριο στη θέση του.'),
         ],
         'fuel' => [
-            'group' => 'Μηχανή',
-            'label' => 'Καύσιμο',
-            'hint' => 'Αρκετό για το πρώτο σκέλος, μέχρι την πρώτη προγραμματισμένη στάση.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Fuel', 'Καύσιμο'),
+            'hint' => _t('Enough fuel for the first leg, until the first scheduled fuel stop.', 'Αρκετό για το πρώτο σκέλος, μέχρι την πρώτη προγραμματισμένη στάση.'),
         ],
         'load' => [
-            'group' => 'Μηχανή',
-            'label' => 'Φορτίο & αποσκευές',
-            'hint' => 'Δεμένα σφιχτά, τίποτα κοντά σε τροχό, αλυσίδα ή εξάτμιση.',
+            'group' => _t('Motorcycle', 'Μηχανή'),
+            'label' => _t('Load & luggage', 'Φορτίο & αποσκευές'),
+            'hint' => _t('Strapped securely, nothing near wheel, chain, or exhaust.', 'Δεμένα σφιχτά, τίποτα κοντά σε τροχό, αλυσίδα ή εξάτμιση.'),
         ],
         'gear' => [
-            'group' => 'Εξοπλισμός',
-            'label' => 'Κράνος & προστατευτικός εξοπλισμός',
-            'hint' => 'Κράνος με κλειδωμένο λουράκι και καθαρή ζελατίνα, γάντια, μπότες, σακάκι με προστασίες.',
+            'group' => _t('Gear', 'Εξοπλισμός'),
+            'label' => _t('Helmet & protective gear', 'Κράνος & προστατευτικός εξοπλισμός'),
+            'hint' => _t('Helmet strapped with clean visor, gloves, boots, armored jacket.', 'Κράνος με κλειδωμένο λουράκι και καθαρή ζελατίνα, γάντια, μπότες, σακάκι με προστασίες.'),
         ],
         'phone' => [
-            'group' => 'Εξοπλισμός',
-            'label' => 'Κινητό & έγγραφα',
-            'hint' => 'Φορτισμένο κινητό με ανοιχτό Ride Mode, φορτιστής ή powerbank, δίπλωμα και ασφάλεια μαζί.',
+            'group' => _t('Gear', 'Εξοπλισμός'),
+            'label' => _t('Phone & documents', 'Κινητό & έγγραφα'),
+            'hint' => _t('Charged phone with Ride Mode open, charger/powerbank, license and insurance.', 'Φορτισμένο κινητό με ανοιχτό Ride Mode, φορτιστής ή powerbank, δίπλωμα και ασφάλεια μαζί.'),
         ],
         'rider' => [
-            'group' => 'Αναβάτης & ομάδα',
-            'label' => 'Ετοιμότητα & ενημέρωση',
-            'hint' => 'Ξεκούραστος, χωρίς αλκοόλ ή φάρμακα που επηρεάζουν. Ξέρω τη διαδρομή, τις στάσεις και τα σήματα χεριού.',
+            'group' => _t('Rider & group', 'Αναβάτης & ομάδα'),
+            'label' => _t('Readiness & briefing', 'Ετοιμότητα & ενημέρωση'),
+            'hint' => _t('Well rested, free of alcohol or impairing medication. Familiar with route, stops, and hand signals.', 'Ξεκούραστος, χωρίς αλκοόλ ή φάρμακα που επηρεάζουν. Ξέρω τη διαδρομή, τις στάσεις και τα σήματα χεριού.'),
         ],
     ];
 }
@@ -2800,10 +2800,10 @@ function buildRideClosureSummary(int $missionId): array {
     }
 
     $summaryLines = [
-        'Συμμετέχοντες εγκεκριμένοι: ' . (int)$readiness['approved'] . '.',
-        'Ride Mode/GPS: ' . (int)$readiness['tracking'] . ' ενεργοί, ' . (int)$readiness['stale'] . ' stale, ' . (int)$readiness['not_started'] . ' χωρίς εκκίνηση.',
-        'Συμβάντα Ride Mode: ' . count($events) . ' συνολικά, ' . (int)$suggestion['resolved_count'] . ' επιλυμένα, ' . $activeEvents . ' ενεργά.',
-        'Checklist εκκίνησης: ' . (int)$checklist['completed'] . '/' . (int)$checklist['total'] . ' (' . (int)$checklist['percent'] . '%).',
+        _t('Approved participants: ' . (int)$readiness['approved'] . '.', 'Συμμετέχοντες εγκεκριμένοι: ' . (int)$readiness['approved'] . '.'),
+        _t('Ride Mode/GPS: ' . (int)$readiness['tracking'] . ' active, ' . (int)$readiness['stale'] . ' stale, ' . (int)$readiness['not_started'] . ' not started.', 'Ride Mode/GPS: ' . (int)$readiness['tracking'] . ' ενεργοί, ' . (int)$readiness['stale'] . ' stale, ' . (int)$readiness['not_started'] . ' χωρίς εκκίνηση.'),
+        _t('Ride Mode events: ' . count($events) . ' total, ' . (int)$suggestion['resolved_count'] . ' resolved, ' . $activeEvents . ' active.', 'Συμβάντα Ride Mode: ' . count($events) . ' συνολικά, ' . (int)$suggestion['resolved_count'] . ' επιλυμένα, ' . $activeEvents . ' ενεργά.'),
+        _t('Start checklist: ' . (int)$checklist['completed'] . '/' . (int)$checklist['total'] . ' (' . (int)$checklist['percent'] . '%).', 'Checklist εκκίνησης: ' . (int)$checklist['completed'] . '/' . (int)$checklist['total'] . ' (' . (int)$checklist['percent'] . '%).'),
     ];
 
     if (!empty($suggestion['summary'])) {
@@ -2813,7 +2813,7 @@ function buildRideClosureSummary(int $missionId): array {
 
     $incidents = trim((string)($suggestion['incidents'] ?? ''));
     if ($incidents === '' && $dangerEvents === 0 && $warningEvents === 0) {
-        $incidents = 'Δεν καταγράφηκαν κρίσιμα συμβάντα από το Ride Mode.';
+        $incidents = _t('No critical Ride Mode incidents recorded.', 'Δεν καταγράφηκαν κρίσιμα συμβάντα από το Ride Mode.');
     }
 
     return [

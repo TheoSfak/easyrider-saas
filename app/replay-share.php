@@ -42,7 +42,7 @@ if ($state === 'ok') {
                 continue;
             }
             $days[] = [
-                'label' => ($day['title'] ?: 'Μέρα ' . (int)$day['day_number']) . ' · ' . formatDateGreek($day['day_date']),
+                'label' => ($day['title'] ?: _t('Day ', 'Μέρα ') . (int)$day['day_number']) . ' · ' . formatDateGreek($day['day_date']),
                 'mode' => $dayReplay['mode'],
                 'tracks' => $dayReplay['tracks'],
                 'events' => $dayReplay['events'],
@@ -83,13 +83,13 @@ $shareUrl = rtrim(BASE_URL, '/') . '/replay-share.php?token=' . urlencode($token
 $ogTitle = $state === 'ok' ? ($mission['title'] . ' - GPS Replay') : ($appName . ' - Ride Replay');
 if ($state === 'ok') {
     $ogDescription = count($days) === 1 && !empty($days[0]['distanceMeters'])
-        ? sprintf('Πραγματικό GPS replay: %.1f χλμ σε %s. Δες την διαδρομή στο %s.',
+        ? sprintf(_t('Actual GPS replay: %.1f km in %s. View the route on %s.', 'Πραγματικό GPS replay: %.1f χλμ σε %s. Δες την διαδρομή στο %s.'),
             $days[0]['distanceMeters'] / 1000,
-            $days[0]['totalMinutes'] > 0 ? $days[0]['totalMinutes'] . ' λεπτά' : 'λίγα λεπτά',
+            $days[0]['totalMinutes'] > 0 ? $days[0]['totalMinutes'] . _t(' min', ' λεπτά') : _t('a few minutes', 'λίγα λεπτά'),
             $appName)
-        : 'Πραγματικό GPS replay ομαδικής διαδρομής μέσω ' . $appName . '.';
+        : _t('Actual GPS replay of a group ride via ', 'Πραγματικό GPS replay ομαδικής διαδρομής μέσω ') . $appName . '.';
 } else {
-    $ogDescription = 'Δες το GPS replay αυτής της διαδρομής στο ' . $appName . '.';
+    $ogDescription = _t('View the GPS replay of this route on ', 'Δες το GPS replay αυτής της διαδρομής στο ') . $appName . '.';
 }
 $ogImagePath = ($appLogo && file_exists(__DIR__ . '/uploads/logos/' . $appLogo))
     ? '/uploads/logos/' . rawurlencode($appLogo)
@@ -97,7 +97,7 @@ $ogImagePath = ($appLogo && file_exists(__DIR__ . '/uploads/logos/' . $appLogo))
 $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -147,11 +147,11 @@ $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
             <?php endif; ?>
             <div class="text-danger mb-3" style="font-size:3rem;"><i class="bi bi-film"></i></div>
             <?php if ($state === 'invalid'): ?>
-                <h4 class="fw-bold mb-2">Μη Έγκυρος Σύνδεσμος</h4>
-                <p class="text-muted mb-0">Αυτός ο σύνδεσμος Ride Replay δεν είναι έγκυρος ή έχει ανακληθεί.</p>
+                <h4 class="fw-bold mb-2"><?= _t('Invalid Link', 'Μη Έγκυρος Σύνδεσμος') ?></h4>
+                <p class="text-muted mb-0"><?= _t('This Ride Replay link is invalid or has been revoked.', 'Αυτός ο σύνδεσμος Ride Replay δεν είναι έγκυρος ή έχει ανακληθεί.') ?></p>
             <?php else: ?>
-                <h4 class="fw-bold mb-2">Μη Διαθέσιμο</h4>
-                <p class="text-muted mb-0">Αυτό το GPS replay δεν είναι διαθέσιμο αυτή τη στιγμή.</p>
+                <h4 class="fw-bold mb-2"><?= _t('Unavailable', 'Μη Διαθέσιμο') ?></h4>
+                <p class="text-muted mb-0"><?= _t('This GPS replay is currently unavailable.', 'Αυτό το GPS replay δεν είναι διαθέσιμο αυτή τη στιγμή.') ?></p>
             <?php endif; ?>
         </div>
     <?php else: ?>
@@ -160,8 +160,8 @@ $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
                 <img src="uploads/logos/<?= h($appLogo) ?>" alt="Logo" style="max-height:40px;margin-bottom:.75rem">
             <?php endif; ?>
             <h4 class="fw-bold mb-1"><i class="bi bi-film me-1 text-primary"></i><?= h($mission['title']) ?></h4>
-            <p class="text-muted small mb-1">Ολοκληρώθηκε: <?= h(formatDateGreek($mission['end_datetime'] ?? $mission['start_datetime'])) ?></p>
-            <p class="text-muted small mb-3">Ανώνυμο GPS replay ομάδας από το Ride Mode.</p>
+            <p class="text-muted small mb-1"><?= _t('Completed:', 'Ολοκληρώθηκε:') ?> <?= h(formatDateGreek($mission['end_datetime'] ?? $mission['start_datetime'])) ?></p>
+            <p class="text-muted small mb-3"><?= _t('Anonymous group GPS replay from Ride Mode.', 'Ανώνυμο GPS replay ομάδας από το Ride Mode.') ?></p>
         </div>
 
         <?php if (count($days) > 1): ?>
@@ -181,7 +181,7 @@ $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
                 <div>
                     <span id="replayShareKm" class="fw-bold">0 m</span>
                     <span class="text-muted mx-1">&middot;</span>
-                    <span id="replayShareTime" class="fw-bold">0 λεπτά</span>
+                    <span id="replayShareTime" class="fw-bold"><?= _t('0 min', '0 λεπτά') ?></span>
                 </div>
                 <div class="d-flex gap-2">
                     <button type="button" id="replayShareRestart" class="btn btn-sm btn-outline-secondary">

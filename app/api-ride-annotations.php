@@ -21,20 +21,20 @@ $user = getCurrentUser();
 $missionId = (int)get('mission_id', post('mission_id', 0));
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση σε αυτή τη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to this ride.', 'Δεν έχετε πρόσβαση σε αυτή τη δράση.')], 403);
 }
 
 if (isPost()) {
     if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+        $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
     }
     if (!isRideController($mission, $user)) {
-        $respond(['ok' => false, 'error' => 'Μόνο ο ελεγκτής μπορεί να σχεδιάσει στον χάρτη.'], 403);
+        $respond(['ok' => false, 'error' => _t('Only the controller can draw on the map.', 'Μόνο ο ελεγκτής μπορεί να σχεδιάσει στον χάρτη.')], 403);
     }
 
     $action = post('action', 'create');
@@ -52,12 +52,12 @@ if (isPost()) {
 
     $type = post('type', '');
     if (!in_array($type, ['line', 'text'], true)) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρος τύπος σημείωσης.'], 422);
+        $respond(['ok' => false, 'error' => _t('Invalid annotation type.', 'Μη έγκυρος τύπος σημείωσης.')], 422);
     }
 
     $rawPoints = json_decode((string)post('points', '[]'), true);
     if (!is_array($rawPoints) || count($rawPoints) < 1) {
-        $respond(['ok' => false, 'error' => 'Δεν δόθηκαν σημεία.'], 422);
+        $respond(['ok' => false, 'error' => _t('No points provided.', 'Δεν δόθηκαν σημεία.')], 422);
     }
     $points = [];
     foreach ($rawPoints as $point) {
@@ -75,12 +75,12 @@ if (isPost()) {
         }
     }
     if (($type === 'line' && count($points) < 2) || ($type === 'text' && count($points) < 1)) {
-        $respond(['ok' => false, 'error' => 'Ανεπαρκή σημεία για αυτόν τον τύπο σημείωσης.'], 422);
+        $respond(['ok' => false, 'error' => _t('Insufficient points for this annotation type.', 'Ανεπαρκή σημεία για αυτόν τον τύπο σημείωσης.')], 422);
     }
 
     $textLabel = $type === 'text' ? mb_substr(trim((string)post('text_label', '')), 0, 200) : null;
     if ($type === 'text' && $textLabel === '') {
-        $respond(['ok' => false, 'error' => 'Το κείμενο είναι κενό.'], 422);
+        $respond(['ok' => false, 'error' => _t('Text label is empty.', 'Το κείμενο είναι κενό.')], 422);
     }
 
     $color = post('color', '#dc3545');

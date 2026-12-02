@@ -2,7 +2,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requirePermission('tasks_manage');
 
-$pageTitle = 'Φόρμα Εργασίας';
+$pageTitle = _t('Task Form', 'Φόρμα Εργασίας');
 $user = getCurrentUser();
 
 $id = (int) get('id');
@@ -12,10 +12,10 @@ $task = null;
 if ($isEdit) {
     $task = dbFetchOne("SELECT * FROM tasks WHERE id = ?", [$id]);
     if (!$task) {
-        setFlash('error', 'Η εργασία δεν βρέθηκε.');
+        setFlash('error', _t('Task not found.', 'Η εργασία δεν βρέθηκε.'));
         redirect('tasks.php');
     }
-    $pageTitle = 'Επεξεργασία Εργασίας';
+    $pageTitle = _t('Edit Task', 'Επεξεργασία Εργασίας');
 }
 
 // Get assigned users if editing
@@ -34,10 +34,10 @@ $allUsers = dbFetchAll(
 
 // Priority labels for notifications
 $priorityLabels = [
-    'LOW' => 'Χαμηλή',
-    'MEDIUM' => 'Μεσαία', 
-    'HIGH' => 'Υψηλή',
-    'URGENT' => 'Επείγουσα'
+    'LOW' => _t('Low', 'Χαμηλή'),
+    'MEDIUM' => _t('Medium', 'Μεσαία'), 
+    'HIGH' => _t('High', 'Υψηλή'),
+    'URGENT' => _t('Urgent', 'Επείγουσα')
 ];
 
 // Handle form submission
@@ -56,19 +56,19 @@ if (isPost()) {
     // Validation
     $errors = [];
     if (empty($title)) {
-        $errors[] = 'Ο τίτλος είναι υποχρεωτικός.';
+        $errors[] = _t('Title is required.', 'Ο τίτλος είναι υποχρεωτικός.');
     }
     
     if (!in_array($priority, ['LOW', 'MEDIUM', 'HIGH', 'URGENT'])) {
-        $errors[] = 'Μη έγκυρη προτεραιότητα.';
+        $errors[] = _t('Invalid priority.', 'Μη έγκυρη προτεραιότητα.');
     }
     
     if (!in_array($status, ['TODO', 'IN_PROGRESS', 'COMPLETED', 'CANCELED'])) {
-        $errors[] = 'Μη έγκυρη κατάσταση.';
+        $errors[] = _t('Invalid status.', 'Μη έγκυρη κατάσταση.');
     }
     
     if (!in_array($progress, [0, 25, 50, 75, 100])) {
-        $errors[] = 'Μη έγκυρη πρόοδος.';
+        $errors[] = _t('Invalid progress.', 'Μη έγκυρη πρόοδος.');
     }
     
     if (empty($errors)) {
@@ -90,7 +90,12 @@ if (isPost()) {
             
             // Send notification if status changed
             if ($status !== $task['status'] && isNotificationEnabled('task_status_changed')) {
-                $statusLabels = ['TODO' => 'Προς Εκτέλεση', 'IN_PROGRESS' => 'Σε Εξέλιξη', 'COMPLETED' => 'Ολοκληρωμένη', 'CANCELED' => 'Ακυρωμένη'];
+                $statusLabels = [
+                    'TODO' => _t('To Do', 'Προς Εκτέλεση'),
+                    'IN_PROGRESS' => _t('In Progress', 'Σε Εξέλιξη'),
+                    'COMPLETED' => _t('Completed', 'Ολοκληρωμένη'),
+                    'CANCELED' => _t('Canceled', 'Ακυρωμένη')
+                ];
                 $assignedUsers = dbFetchAll(
                     "SELECT u.* FROM users u INNER JOIN task_assignments ta ON u.id = ta.user_id WHERE ta.task_id = ?",
                     [$id]
@@ -105,7 +110,7 @@ if (isPost()) {
                             'changed_by' => $user['name']
                         ]);
                     }
-                    sendNotification($assignedUser['id'], 'Αλλαγή Κατάστασης', "Η εργασία '{$title}' άλλαξε σε: {$statusLabels[$status]}", 'info', '', 'task-view.php?id=' . $id);
+                    sendNotification($assignedUser['id'], _t('Status Change', 'Αλλαγή Κατάστασης'), _t("Task '" . $title . "' changed to: " . $statusLabels[$status], "Η εργασία '" . $title . "' άλλαξε σε: " . $statusLabels[$status]), 'info', '', 'task-view.php?id=' . $id);
                 }
                 
                 // Notify creator if not already assigned to the task
@@ -121,7 +126,7 @@ if (isPost()) {
                             'changed_by' => $user['name']
                         ]);
                     }
-                    sendNotification($creator['id'], 'Αλλαγή Κατάστασης', "Η εργασία '{$title}' άλλαξε σε: {$statusLabels[$status]}", 'info', '', 'task-view.php?id=' . $id);
+                    sendNotification($creator['id'], _t('Status Change', 'Αλλαγή Κατάστασης'), _t("Task '" . $title . "' changed to: " . $statusLabels[$status], "Η εργασία '" . $title . "' άλλαξε σε: " . $statusLabels[$status]), 'info', '', 'task-view.php?id=' . $id);
                 }
             }
             
@@ -144,18 +149,18 @@ if (isPost()) {
                         sendNotificationEmail('task_assigned', $assignedUser['email'], [
                             'user_name' => $assignedUser['name'],
                             'task_title' => $title,
-                            'task_description' => $description ?: 'Χωρίς περιγραφή',
+                            'task_description' => $description ?: _t('No description', 'Χωρίς περιγραφή'),
                             'task_priority' => $priorityLabels[$priority] ?? $priority,
-                            'task_deadline' => $deadline ? formatDateTime($deadline) : 'Χωρίς προθεσμία',
+                            'task_deadline' => $deadline ? formatDateTime($deadline) : _t('No deadline', 'Χωρίς προθεσμία'),
                             'assigned_by' => $user['name']
                         ]);
                     }
-                    sendNotification($userId, 'Νέα Εργασία', "Σας ανατέθηκε η εργασία: {$title}", 'info', '', 'task-view.php?id=' . $id);
+                    sendNotification($userId, _t('New Task', 'Νέα Εργασία'), _t('You have been assigned the task: ' . $title, 'Σας ανατέθηκε η εργασία: ' . $title), 'info', '', 'task-view.php?id=' . $id);
                 }
             }
 
             logAudit('update_task', 'tasks', $id);
-            setFlash('success', 'Η εργασία ενημερώθηκε επιτυχώς.');
+            setFlash('success', _t('Task updated successfully.', 'Η εργασία ενημερώθηκε επιτυχώς.'));
             redirect('task-view.php?id=' . $id);
             
         } else {
@@ -179,13 +184,13 @@ if (isPost()) {
                         sendNotificationEmail('task_assigned', $assignedUser['email'], [
                             'user_name' => $assignedUser['name'],
                             'task_title' => $title,
-                            'task_description' => $description ?: 'Χωρίς περιγραφή',
+                            'task_description' => $description ?: _t('No description', 'Χωρίς περιγραφή'),
                             'task_priority' => $priorityLabels[$priority] ?? $priority,
-                            'task_deadline' => $deadline ? formatDateTime($deadline) : 'Χωρίς προθεσμία',
+                            'task_deadline' => $deadline ? formatDateTime($deadline) : _t('No deadline', 'Χωρίς προθεσμία'),
                             'assigned_by' => $user['name']
                         ]);
                     }
-                    sendNotification($userId, 'Νέα Εργασία', "Σας ανατέθηκε η εργασία: {$title}", 'info', '', 'task-view.php?id=' . $taskId);
+                    sendNotification($userId, _t('New Task', 'Νέα Εργασία'), _t('You have been assigned the task: ' . $title, 'Σας ανατέθηκε η εργασία: ' . $title), 'info', '', 'task-view.php?id=' . $taskId);
                 }
             }
 
@@ -195,17 +200,17 @@ if (isPost()) {
                     sendNotificationEmail('task_assigned', $user['email'], [
                         'user_name' => $user['name'],
                         'task_title' => $title,
-                        'task_description' => $description ?: 'Χωρίς περιγραφή',
+                        'task_description' => $description ?: _t('No description', 'Χωρίς περιγραφή'),
                         'task_priority' => $priorityLabels[$priority] ?? $priority,
-                        'task_deadline' => $deadline ? formatDateTime($deadline) : 'Χωρίς προθεσμία',
+                        'task_deadline' => $deadline ? formatDateTime($deadline) : _t('No deadline', 'Χωρίς προθεσμία'),
                         'assigned_by' => $user['name']
                     ]);
                 }
-                sendNotification($user['id'], 'Εργασία Δημιουργήθηκε', "Δημιουργήσατε νέα εργασία: {$title}", 'info', '', 'task-view.php?id=' . $taskId);
+                sendNotification($user['id'], _t('Task Created', 'Εργασία Δημιουργήθηκε'), _t('You created a new task: ' . $title, 'Δημιουργήσατε νέα εργασία: ' . $title), 'info', '', 'task-view.php?id=' . $taskId);
             }
             
             logAudit('create_task', 'tasks', $taskId);
-            setFlash('success', 'Η εργασία δημιουργήθηκε επιτυχώς.');
+            setFlash('success', _t('Task created successfully.', 'Η εργασία δημιουργήθηκε επιτυχώς.'));
             redirect('task-view.php?id=' . $taskId);
         }
     } else {
@@ -232,84 +237,84 @@ include __DIR__ . '/includes/header.php';
                     <?= csrfField() ?>
                     
                     <div class="mb-3">
-                        <label class="form-label">Τίτλος <span class="text-danger">*</span></label>
+                        <label class="form-label"><?= _t('Title', 'Τίτλος') ?> <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="title" value="<?= h($task['title'] ?? '') ?>" required autofocus>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea class="form-control" name="description" rows="4"><?= h($task['description'] ?? '') ?></textarea>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Προτεραιότητα</label>
+                            <label class="form-label"><?= _t('Priority', 'Προτεραιότητα') ?></label>
                             <select class="form-select" name="priority">
-                                <option value="LOW" <?= ($task['priority'] ?? '') === 'LOW' ? 'selected' : '' ?>>Χαμηλή</option>
-                                <option value="MEDIUM" <?= ($task['priority'] ?? 'MEDIUM') === 'MEDIUM' ? 'selected' : '' ?>>Μεσαία</option>
-                                <option value="HIGH" <?= ($task['priority'] ?? '') === 'HIGH' ? 'selected' : '' ?>>Υψηλή</option>
-                                <option value="URGENT" <?= ($task['priority'] ?? '') === 'URGENT' ? 'selected' : '' ?>>Επείγον</option>
+                                <option value="LOW" <?= ($task['priority'] ?? '') === 'LOW' ? 'selected' : '' ?>><?= _t('Low', 'Χαμηλή') ?></option>
+                                <option value="MEDIUM" <?= ($task['priority'] ?? 'MEDIUM') === 'MEDIUM' ? 'selected' : '' ?>><?= _t('Medium', 'Μεσαία') ?></option>
+                                <option value="HIGH" <?= ($task['priority'] ?? '') === 'HIGH' ? 'selected' : '' ?>><?= _t('High', 'Υψηλή') ?></option>
+                                <option value="URGENT" <?= ($task['priority'] ?? '') === 'URGENT' ? 'selected' : '' ?>><?= _t('Urgent', 'Επείγον') ?></option>
                             </select>
                         </div>
                         
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Κατάσταση</label>
+                            <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                             <select class="form-select" name="status">
-                                <option value="TODO" <?= ($task['status'] ?? 'TODO') === 'TODO' ? 'selected' : '' ?>>Προς Εκτέλεση</option>
-                                <option value="IN_PROGRESS" <?= ($task['status'] ?? '') === 'IN_PROGRESS' ? 'selected' : '' ?>>Σε Εξέλιξη</option>
-                                <option value="COMPLETED" <?= ($task['status'] ?? '') === 'COMPLETED' ? 'selected' : '' ?>>Ολοκληρωμένη</option>
-                                <option value="CANCELED" <?= ($task['status'] ?? '') === 'CANCELED' ? 'selected' : '' ?>>Ακυρωμένη</option>
+                                <option value="TODO" <?= ($task['status'] ?? 'TODO') === 'TODO' ? 'selected' : '' ?>><?= _t('To Do', 'Προς Εκτέλεση') ?></option>
+                                <option value="IN_PROGRESS" <?= ($task['status'] ?? '') === 'IN_PROGRESS' ? 'selected' : '' ?>><?= _t('In Progress', 'Σε Εξέλιξη') ?></option>
+                                <option value="COMPLETED" <?= ($task['status'] ?? '') === 'COMPLETED' ? 'selected' : '' ?>><?= _t('Completed', 'Ολοκληρωμένη') ?></option>
+                                <option value="CANCELED" <?= ($task['status'] ?? '') === 'CANCELED' ? 'selected' : '' ?>><?= _t('Canceled', 'Ακυρωμένη') ?></option>
                             </select>
                         </div>
                         
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Πρόοδος</label>
+                            <label class="form-label"><?= _t('Progress', 'Πρόοδος') ?></label>
                             <select class="form-select" name="progress">
-                                <option value="0" <?= ($task['progress'] ?? 0) == 0 ? 'selected' : '' ?>>0% - Δεν ξεκίνησε</option>
-                                <option value="25" <?= ($task['progress'] ?? 0) == 25 ? 'selected' : '' ?>>25% - Αρχικό στάδιο</option>
-                                <option value="50" <?= ($task['progress'] ?? 0) == 50 ? 'selected' : '' ?>>50% - Στη μέση</option>
-                                <option value="75" <?= ($task['progress'] ?? 0) == 75 ? 'selected' : '' ?>>75% - Κοντά στην ολοκλήρωση</option>
-                                <option value="100" <?= ($task['progress'] ?? 0) == 100 ? 'selected' : '' ?>>100% - Ολοκληρωμένη</option>
+                                <option value="0" <?= ($task['progress'] ?? 0) == 0 ? 'selected' : '' ?>><?= _t('0% - Not started', '0% - Δεν ξεκίνησε') ?></option>
+                                <option value="25" <?= ($task['progress'] ?? 0) == 25 ? 'selected' : '' ?>><?= _t('25% - Initial stage', '25% - Αρχικό στάδιο') ?></option>
+                                <option value="50" <?= ($task['progress'] ?? 0) == 50 ? 'selected' : '' ?>><?= _t('50% - Halfway', '50% - Στη μέση') ?></option>
+                                <option value="75" <?= ($task['progress'] ?? 0) == 75 ? 'selected' : '' ?>><?= _t('75% - Nearly complete', '75% - Κοντά στην ολοκλήρωση') ?></option>
+                                <option value="100" <?= ($task['progress'] ?? 0) == 100 ? 'selected' : '' ?>><?= _t('100% - Completed', '100% - Ολοκληρωμένη') ?></option>
                             </select>
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Προθεσμία</label>
+                        <label class="form-label"><?= _t('Deadline', 'Προθεσμία') ?></label>
                         <input type="datetime-local" class="form-control" name="deadline" 
                                value="<?= $task['deadline'] ? date('Y-m-d\TH:i', strtotime($task['deadline'])) : '' ?>">
-                        <small class="text-muted">Προαιρετικό - Αφήστε κενό για εργασία χωρίς προθεσμία</small>
+                        <small class="text-muted"><?= _t('Optional - Leave blank for a task without a deadline', 'Προαιρετικό - Αφήστε κενό για εργασία χωρίς προθεσμία') ?></small>
                     </div>
                     
                     <div class="mb-4">
-                        <label class="form-label">Ανάθεση σε Μέλη</label>
+                        <label class="form-label"><?= _t('Assign to Members', 'Ανάθεση σε Μέλη') ?></label>
                         <div class="input-group">
                             <input type="text" class="form-control" id="selectedMembersDisplay" 
-                                   placeholder="Πατήστε για επιλογή μελών..." readonly 
+                                   placeholder="<?= _t('Click to select members...', 'Πατήστε για επιλογή μελών...') ?>" readonly 
                                    style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#memberModal">
                             <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#memberModal">
                                 <i class="bi bi-search"></i>
                             </button>
                         </div>
                         <div id="selectedMembersList" class="mt-2"></div>
-                        <small class="text-muted">Αναζητήστε και επιλέξτε μέλη - Μπορείτε να επιλέξετε πολλαπλούς</small>
+                        <small class="text-muted"><?= _t('Search and select members - You can select multiple', 'Αναζητήστε και επιλέξτε μέλη - Μπορείτε να επιλέξετε πολλαπλούς') ?></small>
                     </div>
                     
                     <div class="mb-4">
-                        <label class="form-label">Υπεύθυνος Εργασίας</label>
+                        <label class="form-label"><?= _t('Task Responsible', 'Υπεύθυνος Εργασίας') ?></label>
                         <select class="form-select" name="responsible_user_id" id="responsibleUser">
-                            <option value="">Χωρίς υπεύθυνο</option>
+                            <option value=""><?= _t('No responsible person', 'Χωρίς υπεύθυνο') ?></option>
                         </select>
-                        <small class="text-muted">Επιλέξτε έναν υπεύθυνο από τα ανατεθειμένα μέλη</small>
+                        <small class="text-muted"><?= _t('Select a responsible person from the assigned members', 'Επιλέξτε έναν υπεύθυνο από τα ανατεθειμένα μέλη') ?></small>
                     </div>
                     
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">
                             <i class="bi bi-check-circle me-1"></i>
-                            <?= $isEdit ? 'Ενημέρωση' : 'Δημιουργία' ?>
+                            <?= $isEdit ? _t('Update', 'Ενημέρωση') : _t('Create', 'Δημιουργία') ?>
                         </button>
                         <a href="<?= $isEdit ? 'task-view.php?id=' . $id : 'tasks.php' ?>" class="btn btn-secondary">
-                            <i class="bi bi-x-circle me-1"></i>Ακύρωση
+                            <i class="bi bi-x-circle me-1"></i><?= _t('Cancel', 'Ακύρωση') ?>
                         </a>
                     </div>
                 </form>
@@ -323,12 +328,12 @@ include __DIR__ . '/includes/header.php';
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Επιλογή Μελών</h5>
+                <h5 class="modal-title"><?= _t('Select Members', 'Επιλογή Μελών') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <input type="text" class="form-control" id="memberSearch" placeholder="Αναζήτηση μέλους...">
+                    <input type="text" class="form-control" id="memberSearch" placeholder="<?= _t('Search member...', 'Αναζήτηση μέλους...') ?>">
                 </div>
                 <div class="list-group" id="memberList" style="max-height: 400px; overflow-y: auto;">
                     <?php foreach ($allUsers as $u): ?>
@@ -351,7 +356,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Κλείσιμο</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Close', 'Κλείσιμο') ?></button>
             </div>
         </div>
     </div>
@@ -377,7 +382,7 @@ function updateResponsibleDropdown() {
     const currentValue = responsibleSelect.value;
     
     // Clear options except first
-    responsibleSelect.innerHTML = '<option value="">Χωρίς υπεύθυνο</option>';
+    responsibleSelect.innerHTML = '<option value="">' + <?= json_encode(_t('No responsible person', 'Χωρίς υπεύθυνο')) ?> + '</option>';
     
     // Add options for selected members only
     const checked = document.querySelectorAll('.member-checkbox:checked');
@@ -399,10 +404,10 @@ function updateSelectedDisplay() {
     const checked = document.querySelectorAll('.member-checkbox:checked');
     
     if (checked.length === 0) {
-        display.value = 'Πατήστε για επιλογή μελών...';
+        display.value = <?= json_encode(_t('Click to select members...', 'Πατήστε για επιλογή μελών...')) ?>;
         list.innerHTML = '';
     } else {
-        display.value = checked.length + ' μέλος/ές επιλεγμένος/οι';
+        display.value = checked.length + ' ' + <?= json_encode(_t('member(s) selected', 'μέλος/ές επιλεγμένος/οι')) ?>;
         list.innerHTML = '';
         
         checked.forEach(cb => {

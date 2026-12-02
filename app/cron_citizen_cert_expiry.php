@@ -33,7 +33,7 @@ if (getSetting('citizen_cert_notify_3months', '1') === '1') {
         'days'     => 90,
         'col'      => 'reminder_sent_3m',
         'template' => 'citizen_cert_expiry_3months',
-        'label'    => '3 μήνες',
+        'label'    => _t('3 months', '3 μήνες'),
     ];
 }
 if (getSetting('citizen_cert_notify_1month', '1') === '1') {
@@ -41,7 +41,7 @@ if (getSetting('citizen_cert_notify_1month', '1') === '1') {
         'days'     => 30,
         'col'      => 'reminder_sent_1m',
         'template' => 'citizen_cert_expiry_1month',
-        'label'    => '1 μήνα',
+        'label'    => _t('1 month', '1 μήνα'),
     ];
 }
 if (getSetting('citizen_cert_notify_1week', '1') === '1') {
@@ -49,7 +49,7 @@ if (getSetting('citizen_cert_notify_1week', '1') === '1') {
         'days'     => 7,
         'col'      => 'reminder_sent_1w',
         'template' => 'citizen_cert_expiry_1week',
-        'label'    => '1 εβδομάδα',
+        'label'    => _t('1 week', '1 εβδομάδα'),
     ];
 }
 if (getSetting('citizen_cert_notify_expired', '1') === '1') {
@@ -57,7 +57,7 @@ if (getSetting('citizen_cert_notify_expired', '1') === '1') {
         'days'     => 0,
         'col'      => 'reminder_sent_expired',
         'template' => 'citizen_cert_expiry_expired',
-        'label'    => 'Ληγμένο',
+        'label'    => _t('Expired', 'Ληγμένο'),
     ];
 }
 
@@ -100,7 +100,7 @@ try {
         foreach ($certs as $cert) {
             $processedCount++;
             $daysLeft = max(0, (int)((strtotime($cert['expiry_date']) - time()) / 86400));
-            $certType = $cert['type_name'] ?? 'Συνδρομή';
+            $certType = $cert['type_name'] ?? _t('Subscription', 'Συνδρομή');
 
             // Check if there's a notification setting + template
             if (isNotificationEnabled($tpl)) {
@@ -117,15 +117,25 @@ try {
             } else {
                 // Fallback: send simple email if SMTP is configured
                 if (isEmailConfigured()) {
-                    $subject = "Λήξη Συνδρομής - {$certType}";
+                    $subject = _t("Subscription Expiry - {$certType}", "Λήξη Συνδρομής - {$certType}");
                     if ($days === 0) {
-                        $body = "<p>Αγαπητέ/ή {$cert['first_name']} {$cert['last_name']},</p>"
+                        $body = _t(
+                            "<p>Dear {$cert['first_name']} {$cert['last_name']},</p>"
+                            . "<p>Your subscription <strong>{$certType}</strong> expired on <strong>" . formatDate($cert['expiry_date']) . "</strong>.</p>"
+                            . "<p>Please arrange for its renewal.</p>",
+                            "<p>Αγαπητέ/ή {$cert['first_name']} {$cert['last_name']},</p>"
                             . "<p>Η συνδρομή σας <strong>{$certType}</strong> έληξε στις <strong>" . formatDate($cert['expiry_date']) . "</strong>.</p>"
-                            . "<p>Παρακαλούμε φροντίστε για την ανανέωσή της.</p>";
+                            . "<p>Παρακαλούμε φροντίστε για την ανανέωσή της.</p>"
+                        );
                     } else {
-                        $body = "<p>Αγαπητέ/ή {$cert['first_name']} {$cert['last_name']},</p>"
+                        $body = _t(
+                            "<p>Dear {$cert['first_name']} {$cert['last_name']},</p>"
+                            . "<p>Your subscription <strong>{$certType}</strong> expires in <strong>{$daysLeft} days</strong> (on " . formatDate($cert['expiry_date']) . ").</p>"
+                            . "<p>Please arrange for its timely renewal.</p>",
+                            "<p>Αγαπητέ/ή {$cert['first_name']} {$cert['last_name']},</p>"
                             . "<p>Η συνδρομή σας <strong>{$certType}</strong> λήγει σε <strong>{$daysLeft} ημέρες</strong> (στις " . formatDate($cert['expiry_date']) . ").</p>"
-                            . "<p>Παρακαλούμε φροντίστε για την ανανέωσή της εγκαίρως.</p>";
+                            . "<p>Παρακαλούμε φροντίστε για την ανανέωσή της εγκαίρως.</p>"
+                        );
                     }
                     $r = sendEmail($cert['email'], $subject, $body);
                     if ($r['success']) {

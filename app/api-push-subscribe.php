@@ -32,12 +32,12 @@ if ($sessionToken === '' || !hash_equals($sessionToken, (string)$csrfToken)) {
 
 if ($method === 'POST' && ($_GET['action'] ?? '') === 'test') {
     // ── Send Test Push ──
-    $count = sendPushToUser($userId, 'Δοκιμαστική Ειδοποίηση', 'Οι push ειδοποιήσεις λειτουργούν σωστά!', [
+    $count = sendPushToUser($userId, _t('Test Notification', 'Δοκιμαστική Ειδοποίηση'), _t('Push notifications are working properly!', 'Οι push ειδοποιήσεις λειτουργούν σωστά!'), [
         'url' => 'notification-preferences.php',
         'tag' => 'vo-test-' . time()
     ]);
     echo json_encode(['success' => $count > 0, 'sent' => $count,
-        'message' => $count > 0 ? 'Εστάλη σε ' . $count . ' συσκευή/ές' : 'Δεν βρέθηκε ενεργή συνδρομή push']);
+        'message' => $count > 0 ? _t('Sent to ' . $count . ' device(s)', 'Εστάλη σε ' . $count . ' συσκευή/ές') : _t('No active push subscription found', 'Δεν βρέθηκε ενεργή συνδρομή push')]);
     exit;
 }
 

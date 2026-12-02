@@ -88,7 +88,7 @@ self.addEventListener('fetch', event => {
 
 // ── PUSH NOTIFICATION ───────────────────────────────────────────────────────
 self.addEventListener('push', event => {
-    let data = { title: 'EasyRide', body: 'Νέα ειδοποίηση', icon: './assets/icons/icon-192.png' };
+    let data = { title: 'EasyRide', body: 'New notification', icon: './assets/icons/icon-192.png' };
 
     if (event.data) {
         try {

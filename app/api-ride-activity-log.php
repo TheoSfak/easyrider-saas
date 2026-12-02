@@ -19,12 +19,12 @@ $user = getCurrentUser();
 $missionId = (int)get('mission_id');
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση σε αυτή τη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to this ride.', 'Δεν έχετε πρόσβαση σε αυτή τη δράση.')], 403);
 }
 
 $entries = array_map(function ($e) {

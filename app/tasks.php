@@ -4,7 +4,7 @@ requireLogin();
 
 $user = getCurrentUser();
 $canManageTasks = isAdmin() || hasPagePermission('tasks_manage');
-$pageTitle = $canManageTasks ? 'Διαχείριση Εργασιών' : 'Οι Εργασίες μου';
+$pageTitle = $canManageTasks ? _t('Task Management', 'Διαχείριση Εργασιών') : _t('My Tasks', 'Οι Εργασίες μου');
 
 // Filters
 $status = get('status', '');
@@ -69,17 +69,17 @@ $tasks = dbFetchAll(
 
 // Status and Priority labels
 $statusLabels = [
-    'TODO' => 'Προς Εκτέλεση',
-    'IN_PROGRESS' => 'Σε Εξέλιξη',
-    'COMPLETED' => 'Ολοκληρωμένη',
-    'CANCELED' => 'Ακυρωμένη'
+    'TODO' => _t('To Do', 'Προς Εκτέλεση'),
+    'IN_PROGRESS' => _t('In Progress', 'Σε Εξέλιξη'),
+    'COMPLETED' => _t('Completed', 'Ολοκληρωμένη'),
+    'CANCELED' => _t('Canceled', 'Ακυρωμένη')
 ];
 
 $priorityLabels = [
-    'LOW' => 'Χαμηλή',
-    'MEDIUM' => 'Μεσαία',
-    'HIGH' => 'Υψηλή',
-    'URGENT' => 'Επείγον'
+    'LOW' => _t('Low', 'Χαμηλή'),
+    'MEDIUM' => _t('Medium', 'Μεσαία'),
+    'HIGH' => _t('High', 'Υψηλή'),
+    'URGENT' => _t('Urgent', 'Επείγον')
 ];
 
 $priorityColors = [
@@ -102,14 +102,14 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
         <?php if ($canManageTasks): ?>
-            <i class="bi bi-list-task me-2"></i>Εργασίες
+            <i class="bi bi-list-task me-2"></i><?= _t('Tasks', 'Εργασίες') ?>
         <?php else: ?>
-            <i class="bi bi-person-check me-2"></i>Οι Εργασίες μου
+            <i class="bi bi-person-check me-2"></i><?= _t('My Tasks', 'Οι Εργασίες μου') ?>
         <?php endif; ?>
     </h1>
     <?php if ($canManageTasks): ?>
         <a href="task-form.php" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>Νέα Εργασία
+            <i class="bi bi-plus-lg me-1"></i><?= _t('New Task', 'Νέα Εργασία') ?>
         </a>
     <?php endif; ?>
 </div>
@@ -120,9 +120,9 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-3">
-                <label class="form-label">Κατάσταση</label>
+                <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select class="form-select" name="status">
-                    <option value="">Όλες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
                     <?php foreach ($statusLabels as $key => $label): ?>
                         <option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>>
                             <?= h($label) ?>
@@ -131,19 +131,19 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Ανατεθειμένες σε μένα</label>
+                <label class="form-label"><?= _t('Assigned to me', 'Ανατεθειμένες σε μένα') ?></label>
                 <select class="form-select" name="assigned_to_me">
-                    <option value="">Όλες</option>
-                    <option value="1" <?= $assignedToMe ? 'selected' : '' ?>>Μόνο οι δικές μου</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
+                    <option value="1" <?= $assignedToMe ? 'selected' : '' ?>><?= _t('Only mine', 'Μόνο οι δικές μου') ?></option>
                 </select>
             </div>
             <div class="col-md-3 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-primary w-100">
-                    <i class="bi bi-funnel me-1"></i>Φίλτρο
+                    <i class="bi bi-funnel me-1"></i><?= _t('Filter', 'Φίλτρο') ?>
                 </button>
             </div>
             <div class="col-md-3 d-flex align-items-end">
-                <a href="tasks.php" class="btn btn-outline-secondary w-100">Καθαρισμός</a>
+                <a href="tasks.php" class="btn btn-outline-secondary w-100"><?= _t('Clear', 'Καθαρισμός') ?></a>
             </div>
         </form>
     </div>
@@ -163,7 +163,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-4">
         <div class="card border-secondary">
             <div class="card-body">
-                <h5 class="text-secondary">Προς Εκτέλεση</h5>
+                <h5 class="text-secondary"><?= _t('To Do', 'Προς Εκτέλεση') ?></h5>
                 <h2 class="mb-0"><?= $stats['TODO'] ?></h2>
             </div>
         </div>
@@ -171,7 +171,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-4">
         <div class="card border-primary">
             <div class="card-body">
-                <h5 class="text-primary">Σε Εξέλιξη</h5>
+                <h5 class="text-primary"><?= _t('In Progress', 'Σε Εξέλιξη') ?></h5>
                 <h2 class="mb-0"><?= $stats['IN_PROGRESS'] ?></h2>
             </div>
         </div>
@@ -179,7 +179,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-4">
         <div class="card border-success">
             <div class="card-body">
-                <h5 class="text-success">Ολοκληρωμένες</h5>
+                <h5 class="text-success"><?= _t('Completed', 'Ολοκληρωμένες') ?></h5>
                 <h2 class="mb-0"><?= $stats['COMPLETED'] ?></h2>
             </div>
         </div>
@@ -193,10 +193,10 @@ include __DIR__ . '/includes/header.php';
         <div class="card-body text-center py-5">
             <i class="bi bi-inbox" style="font-size: 3rem; color: #ccc;"></i>
             <?php if ($canManageTasks): ?>
-                <p class="text-muted mt-3">Δεν βρέθηκαν εργασίες.</p>
+                <p class="text-muted mt-3"><?= _t('No tasks found.', 'Δεν βρέθηκαν εργασίες.') ?></p>
             <?php else: ?>
-                <p class="text-muted mt-3 mb-1">Δεν σας έχει ανατεθεί κάποια εργασία.</p>
-                <p class="text-muted small">Όταν κάποιος διαχειριστής σας αναθέσει εργασία, θα εμφανιστεί εδώ.</p>
+                <p class="text-muted mt-3 mb-1"><?= _t('No tasks have been assigned to you.', 'Δεν σας έχει ανατεθεί κάποια εργασία.') ?></p>
+                <p class="text-muted small"><?= _t('When a manager assigns a task to you, it will appear here.', 'Όταν κάποιος διαχειριστής σας αναθέσει εργασία, θα εμφανιστεί εδώ.') ?></p>
             <?php endif; ?>
         </div>
     </div>
@@ -230,7 +230,7 @@ include __DIR__ . '/includes/header.php';
                         <!-- Progress bar -->
                         <div class="mb-2">
                             <div class="d-flex justify-content-between align-items-center mb-1">
-                                <small class="text-muted">Πρόοδος</small>
+                                <small class="text-muted"><?= _t('Progress', 'Πρόοδος') ?></small>
                                 <small class="fw-bold"><?= $task['progress'] ?? 0 ?>%</small>
                             </div>
                             <?php 
@@ -246,7 +246,7 @@ include __DIR__ . '/includes/header.php';
                         <?php if ($task['subtasks_total'] > 0): ?>
                             <div class="mb-2">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <small class="text-muted">Υποεργασίες</small>
+                                    <small class="text-muted"><?= _t('Subtasks', 'Υποεργασίες') ?></small>
                                     <small class="text-muted"><?= $task['subtasks_completed'] ?>/<?= $task['subtasks_total'] ?></small>
                                 </div>
                                 <div class="progress" style="height: 5px;">
@@ -268,14 +268,14 @@ include __DIR__ . '/includes/header.php';
                                     </span>
                                 <?php else: ?>
                                     <i class="bi bi-calendar-x me-1"></i>
-                                    Χωρίς προθεσμία
+                                    <?= _t('No deadline', 'Χωρίς προθεσμία') ?>
                                 <?php endif; ?>
                             </div>
                             <div>
-                                <span class="badge bg-light text-dark" title="Ανατεθειμένοι">
+                                <span class="badge bg-light text-dark" title="<?= _t('Assigned members', 'Ανατεθειμένοι') ?>">
                                     <i class="bi bi-people"></i> <?= $task['assigned_count'] ?>
                                 </span>
-                                <span class="badge bg-light text-dark" title="Σχόλια">
+                                <span class="badge bg-light text-dark" title="<?= _t('Comments', 'Σχόλια') ?>">
                                     <i class="bi bi-chat"></i> <?= $task['comments_count'] ?>
                                 </span>
                             </div>
@@ -284,7 +284,7 @@ include __DIR__ . '/includes/header.php';
                     <div class="card-footer bg-transparent">
                         <?php if ($canManageTasks): ?>
                             <small class="text-muted">
-                                Δημιουργήθηκε από <?= h($task['creator_name']) ?>
+                                <?= _t('Created by ' . h($task['creator_name']), 'Δημιουργήθηκε από ' . h($task['creator_name'])) ?>
                             </small>
                         <?php else: ?>
                             <small class="text-muted">

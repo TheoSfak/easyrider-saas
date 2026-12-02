@@ -17,7 +17,7 @@ if (isPost()) {
     $email = trim(post('email'));
 
     if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $error = 'Παρακαλώ εισάγετε έγκυρο email.';
+        $error = _t('Please enter a valid email address.', 'Παρακαλώ εισάγετε έγκυρο email.');
     } else {
         $user = dbFetchOne(
             "SELECT id, name, email FROM users WHERE email = ? AND is_active = 1 AND deleted_at IS NULL",
@@ -39,20 +39,20 @@ if (isPost()) {
             $appName  = getSetting('app_name', 'EasyRide');
             $resetUrl = appBaseUrl() . '/reset-password.php?token=' . $token;
 
-            $subject = 'Επαναφορά Κωδικού - ' . $appName;
+            $subject = _t('Password Reset', 'Επαναφορά Κωδικού') . ' - ' . $appName;
             $body = '
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
-  <h2 style="color:#141110">Επαναφορά Κωδικού</h2>
-  <p>Γεια σας <strong>' . htmlspecialchars($user['name']) . '</strong>,</p>
-  <p>Λάβαμε αίτημα επαναφοράς κωδικού για τον λογαριασμό σας. Ο σύνδεσμος ισχύει για <strong>1 ώρα</strong>.</p>
+  <h2 style="color:#141110">' . _t('Password Reset', 'Επαναφορά Κωδικού') . '</h2>
+  <p>' . _t('Hello', 'Γεια σας') . ' <strong>' . htmlspecialchars($user['name']) . '</strong>,</p>
+  <p>' . _t('We received a password reset request for your account. This link is valid for <strong>1 hour</strong>.', 'Λάβαμε αίτημα επαναφοράς κωδικού για τον λογαριασμό σας. Ο σύνδεσμος ισχύει για <strong>1 ώρα</strong>.') . '</p>
   <p style="text-align:center;margin:2rem 0">
     <a href="' . $resetUrl . '" style="background:#e8792c;color:white;padding:14px 32px;text-decoration:none;border-radius:6px;display:inline-block;font-size:16px">
-      🔑 Επαναφορά Κωδικού
+      🔑 ' . _t('Reset Password', 'Επαναφορά Κωδικού') . '
     </a>
   </p>
-  <p>Ή αντιγράψτε αυτό το link:<br><small style="color:#666">' . $resetUrl . '</small></p>
+  <p>' . _t('Or copy this link:', 'Ή αντιγράψτε αυτό το link:') . '<br><small style="color:#666">' . $resetUrl . '</small></p>
   <hr style="border:1px solid #eee;margin:1.5rem 0">
-  <p style="color:#888;font-size:13px">Αν δεν ζητήσατε επαναφορά κωδικού, αγνοήστε αυτό το email.</p>
+  <p style="color:#888;font-size:13px">' . _t('If you did not request a password reset, please ignore this email.', 'Αν δεν ζητήσατε επαναφορά κωδικού, αγνοήστε αυτό το email.') . '</p>
 </div>';
 
             sendEmail($user['email'], $subject, $body);
@@ -68,11 +68,11 @@ $appName = getSetting('app_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ξεχάσατε τον κωδικό; - <?= h($appName) ?></title>
+    <title><?= _t('Forgot Password?', 'Ξεχάσατε τον κωδικό;') ?> - <?= h($appName) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION ?>" rel="stylesheet">
@@ -101,7 +101,7 @@ $appLogo = getSetting('app_logo', '');
         <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
             <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height:55px;margin-bottom:8px"><br>
         <?php endif; ?>
-        <h4 class="mb-0"><i class="bi bi-key me-2"></i>Ξεχάσατε τον κωδικό;</h4>
+        <h4 class="mb-0"><i class="bi bi-key me-2"></i><?= _t('Forgot Password?', 'Ξεχάσατε τον κωδικό;') ?></h4>
         <p class="mb-0 opacity-75 mt-1 small"><?= h($appName) ?></p>
     </div>
     <div class="p-4">
@@ -109,14 +109,14 @@ $appLogo = getSetting('app_logo', '');
         <?php if ($sent): ?>
             <div class="alert alert-success">
                 <i class="bi bi-check-circle me-2"></i>
-                Αν το email υπάρχει στο σύστημα, θα λάβετε σύντομα οδηγίες επαναφοράς κωδικού.
+                <?= _t('If the email exists in the system, you will receive password reset instructions shortly.', 'Αν το email υπάρχει στο σύστημα, θα λάβετε σύντομα οδηγίες επαναφοράς κωδικού.') ?>
             </div>
             <a href="login.php" class="btn btn-primary w-100">
-                <i class="bi bi-box-arrow-in-right me-2"></i>Επιστροφή στη Σύνδεση
+                <i class="bi bi-box-arrow-in-right me-2"></i><?= _t('Back to Login', 'Επιστροφή στη Σύνδεση') ?>
             </a>
 
         <?php else: ?>
-            <p class="text-muted small mb-3">Εισάγετε το email σας και θα σας στείλουμε σύνδεσμο επαναφοράς κωδικού.</p>
+            <p class="text-muted small mb-3"><?= _t('Enter your email and we will send you a password reset link.', 'Εισάγετε το email σας και θα σας στείλουμε σύνδεσμο επαναφοράς κωδικού.') ?></p>
 
             <?php if ($error): ?>
                 <div class="alert alert-danger"><?= h($error) ?></div>
@@ -134,13 +134,13 @@ $appLogo = getSetting('app_logo', '');
                     </div>
                 </div>
                 <button type="submit" class="btn btn-primary w-100 mb-3">
-                    <i class="bi bi-send me-2"></i>Αποστολή Συνδέσμου
+                    <i class="bi bi-send me-2"></i><?= _t('Send Link', 'Αποστολή Συνδέσμου') ?>
                 </button>
             </form>
 
             <div class="text-center">
                 <a href="login.php" class="text-muted small">
-                    <i class="bi bi-arrow-left me-1"></i>Επιστροφή στη Σύνδεση
+                    <i class="bi bi-arrow-left me-1"></i><?= _t('Back to Login', 'Επιστροφή στη Σύνδεση') ?>
                 </a>
             </div>
         <?php endif; ?>
@@ -150,7 +150,7 @@ $appLogo = getSetting('app_logo', '');
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <footer class="text-center mt-4 pb-3" style="color:rgba(255,255,255,0.7);font-size:0.82rem">
-    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. Με επιφύλαξη παντός δικαιώματος.</div>
+    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. <?= _t('All rights reserved.', 'Με επιφύλαξη παντός δικαιώματος.') ?></div>
     <div class="mt-1">Made with <span style="color:#e74c3c">&hearts;</span> by <strong>Theodore Sfakianakis</strong> &bull; Powered by <a href="https://activeweb.gr" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.85)">ActiveWeb</a></div>
 </footer>
 </body>

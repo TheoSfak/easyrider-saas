@@ -10,7 +10,7 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (!isAdmin()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('inventory-kits.php');
 }
 
@@ -22,13 +22,13 @@ $selectedItemIds = [];
 if ($isEdit) {
     $kit = getInventoryKit($id);
     if (!$kit) {
-        setFlash('error', 'Το σετ δεν βρέθηκε.');
+        setFlash('error', _t('Kit not found.', 'Το σετ δεν βρέθηκε.'));
         redirect('inventory-kits.php');
     }
     $selectedItemIds = array_column($kit['items'], 'id');
 }
 
-$pageTitle = $isEdit ? 'Επεξεργασία Σετ: ' . $kit['name'] : 'Νέο Σετ Εξοπλισμού';
+$pageTitle = $isEdit ? _t('Edit Kit: ', 'Επεξεργασία Σετ: ') . $kit['name'] : _t('New Equipment Kit', 'Νέο Σετ Εξοπλισμού');
 
 // Handle POST
 if (isPost()) {
@@ -46,29 +46,29 @@ if (isPost()) {
     
     // Validation
     $errors = [];
-    if (empty($data['barcode'])) $errors[] = 'Το Barcode είναι υποχρεωτικό.';
-    if (empty($data['name'])) $errors[] = 'Το Όνομα είναι υποχρεωτικό.';
-    if (empty($itemIds)) $errors[] = 'Πρέπει να επιλέξετε τουλάχιστον ένα υλικό για το σετ.';
+    if (empty($data['barcode'])) $errors[] = _t('Barcode is required.', 'Το Barcode είναι υποχρεωτικό.');
+    if (empty($data['name'])) $errors[] = _t('Name is required.', 'Το Όνομα είναι υποχρεωτικό.');
+    if (empty($itemIds)) $errors[] = _t('You must select at least one item for the kit.', 'Πρέπει να επιλέξετε τουλάχιστον ένα υλικό για το σετ.');
     
     // Check barcode uniqueness
     $existing = getInventoryKitByBarcode($data['barcode']);
     if ($existing && (!$isEdit || $existing['id'] != $id)) {
-        $errors[] = 'Το Barcode χρησιμοποιείται ήδη σε άλλο σετ.';
+        $errors[] = _t('Barcode is already used by another kit.', 'Το Barcode χρησιμοποιείται ήδη σε άλλο σετ.');
     }
     
     // Check if barcode is used by a single item
     $existingItem = getInventoryItemByBarcode($data['barcode']);
     if ($existingItem) {
-        $errors[] = 'Το Barcode χρησιμοποιείται ήδη από το μεμονωμένο υλικό: ' . $existingItem['name'];
+        $errors[] = _t('Barcode is already used by the single item: ', 'Το Barcode χρησιμοποιείται ήδη από το μεμονωμένο υλικό: ') . $existingItem['name'];
     }
     
     if (empty($errors)) {
         if ($isEdit) {
             $res = updateInventoryKit($id, $data, $itemIds);
-            $msg = 'Το σετ ενημερώθηκε επιτυχώς.';
+            $msg = _t('Kit updated successfully.', 'Το σετ ενημερώθηκε επιτυχώς.');
         } else {
             $res = createInventoryKit($data, $itemIds);
-            $msg = 'Το σετ δημιουργήθηκε επιτυχώς.';
+            $msg = _t('Kit created successfully.', 'Το σετ δημιουργήθηκε επιτυχώς.');
         }
         
         if ($res['success']) {
@@ -104,7 +104,7 @@ include __DIR__ . '/includes/header.php';
         <i class="bi bi-briefcase me-2"></i><?= h($pageTitle) ?>
     </h1>
     <a href="inventory-kits.php" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
     </a>
 </div>
 
@@ -117,34 +117,34 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label class="form-label">Όνομα Σετ <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= _t('Kit Name', 'Όνομα Σετ') ?> <span class="text-danger">*</span></label>
                             <input type="text" name="name" class="form-control" required
-                                   value="<?= h($kit['name'] ?? '') ?>" placeholder="π.χ. Σακίδιο Πρώτων Βοηθειών #1">
+                                   value="<?= h($kit['name'] ?? '') ?>" placeholder="<?= _t('e.g. First Aid Backpack #1', 'π.χ. Σακίδιο Πρώτων Βοηθειών #1') ?>">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Barcode / QR <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
                                 <input type="text" name="barcode" class="form-control font-monospace" required
-                                       value="<?= h($kit['barcode'] ?? '') ?>" placeholder="Σαρώστε ή πληκτρολογήστε">
+                                       value="<?= h($kit['barcode'] ?? '') ?>" placeholder="<?= _t('Scan or type', 'Σαρώστε ή πληκτρολογήστε') ?>">
                             </div>
-                            <div class="form-text">Πρέπει να είναι μοναδικό σε όλο το σύστημα.</div>
+                            <div class="form-text"><?= _t('Must be unique across the entire system.', 'Πρέπει να είναι μοναδικό σε όλο το σύστημα.') ?></div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea name="description" class="form-control" rows="2"
-                                  placeholder="Προαιρετική περιγραφή του σετ..."><?= h($kit['description'] ?? '') ?></textarea>
+                                  placeholder="<?= _t('Optional kit description...', 'Προαιρετική περιγραφή του σετ...') ?>"><?= h($kit['description'] ?? '') ?></textarea>
                     </div>
                     
                     <hr>
                     
-                    <h5 class="mb-3"><i class="bi bi-box-seam me-2"></i>Περιεχόμενα Σετ <span class="text-danger">*</span></h5>
-                    <p class="text-muted small mb-3">Επιλέξτε τα υλικά που περιλαμβάνονται μόνιμα σε αυτό το σετ. Όταν χρεώνεται το σετ, θα χρεώνονται αυτόματα όλα τα επιλεγμένα υλικά.</p>
+                    <h5 class="mb-3"><i class="bi bi-box-seam me-2"></i><?= _t('Kit Contents', 'Περιεχόμενα Σετ') ?> <span class="text-danger">*</span></h5>
+                    <p class="text-muted small mb-3"><?= _t('Select the items permanently included in this kit. When the kit is checked out, all selected items will be checked out automatically.', 'Επιλέξτε τα υλικά που περιλαμβάνονται μόνιμα σε αυτό το σετ. Όταν χρεώνεται το σετ, θα χρεώνονται αυτόματα όλα τα επιλεγμένα υλικά.') ?></p>
                     
                     <div class="mb-3">
-                        <input type="text" id="itemSearch" class="form-control form-control-sm mb-2" placeholder="Αναζήτηση υλικών...">
+                        <input type="text" id="itemSearch" class="form-control form-control-sm mb-2" placeholder="<?= _t('Search items...', 'Αναζήτηση υλικών...') ?>">
                         <div class="border rounded p-2" style="max-height: 400px; overflow-y: auto;">
                             <?php foreach ($items as $item): ?>
                             <div class="form-check item-row mb-2 pb-2 border-bottom">
@@ -163,9 +163,9 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     
                     <div class="d-flex justify-content-between mt-4">
-                        <a href="inventory-kits.php" class="btn btn-secondary">Ακύρωση</a>
+                        <a href="inventory-kits.php" class="btn btn-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-save me-1"></i>Αποθήκευση Σετ
+                            <i class="bi bi-save me-1"></i><?= _t('Save Kit', 'Αποθήκευση Σετ') ?>
                         </button>
                     </div>
                 </form>
@@ -176,15 +176,15 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-4">
         <div class="card bg-light">
             <div class="card-body">
-                <h6><i class="bi bi-info-circle me-2"></i>Πληροφορίες</h6>
+                <h6><i class="bi bi-info-circle me-2"></i><?= _t('Information', 'Πληροφορίες') ?></h6>
                 <p class="small text-muted">
-                    Τα <strong>Σετ Εξοπλισμού</strong> (Kits) σας επιτρέπουν να ομαδοποιήσετε πολλά υλικά κάτω από ένα κοινό Barcode.
+                    <?= _t('<strong>Equipment Kits</strong> allow you to group multiple items under a single shared Barcode.', 'Τα <strong>Σετ Εξοπλισμού</strong> (Kits) σας επιτρέπουν να ομαδοποιήσετε πολλά υλικά κάτω από ένα κοινό Barcode.') ?>
                 </p>
                 <p class="small text-muted">
-                    Για παράδειγμα, ένα "Σακίδιο Α' Βοηθειών" μπορεί να περιέχει ένα πιεσόμετρο, ένα οξύμετρο και έναν ασύρματο.
+                    <?= _t('For example, a "First Aid Kit" may contain a blood pressure monitor, an oximeter, and a radio.', 'Για παράδειγμα, ένα "Σακίδιο Α\' Βοηθειών" μπορεί να περιέχει ένα πιεσόμετρο, ένα οξύμετρο και έναν ασύρματο.') ?>
                 </p>
                 <p class="small text-muted mb-0">
-                    Όταν σκανάρετε το barcode του σετ στη σελίδα Χρέωσης, το σύστημα θα χρεώσει αυτόματα όλα τα περιεχόμενα υλικά στο μέλος με μία κίνηση.
+                    <?= _t('When you scan the kit barcode on the Checkout page, the system will automatically check out all included items to the member in one action.', 'Όταν σκανάρετε το barcode του σετ στη σελίδα Χρέωσης, το σύστημα θα χρεώσει αυτόματα όλα τα περιεχόμενα υλικά στο μέλος με μία κίνηση.') ?>
                 </p>
             </div>
         </div>

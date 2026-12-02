@@ -10,23 +10,23 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
 if (!canManageInventory()) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('inventory.php');
 }
 
-$pageTitle = 'Τοποθεσίες Υλικών';
+$pageTitle = _t('Item Locations', 'Τοποθεσίες Υλικών');
 
 // Location types
 $locationTypes = [
-    'warehouse' => 'Αποθήκη',
-    'vehicle'   => 'Όχημα',
-    'room'      => 'Δωμάτιο',
-    'other'     => 'Άλλο',
+    'warehouse' => _t('Warehouse', 'Αποθήκη'),
+    'vehicle'   => _t('Vehicle', 'Όχημα'),
+    'room'      => _t('Room', 'Δωμάτιο'),
+    'other'     => _t('Other', 'Άλλο'),
 ];
 
 // Handle POST actions
@@ -42,7 +42,7 @@ if (isPost()) {
         $notes        = trim(post('notes'));
 
         if (empty($name)) {
-            setFlash('error', 'Το όνομα τοποθεσίας είναι υποχρεωτικό.');
+            setFlash('error', _t('Location name is required.', 'Το όνομα τοποθεσίας είναι υποχρεωτικό.'));
         } else {
             try {
                 dbInsert("
@@ -50,9 +50,9 @@ if (isPost()) {
                     VALUES (?, ?, ?, ?, ?)
                 ", [$name, $locationType, $address, $capacity, $notes]);
                 logAudit('inventory_location_create', 'inventory_locations', 0);
-                setFlash('success', 'Η τοποθεσία δημιουργήθηκε: ' . $name);
+                setFlash('success', _t('Location created: ', 'Η τοποθεσία δημιουργήθηκε: ') . $name);
             } catch (Exception $e) {
-                setFlash('error', 'Σφάλμα δημιουργίας τοποθεσίας.');
+                setFlash('error', _t('Error creating location.', 'Σφάλμα δημιουργίας τοποθεσίας.'));
             }
         }
         redirect('inventory-locations.php');
@@ -67,7 +67,7 @@ if (isPost()) {
         $notes        = trim(post('notes'));
 
         if (empty($name)) {
-            setFlash('error', 'Το όνομα τοποθεσίας είναι υποχρεωτικό.');
+            setFlash('error', _t('Location name is required.', 'Το όνομα τοποθεσίας είναι υποχρεωτικό.'));
         } else {
             try {
                 dbExecute("
@@ -76,9 +76,9 @@ if (isPost()) {
                     WHERE id = ?
                 ", [$name, $locationType, $address, $capacity, $notes, $locId]);
                 logAudit('inventory_location_update', 'inventory_locations', $locId);
-                setFlash('success', 'Η τοποθεσία ενημερώθηκε.');
+                setFlash('success', _t('Location updated.', 'Η τοποθεσία ενημερώθηκε.'));
             } catch (Exception $e) {
-                setFlash('error', 'Σφάλμα ενημέρωσης τοποθεσίας.');
+                setFlash('error', _t('Error updating location.', 'Σφάλμα ενημέρωσης τοποθεσίας.'));
             }
         }
         redirect('inventory-locations.php');
@@ -89,7 +89,7 @@ if (isPost()) {
         $isActive = (int)post('is_active');
         dbExecute("UPDATE inventory_locations SET is_active = ? WHERE id = ?", [$isActive, $locId]);
         logAudit('inventory_location_toggle', 'inventory_locations', $locId);
-        setFlash('success', $isActive ? 'Η τοποθεσία ενεργοποιήθηκε.' : 'Η τοποθεσία απενεργοποιήθηκε.');
+        setFlash('success', $isActive ? _t('Location activated.', 'Η τοποθεσία ενεργοποιήθηκε.') : _t('Location deactivated.', 'Η τοποθεσία απενεργοποιήθηκε.'));
         redirect('inventory-locations.php');
     }
 
@@ -98,12 +98,12 @@ if (isPost()) {
         // Check if location has active items
         $itemCount = (int)dbFetchValue("SELECT COUNT(*) FROM inventory_items WHERE location_id = ? AND is_active = 1", [$locId]);
         if ($itemCount > 0) {
-            setFlash('error', 'Δεν μπορεί να διαγραφεί η τοποθεσία γιατί περιέχει ' . $itemCount . ' ενεργά υλικά. Μετακινήστε τα πρώτα.');
+            setFlash('error', _t('Cannot delete location because it contains ' . $itemCount . ' active items. Move them first.', 'Δεν μπορεί να διαγραφεί η τοποθεσία γιατί περιέχει ' . $itemCount . ' ενεργά υλικά. Μετακινήστε τα πρώτα.'));
         } else {
             $loc = dbFetchOne("SELECT name FROM inventory_locations WHERE id = ?", [$locId]);
             dbExecute("DELETE FROM inventory_locations WHERE id = ?", [$locId]);
             logAudit('inventory_location_delete', 'inventory_locations', $locId);
-            setFlash('success', 'Η τοποθεσία «' . ($loc['name'] ?? '') . '» διαγράφηκε.');
+            setFlash('success', _t('Location "' . ($loc['name'] ?? '') . '" deleted.', 'Η τοποθεσία «' . ($loc['name'] ?? '') . '» διαγράφηκε.'));
         }
         redirect('inventory-locations.php');
     }
@@ -137,7 +137,7 @@ include __DIR__ . '/includes/header.php';
         <i class="bi bi-geo-alt me-2"></i><?= h($pageTitle) ?>
     </h1>
     <a href="inventory.php" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Υλικά
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Items', 'Υλικά') ?>
     </a>
 </div>
 
@@ -150,7 +150,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card">
                 <div class="card-body text-center py-5">
                     <i class="bi bi-geo-alt text-muted" style="font-size: 3rem;"></i>
-                    <p class="text-muted mt-3">Δεν υπάρχουν τοποθεσίες. Δημιουργήστε μία.</p>
+                    <p class="text-muted mt-3"><?= _t('No locations found. Create one.', 'Δεν υπάρχουν τοποθεσίες. Δημιουργήστε μία.') ?></p>
                 </div>
             </div>
         <?php else: ?>
@@ -160,10 +160,10 @@ include __DIR__ . '/includes/header.php';
                         <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th>Τοποθεσία</th>
-                                    <th>Τύπος</th>
-                                    <th class="text-center">Υλικά</th>
-                                    <th>Κατάσταση</th>
+                                    <th><?= _t('Location', 'Τοποθεσία') ?></th>
+                                    <th><?= _t('Type', 'Τύπος') ?></th>
+                                    <th class="text-center"><?= _t('Items', 'Υλικά') ?></th>
+                                    <th><?= _t('Status', 'Κατάσταση') ?></th>
                                     <th></th>
                                 </tr>
                             </thead>
@@ -193,14 +193,14 @@ include __DIR__ . '/includes/header.php';
                                         </td>
                                         <td>
                                             <?php if ($loc['is_active']): ?>
-                                                <span class="badge bg-success">Ενεργή</span>
+                                                <span class="badge bg-success"><?= _t('Active', 'Ενεργή') ?></span>
                                             <?php else: ?>
-                                                <span class="badge bg-secondary">Ανενεργή</span>
+                                                <span class="badge bg-secondary"><?= _t('Inactive', 'Ανενεργή') ?></span>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-end">
                                             <div class="btn-group btn-group-sm">
-                                                <a href="?edit=<?= $loc['id'] ?>" class="btn btn-outline-secondary" title="Επεξεργασία">
+                                                <a href="?edit=<?= $loc['id'] ?>" class="btn btn-outline-secondary" title="<?= _t('Edit', 'Επεξεργασία') ?>">
                                                     <i class="bi bi-pencil"></i>
                                                 </a>
                                                 <form method="post" class="d-inline">
@@ -209,18 +209,25 @@ include __DIR__ . '/includes/header.php';
                                                     <input type="hidden" name="location_id" value="<?= $loc['id'] ?>">
                                                     <input type="hidden" name="is_active" value="<?= $loc['is_active'] ? 0 : 1 ?>">
                                                     <button type="submit" class="btn btn-outline-<?= $loc['is_active'] ? 'warning' : 'success' ?>"
-                                                            title="<?= $loc['is_active'] ? 'Απενεργοποίηση' : 'Ενεργοποίηση' ?>"
-                                                            onclick="return confirm('<?= $loc['is_active'] ? 'Απενεργοποίηση' : 'Ενεργοποίηση' ?> τοποθεσίας;')">
+                                                            title="<?= $loc['is_active'] ? _t('Deactivate', 'Απενεργοποίηση') : _t('Activate', 'Ενεργοποίηση') ?>"
+                                                            onclick="return confirm(<?= h(json_encode($loc['is_active'] ? _t('Deactivate location?', 'Απενεργοποίηση τοποθεσίας;') : _t('Activate location?', 'Ενεργοποίηση τοποθεσίας;'))) ?>)">
                                                         <i class="bi bi-<?= $loc['is_active'] ? 'pause' : 'play' ?>"></i>
                                                     </button>
                                                 </form>
+                                                <?php
+                                                $delMsg = _t('Delete location "' . $loc['name'] . '"?', 'Διαγραφή τοποθεσίας «' . $loc['name'] . '»;')
+                                                    . "\n"
+                                                    . ($loc['item_count'] > 0
+                                                        ? _t('Contains ' . $loc['item_count'] . ' items!', 'Περιέχει ' . $loc['item_count'] . ' υλικά!')
+                                                        : _t('Contains no items.', 'Δεν περιέχει υλικά.'));
+                                                ?>
                                                 <form method="post" class="d-inline">
                                                     <?= csrfField() ?>
                                                     <input type="hidden" name="action" value="delete">
                                                     <input type="hidden" name="location_id" value="<?= $loc['id'] ?>">
                                                     <button type="submit" class="btn btn-outline-danger"
-                                                            title="Διαγραφή"
-                                                            onclick="return confirm('Διαγραφή τοποθεσίας «<?= h($loc['name']) ?>»;\n<?= $loc['item_count'] > 0 ? 'Περιέχει ' . $loc['item_count'] . ' υλικά!' : 'Δεν περιέχει υλικά.' ?>')">
+                                                            title="<?= _t('Delete', 'Διαγραφή') ?>"
+                                                            onclick="return confirm(<?= h(json_encode($delMsg)) ?>)">
                                                         <i class="bi bi-trash"></i>
                                                     </button>
                                                 </form>
@@ -242,7 +249,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card-header bg-success text-white">
                 <h5 class="mb-0">
                     <i class="bi bi-<?= $editLoc ? 'pencil' : 'plus-lg' ?> me-1"></i>
-                    <?= $editLoc ? 'Επεξεργασία Τοποθεσίας' : 'Νέα Τοποθεσία' ?>
+                    <?= $editLoc ? _t('Edit Location', 'Επεξεργασία Τοποθεσίας') : _t('New Location', 'Νέα Τοποθεσία') ?>
                 </h5>
             </div>
             <div class="card-body">
@@ -254,14 +261,14 @@ include __DIR__ . '/includes/header.php';
                     <?php endif; ?>
 
                     <div class="mb-3">
-                        <label class="form-label">Όνομα Τοποθεσίας *</label>
+                        <label class="form-label"><?= _t('Location Name', 'Όνομα Τοποθεσίας') ?> *</label>
                         <input type="text" class="form-control" name="name" required
                                value="<?= h($editLoc['name'] ?? '') ?>"
-                               placeholder="π.χ. Κεντρική Αποθήκη, Όχημα ΑΒΓ-1234">
+                               placeholder="<?= _t('e.g. Main Warehouse, Vehicle ABC-1234', 'π.χ. Κεντρική Αποθήκη, Όχημα ΑΒΓ-1234') ?>">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Τύπος</label>
+                        <label class="form-label"><?= _t('Type', 'Τύπος') ?></label>
                         <select class="form-select" name="location_type">
                             <?php foreach ($locationTypes as $key => $label): ?>
                                 <option value="<?= $key ?>" <?= ($editLoc['location_type'] ?? 'warehouse') === $key ? 'selected' : '' ?>>
@@ -272,31 +279,31 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Διεύθυνση</label>
+                        <label class="form-label"><?= _t('Address', 'Διεύθυνση') ?></label>
                         <input type="text" class="form-control" name="address"
                                value="<?= h($editLoc['address'] ?? '') ?>"
-                               placeholder="π.χ. Λεωφ. Κνωσού 120, Ηράκλειο">
+                               placeholder="<?= _t('e.g. 120 Knossou Ave, Heraklion', 'π.χ. Λεωφ. Κνωσού 120, Ηράκλειο') ?>">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Χωρητικότητα</label>
+                        <label class="form-label"><?= _t('Capacity', 'Χωρητικότητα') ?></label>
                         <input type="number" class="form-control" name="capacity" min="0"
                                value="<?= h($editLoc['capacity'] ?? '') ?>"
-                               placeholder="Μέγιστος αριθμός υλικών">
+                               placeholder="<?= _t('Maximum number of items', 'Μέγιστος αριθμός υλικών') ?>">
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Σημειώσεις</label>
+                        <label class="form-label"><?= _t('Notes', 'Σημειώσεις') ?></label>
                         <textarea class="form-control" name="notes" rows="2"
-                                  placeholder="Π.χ. 2ος όροφος, ράφι Α1"><?= h($editLoc['notes'] ?? '') ?></textarea>
+                                  placeholder="<?= _t('e.g. 2nd floor, shelf A1', 'Π.χ. 2ος όροφος, ράφι Α1') ?>"><?= h($editLoc['notes'] ?? '') ?></textarea>
                     </div>
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-success flex-fill">
-                            <i class="bi bi-check-lg me-1"></i><?= $editLoc ? 'Ενημέρωση' : 'Δημιουργία' ?>
+                            <i class="bi bi-check-lg me-1"></i><?= $editLoc ? _t('Update', 'Ενημέρωση') : _t('Create', 'Δημιουργία') ?>
                         </button>
                         <?php if ($editLoc): ?>
-                            <a href="inventory-locations.php" class="btn btn-outline-secondary">Ακύρωση</a>
+                            <a href="inventory-locations.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
                         <?php endif; ?>
                     </div>
                 </form>

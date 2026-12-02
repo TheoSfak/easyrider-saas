@@ -3,7 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requirePermission('training_view');
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Στατιστικά Εξετάσεων';
+$pageTitle = _t('Exam Statistics', 'Στατιστικά Εξετάσεων');
 
 // Get filters
 $filterYear = get('year', 'all');
@@ -246,7 +246,7 @@ include __DIR__ . '/includes/header.php';
         <i class="bi bi-bar-chart-line me-2"></i><?= h($pageTitle) ?>
     </h1>
     <a href="exam-statistics-export.php?<?= http_build_query($_GET) ?>" class="btn btn-success">
-        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Εξαγωγή σε Excel
+        <i class="bi bi-file-earmark-spreadsheet me-1"></i><?= _t('Export to Excel', 'Εξαγωγή σε Excel') ?>
     </a>
 </div>
 
@@ -255,9 +255,9 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-3">
-                <label class="form-label">Χρονιά Σειράς</label>
+                <label class="form-label"><?= _t('Cohort Year', 'Χρονιά Σειράς') ?></label>
                 <select name="year" class="form-select">
-                    <option value="all" <?= $filterYear === 'all' ? 'selected' : '' ?>>Όλες οι Χρονιές</option>
+                    <option value="all" <?= $filterYear === 'all' ? 'selected' : '' ?>><?= _t('All Years', 'Όλες οι Χρονιές') ?></option>
                     <?php foreach ($availableYears as $y): ?>
                         <option value="<?= h($y['cohort_year']) ?>" <?= $filterYear == $y['cohort_year'] ? 'selected' : '' ?>>
                             <?= h($y['cohort_year']) ?>
@@ -267,9 +267,9 @@ include __DIR__ . '/includes/header.php';
             </div>
             
             <div class="col-md-3">
-                <label class="form-label">Κατηγορία</label>
+                <label class="form-label"><?= _t('Category', 'Κατηγορία') ?></label>
                 <select name="category" class="form-select">
-                    <option value="all" <?= $filterCategory === 'all' ? 'selected' : '' ?>>Όλες οι Κατηγορίες</option>
+                    <option value="all" <?= $filterCategory === 'all' ? 'selected' : '' ?>><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= $cat['id'] ?>" <?= $filterCategory == $cat['id'] ? 'selected' : '' ?>>
                             <?= h($cat['name']) ?>
@@ -279,31 +279,31 @@ include __DIR__ . '/includes/header.php';
             </div>
             
             <div class="col-md-2">
-                <label class="form-label">Τύπος</label>
+                <label class="form-label"><?= _t('Type', 'Τύπος') ?></label>
                 <select name="type" class="form-select">
-                    <option value="all" <?= $filterType === 'all' ? 'selected' : '' ?>>Όλα</option>
-                    <option value="exams" <?= $filterType === 'exams' ? 'selected' : '' ?>>Διαγωνίσματα</option>
-                    <option value="quizzes" <?= $filterType === 'quizzes' ? 'selected' : '' ?>>Κουίζ</option>
+                    <option value="all" <?= $filterType === 'all' ? 'selected' : '' ?>><?= _t('All', 'Όλα') ?></option>
+                    <option value="exams" <?= $filterType === 'exams' ? 'selected' : '' ?>><?= _t('Exams', 'Διαγωνίσματα') ?></option>
+                    <option value="quizzes" <?= $filterType === 'quizzes' ? 'selected' : '' ?>><?= _t('Quizzes', 'Κουίζ') ?></option>
                 </select>
             </div>
             
             <div class="col-md-2">
-                <label class="form-label">Κατάσταση</label>
+                <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select name="status" class="form-select">
-                    <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>>Όλα</option>
-                    <option value="passed" <?= $filterStatus === 'passed' ? 'selected' : '' ?>>Επιτυχία</option>
-                    <option value="failed" <?= $filterStatus === 'failed' ? 'selected' : '' ?>>Αποτυχία</option>
+                    <option value="all" <?= $filterStatus === 'all' ? 'selected' : '' ?>><?= _t('All', 'Όλα') ?></option>
+                    <option value="passed" <?= $filterStatus === 'passed' ? 'selected' : '' ?>><?= _t('Passed', 'Επιτυχία') ?></option>
+                    <option value="failed" <?= $filterStatus === 'failed' ? 'selected' : '' ?>><?= _t('Failed', 'Αποτυχία') ?></option>
                 </select>
             </div>
             
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-funnel me-1"></i>Φίλτρο
+                    <i class="bi bi-funnel me-1"></i><?= _t('Filter', 'Φίλτρο') ?>
                 </button>
             </div>
             
             <div class="col-12">
-                <input type="search" name="search" class="form-control" placeholder="Αναζήτηση ονόματος ή τίτλου..." 
+                <input type="search" name="search" class="form-control" placeholder="<?= h(_t('Search by name or title...', 'Αναζήτηση ονόματος ή τίτλου...')) ?>" 
                        value="<?= h($searchTerm) ?>">
             </div>
         </form>
@@ -316,7 +316,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card text-center">
             <div class="card-body">
                 <h2 class="display-4 text-primary mb-0"><?= number_format($stats['total_attempts']) ?></h2>
-                <p class="text-muted mb-0">Συνολικές Προσπάθειες</p>
+                <p class="text-muted mb-0"><?= _t('Total Attempts', 'Συνολικές Προσπάθειες') ?></p>
             </div>
         </div>
     </div>
@@ -325,7 +325,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card text-center">
             <div class="card-body">
                 <h2 class="display-4 text-success mb-0"><?= $stats['pass_rate'] ?>%</h2>
-                <p class="text-muted mb-0">Ποσοστό Επιτυχίας</p>
+                <p class="text-muted mb-0"><?= _t('Pass Rate', 'Ποσοστό Επιτυχίας') ?></p>
                 <small class="text-muted"><?= $stats['total_passed'] ?> / <?= $stats['total_attempts'] ?></small>
             </div>
         </div>
@@ -335,7 +335,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card text-center">
             <div class="card-body">
                 <h2 class="display-4 text-info mb-0"><?= $stats['avg_score'] ?>%</h2>
-                <p class="text-muted mb-0">Μέσος Όρος Βαθμολογίας</p>
+                <p class="text-muted mb-0"><?= _t('Average Score', 'Μέσος Όρος Βαθμολογίας') ?></p>
             </div>
         </div>
     </div>
@@ -343,9 +343,9 @@ include __DIR__ . '/includes/header.php';
     <div class="col-md-3">
         <div class="card text-center">
             <div class="card-body">
-                <h2 class="display-4 text-warning mb-0"><?= floor($stats['avg_time'] / 60) ?>λ</h2>
-                <p class="text-muted mb-0">Μέσος Χρόνος Ολοκλήρωσης</p>
-                <small class="text-muted"><?= $stats['avg_time'] % 60 ?> δευτερόλεπτα</small>
+                <h2 class="display-4 text-warning mb-0"><?= floor($stats['avg_time'] / 60) ?><?= _t('m', 'λ') ?></h2>
+                <p class="text-muted mb-0"><?= _t('Average Completion Time', 'Μέσος Χρόνος Ολοκλήρωσης') ?></p>
+                <small class="text-muted"><?= $stats['avg_time'] % 60 ?> <?= _t('seconds', 'δευτερόλεπτα') ?></small>
             </div>
         </div>
     </div>
@@ -357,12 +357,12 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header bg-primary text-white">
-                <h5 class="mb-0"><i class="bi bi-trophy me-2"></i>Κορυφαίοι σε Βαθμολογία</h5>
+                <h5 class="mb-0"><i class="bi bi-trophy me-2"></i><?= _t('Top Scorers', 'Κορυφαίοι σε Βαθμολογία') ?></h5>
             </div>
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <?php if (empty($topScorers)): ?>
-                        <div class="list-group-item text-muted text-center py-4">Δεν υπάρχουν δεδομένα</div>
+                        <div class="list-group-item text-muted text-center py-4"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></div>
                     <?php else: ?>
                         <?php foreach ($topScorers as $index => $scorer): ?>
                             <div class="list-group-item d-flex justify-content-between align-items-start">
@@ -391,12 +391,12 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header bg-success text-white">
-                <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i>Οι Πιο Γρήγοροι</h5>
+                <h5 class="mb-0"><i class="bi bi-lightning-charge me-2"></i><?= _t('Fastest Completions', 'Οι Πιο Γρήγοροι') ?></h5>
             </div>
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <?php if (empty($fastestCompletions)): ?>
-                        <div class="list-group-item text-muted text-center py-4">Δεν υπάρχουν δεδομένα</div>
+                        <div class="list-group-item text-muted text-center py-4"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></div>
                     <?php else: ?>
                         <?php foreach ($fastestCompletions as $index => $fastest): ?>
                             <div class="list-group-item d-flex justify-content-between align-items-start">
@@ -427,12 +427,12 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-4">
         <div class="card">
             <div class="card-header bg-warning text-dark">
-                <h5 class="mb-0"><i class="bi bi-star-fill me-2"></i>Χρυσός Αετός (Συνδυασμένη Επίδοση)</h5>
+                <h5 class="mb-0"><i class="bi bi-star-fill me-2"></i><?= _t('Golden Eagle (Combined Score)', 'Χρυσός Αετός (Συνδυασμένη Επίδοση)') ?></h5>
             </div>
             <div class="card-body p-0">
                 <div class="list-group list-group-flush">
                     <?php if (empty($goldenEagles)): ?>
-                        <div class="list-group-item text-muted text-center py-4">Δεν υπάρχουν δεδομένα</div>
+                        <div class="list-group-item text-muted text-center py-4"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></div>
                     <?php else: ?>
                         <?php foreach ($goldenEagles as $index => $eagle): ?>
                             <div class="list-group-item d-flex justify-content-between align-items-start">
@@ -447,7 +447,7 @@ include __DIR__ . '/includes/header.php';
                                         <?php endif; ?>
                                     </div>
                                     <small class="text-muted">
-                                        <?= h($eagle['title']) ?> - <?= $eagle['percentage'] ?>% σε 
+                                        <?= h($eagle['title']) ?> - <?= _t($eagle['percentage'] . '% in ', $eagle['percentage'] . '% σε ') ?>
                                         <?= floor($eagle['time_taken_seconds'] / 60) ?>:<?= str_pad($eagle['time_taken_seconds'] % 60, 2, '0', STR_PAD_LEFT) ?>
                                     </small>
                                 </div>
@@ -464,26 +464,26 @@ include __DIR__ . '/includes/header.php';
 <!-- Detailed Results Table -->
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0">Αναλυτικά Αποτελέσματα</h5>
+        <h5 class="mb-0"><?= _t('Detailed Results', 'Αναλυτικά Αποτελέσματα') ?></h5>
     </div>
     <div class="card-body">
         <?php if (empty($results)): ?>
-            <p class="text-muted text-center py-4">Δεν βρέθηκαν αποτελέσματα με τα επιλεγμένα φίλτρα.</p>
+            <p class="text-muted text-center py-4"><?= _t('No results found matching the selected filters.', 'Δεν βρέθηκαν αποτελέσματα με τα επιλεγμένα φίλτρα.') ?></p>
         <?php else: ?>
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
-                            <th>Μέλος</th>
-                            <th>Χρονιά</th>
-                            <th>Τύπος</th>
-                            <th>Τίτλος</th>
-                            <th>Κατηγορία</th>
-                            <th>Ημερομηνία</th>
-                            <th>Βαθμός</th>
-                            <th>Κατάσταση</th>
-                            <th>Χρόνος</th>
-                            <th>Ενέργεια</th>
+                            <th><?= _t('Member', 'Μέλος') ?></th>
+                            <th><?= _t('Year', 'Χρονιά') ?></th>
+                            <th><?= _t('Type', 'Τύπος') ?></th>
+                            <th><?= _t('Title', 'Τίτλος') ?></th>
+                            <th><?= _t('Category', 'Κατηγορία') ?></th>
+                            <th><?= _t('Date', 'Ημερομηνία') ?></th>
+                            <th><?= _t('Score', 'Βαθμός') ?></th>
+                            <th><?= _t('Status', 'Κατάσταση') ?></th>
+                            <th><?= _t('Time', 'Χρόνος') ?></th>
+                            <th><?= _t('Action', 'Ενέργεια') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -497,9 +497,9 @@ include __DIR__ . '/includes/header.php';
                                 <td><?= $result['cohort_year'] ? h($result['cohort_year']) : '<span class="text-muted">-</span>' ?></td>
                                 <td>
                                     <?php if ($result['attempt_type'] === 'EXAM'): ?>
-                                        <span class="badge bg-warning">Διαγώνισμα</span>
+                                        <span class="badge bg-warning"><?= _t('Exam', 'Διαγώνισμα') ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-info">Κουίζ</span>
+                                        <span class="badge bg-info"><?= _t('Quiz', 'Κουίζ') ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= h($result['exam_title'] ?? $result['quiz_title']) ?></td>
@@ -511,9 +511,9 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td>
                                     <?php if ($result['passed']): ?>
-                                        <span class="badge bg-success">Επιτυχία</span>
+                                        <span class="badge bg-success"><?= _t('Passed', 'Επιτυχία') ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-danger">Αποτυχία</span>
+                                        <span class="badge bg-danger"><?= _t('Failed', 'Αποτυχία') ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
@@ -528,7 +528,7 @@ include __DIR__ . '/includes/header.php';
                                         : 'quiz-results.php?attempt_id=' . $result['attempt_id'];
                                     ?>
                                     <a href="<?= $resultsUrl ?>" class="btn btn-sm btn-outline-primary">
-                                        <i class="bi bi-eye"></i> Προβολή
+                                        <i class="bi bi-eye"></i> <?= _t('View', 'Προβολή') ?>
                                     </a>
                                 </td>
                             </tr>

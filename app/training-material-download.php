@@ -5,7 +5,7 @@ requireModuleEnabled('training_nav_enabled');
 
 $id = (int) get('id');
 if (empty($id)) {
-    setFlash('error', 'Μη έγκυρο ID υλικού.');
+    setFlash('error', _t('Invalid material ID.', 'Μη έγκυρο ID υλικού.'));
     redirect('training.php');
 }
 
@@ -13,7 +13,7 @@ if (empty($id)) {
 $material = dbFetchOne("SELECT * FROM training_materials WHERE id = ?", [$id]);
 
 if (!$material) {
-    setFlash('error', 'Το υλικό δεν βρέθηκε.');
+    setFlash('error', _t('Material not found.', 'Το υλικό δεν βρέθηκε.'));
     redirect('training.php');
 }
 
@@ -22,7 +22,7 @@ $safeFile = basename($material['file_path']);
 $filePath = TRAINING_UPLOAD_PATH . $safeFile;
 
 if (!file_exists($filePath)) {
-    setFlash('error', 'Το αρχείο δεν βρέθηκε στον διακομιστή.');
+    setFlash('error', _t('File not found on server.', 'Το αρχείο δεν βρέθηκε στον διακομιστή.'));
     redirect('training.php');
 }
 

@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Οι Αιτήσεις μου';
+$pageTitle = _t('My Participations', 'Οι Αιτήσεις μου');
 $user = getCurrentUser();
 
 // Get all participations for current user
@@ -45,9 +45,9 @@ if (isPost()) {
                 [PARTICIPATION_CANCELED_BY_USER, $prId]
             );
             logAudit('cancel_participation', 'participation_requests', $prId);
-            setFlash('success', 'Η αίτηση ακυρώθηκε.');
+            setFlash('success', _t('Participation request canceled.', 'Η αίτηση ακυρώθηκε.'));
         } else {
-            setFlash('error', 'Δεν μπορείτε να ακυρώσετε αυτή την αίτηση.');
+            setFlash('error', _t('You cannot cancel this request.', 'Δεν μπορείτε να ακυρώσετε αυτή την αίτηση.'));
         }
         redirect('my-participations.php');
     }
@@ -87,12 +87,12 @@ if (isPost()) {
                     }
                     sendNotification(
                         $swap['from_member_id'],
-                        'Αποδοχή Αντικατάστασης',
-                        'Ο/Η ' . $user['name'] . ' αποδέχτηκε το αίτημα αντικατάστασης για: ' . $swap['mission_title'] . '. Αναμένεται έγκριση διαχειριστή.',
+                        _t('Swap Accepted', 'Αποδοχή Αντικατάστασης'),
+                        _t($user['name'] . ' accepted the swap request for: ' . $swap['mission_title'] . '. Pending admin approval.', 'Ο/Η ' . $user['name'] . ' αποδέχτηκε το αίτημα αντικατάστασης για: ' . $swap['mission_title'] . '. Αναμένεται έγκριση διαχειριστή.'),
                         'info', '', 'my-participations.php'
                     );
                 }
-                setFlash('success', 'Αποδεχτήκατε το αίτημα. Αναμένεται η τελική έγκριση από τον διαχειριστή.');
+                setFlash('success', _t('You accepted the request. Final approval from an administrator is pending.', 'Αποδεχτήκατε το αίτημα. Αναμένεται η τελική έγκριση από τον διαχειριστή.'));
             } else {
                 dbExecute(
                     "UPDATE shift_swap_requests SET status = ?, to_member_responded_at = NOW(), updated_at = NOW() WHERE id = ?",
@@ -103,14 +103,14 @@ if (isPost()) {
                 // Notify requester in-app
                 sendNotification(
                     $swap['from_member_id'],
-                    'Άρνηση Αντικατάστασης',
-                    'Ο/Η ' . $user['name'] . ' αρνήθηκε το αίτημα αντικατάστασης για: ' . $swap['mission_title'] . '. Μπορείτε να ζητήσετε άλλο μέλος.',
+                    _t('Swap Declined', 'Άρνηση Αντικατάστασης'),
+                    _t($user['name'] . ' declined the swap request for: ' . $swap['mission_title'] . '. You may request another member.', 'Ο/Η ' . $user['name'] . ' αρνήθηκε το αίτημα αντικατάστασης για: ' . $swap['mission_title'] . '. Μπορείτε να ζητήσετε άλλο μέλος.'),
                     'info', '', 'my-participations.php'
                 );
-                setFlash('warning', 'Αρνηθήκατε το αίτημα αντικατάστασης.');
+                setFlash('warning', _t('You declined the swap request.', 'Αρνηθήκατε το αίτημα αντικατάστασης.'));
             }
         } else {
-            setFlash('error', 'Δεν βρέθηκε το αίτημα αντικατάστασης.');
+            setFlash('error', _t('Swap request not found.', 'Δεν βρέθηκε το αίτημα αντικατάστασης.'));
         }
         redirect('my-participations.php');
     }
@@ -127,7 +127,7 @@ if (isPost()) {
                 [SWAP_CANCELED, $swapId]
             );
             logAudit('swap_canceled', 'shift_swap_requests', $swapId);
-            setFlash('success', 'Το αίτημα αντικατάστασης ακυρώθηκε.');
+            setFlash('success', _t('Swap request canceled.', 'Το αίτημα αντικατάστασης ακυρώθηκε.'));
         }
         redirect('my-participations.php');
     }
@@ -176,14 +176,14 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-list-check me-2"></i>Οι Αιτήσεις μου
+        <i class="bi bi-list-check me-2"></i><?= _t('My Participations', 'Οι Αιτήσεις μου') ?>
     </h1>
     <div class="d-flex gap-2">
         <a href="member-report.php?id=<?= getCurrentUserId() ?>" target="_blank" class="btn btn-outline-secondary">
-            <i class="bi bi-file-earmark-text me-1"></i>Αναφορά Δραστηριότητας
+            <i class="bi bi-file-earmark-text me-1"></i><?= _t('Activity Report', 'Αναφορά Δραστηριότητας') ?>
         </a>
         <a href="missions.php" class="btn btn-primary">
-            <i class="bi bi-search me-1"></i>Αναζήτηση Δράσεων
+            <i class="bi bi-search me-1"></i><?= _t('Browse Rides', 'Αναζήτηση Δράσεων') ?>
         </a>
     </div>
 </div>
@@ -197,13 +197,17 @@ include __DIR__ . '/includes/header.php';
 <div id="liveOpsPanel" class="mb-4">
     <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
         <span class="spinner-grow spinner-grow-sm text-danger" role="status"></span>
-        <strong>Είστε σε ενεργή δράση!</strong> Ενημερώστε την κατάστασή σας και τη θέση σας.
+        <?= _t('<strong>You are on an active ride!</strong> Update your status and location.', '<strong>Είστε σε ενεργή δράση!</strong> Ενημερώστε την κατάστασή σας και τη θέση σας.') ?>
     </div>
 
     <?php foreach ($activeNow as $p): ?>
     <?php
         $fieldStatus = $p['field_status'] ?? null;
-        $statusLabels = ['on_way' => '🚗 Σε Κίνηση', 'on_site' => '✅ Επί Τόπου', 'needs_help' => '🆘 Χρειάζεται Βοήθεια'];
+        $statusLabels = [
+            'on_way' => _t('🚗 On the Way', '🚗 Σε Κίνηση'),
+            'on_site' => _t('✅ On Site', '✅ Επί Τόπου'),
+            'needs_help' => _t('🆘 Needs Help', '🆘 Χρειάζεται Βοήθεια'),
+        ];
         $statusColors = ['on_way' => 'warning', 'on_site' => 'success', 'needs_help' => 'danger'];
     ?>
     <div class="card border-danger mb-3">
@@ -216,7 +220,7 @@ include __DIR__ . '/includes/header.php';
             <?php if ($fieldStatus): ?>
                 <span class="badge bg-light text-dark" id="statusBadge-<?= $p['id'] ?>"><?= $statusLabels[$fieldStatus] ?? '' ?></span>
             <?php else: ?>
-                <span class="badge bg-light text-dark" id="statusBadge-<?= $p['id'] ?>">— Χωρίς κατάσταση</span>
+                <span class="badge bg-light text-dark" id="statusBadge-<?= $p['id'] ?>"><?= _t('— No status', '— Χωρίς κατάσταση') ?></span>
             <?php endif; ?>
         </div>
         <div class="card-body">
@@ -224,35 +228,35 @@ include __DIR__ . '/includes/header.php';
 
                 <!-- GPS Ping -->
                 <div class="col-md-5">
-                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill me-1 text-primary"></i><strong>Αναφορά Θέσης (GPS)</strong></p>
+                    <p class="small text-muted mb-2"><i class="bi bi-geo-alt-fill me-1 text-primary"></i><strong><?= _t('Location Report (GPS)', 'Αναφορά Θέσης (GPS)') ?></strong></p>
                     <button type="button"
                             class="btn btn-primary w-100 btn-ping"
                             data-pr-id="<?= $p['id'] ?>"
                             data-shift-id="<?= $p['shift_id'] ?>"
                             onclick="sendGpsPing(this)">
-                        <i class="bi bi-send-fill me-1"></i>Αποστολή Θέσης
+                        <i class="bi bi-send-fill me-1"></i><?= _t('Send Location', 'Αποστολή Θέσης') ?>
                     </button>
                     <div class="mt-1 small text-muted" id="pingStatus-<?= $p['id'] ?>"></div>
                 </div>
 
                 <!-- Field Status -->
                 <div class="col-md-7">
-                    <p class="small text-muted mb-2"><i class="bi bi-activity me-1 text-success"></i><strong>Κατάσταση Πεδίου</strong></p>
+                    <p class="small text-muted mb-2"><i class="bi bi-activity me-1 text-success"></i><strong><?= _t('Field Status', 'Κατάσταση Πεδίου') ?></strong></p>
                     <div class="btn-group w-100" role="group" id="statusBtns-<?= $p['id'] ?>">
                         <button type="button"
                                 class="btn btn-sm <?= $fieldStatus === 'on_way' ? 'btn-warning' : 'btn-outline-warning' ?>"
                                 onclick="setStatus(this, <?= $p['id'] ?>, 'on_way')">
-                            🚗 Σε Κίνηση
+                            <?= _t('🚗 On the Way', '🚗 Σε Κίνηση') ?>
                         </button>
                         <button type="button"
                                 class="btn btn-sm <?= $fieldStatus === 'on_site' ? 'btn-success' : 'btn-outline-success' ?>"
                                 onclick="setStatus(this, <?= $p['id'] ?>, 'on_site')">
-                            ✅ Επί Τόπου
+                            <?= _t('✅ On Site', '✅ Επί Τόπου') ?>
                         </button>
                         <button type="button"
                                 class="btn btn-sm <?= $fieldStatus === 'needs_help' ? 'btn-danger' : 'btn-outline-danger' ?>"
                                 onclick="setStatus(this, <?= $p['id'] ?>, 'needs_help')">
-                            🆘 Βοήθεια!
+                            <?= _t('🆘 Help!', '🆘 Βοήθεια!') ?>
                         </button>
                     </div>
                 </div>
@@ -268,14 +272,14 @@ include __DIR__ . '/includes/header.php';
 <!-- Incoming Swap Requests -->
 <div class="card mb-4" style="border:2px solid #8e44ad">
     <div class="card-header text-white" style="background:#8e44ad">
-        <h5 class="mb-0"><i class="bi bi-arrow-left-right me-1"></i>Αιτήματα Αντικατάστασης που σας απευθύνονται (<?= count($incomingSwaps) ?>)</h5>
+        <h5 class="mb-0"><i class="bi bi-arrow-left-right me-1"></i><?= _t('Incoming Swap Requests (' . count($incomingSwaps) . ')', 'Αιτήματα Αντικατάστασης που σας απευθύνονται (' . count($incomingSwaps) . ')') ?></h5>
     </div>
     <div class="list-group list-group-flush">
         <?php foreach ($incomingSwaps as $sr): ?>
         <div class="list-group-item">
             <div class="row align-items-center">
                 <div class="col">
-                    <strong><?= h($sr['requester_name']) ?></strong> δεν μπορεί να παραστεί στον Κύκλο Συμμετοχών:
+                    <strong><?= h($sr['requester_name']) ?></strong> <?= _t('cannot attend the shift:', 'δεν μπορεί να παραστεί στον Κύκλο Συμμετοχών:') ?>
                     <div class="mt-1">
                         <i class="bi bi-flag-fill text-primary me-1"></i><?= h($sr['mission_title']) ?> &nbsp;
                         <i class="bi bi-calendar3 me-1 text-muted"></i><?= formatDateTime($sr['start_time'], 'd/m/Y') ?> &nbsp;
@@ -294,17 +298,17 @@ include __DIR__ . '/includes/header.php';
                         <input type="hidden" name="swap_id" value="<?= $sr['id'] ?>">
                         <input type="hidden" name="response" value="accept">
                         <button type="submit" class="btn btn-sm btn-success">
-                            <i class="bi bi-check-lg me-1"></i>Αποδοχή
+                            <i class="bi bi-check-lg me-1"></i><?= _t('Accept', 'Αποδοχή') ?>
                         </button>
                     </form>
                     <form method="post" class="d-inline"
-                          onsubmit="return confirm('Να αρνηθείτε το αίτημα αντικατάστασης;')">
+                          onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Decline this swap request?', 'Να αρνηθείτε το αίτημα αντικατάστασης;')), ENT_QUOTES, 'UTF-8') ?>)">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="respond_swap">
                         <input type="hidden" name="swap_id" value="<?= $sr['id'] ?>">
                         <input type="hidden" name="response" value="decline">
                         <button type="submit" class="btn btn-sm btn-outline-danger">
-                            <i class="bi bi-x-lg me-1"></i>Άρνηση
+                            <i class="bi bi-x-lg me-1"></i><?= _t('Decline', 'Άρνηση') ?>
                         </button>
                     </form>
                 </div>
@@ -321,7 +325,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card bg-warning text-dark">
             <div class="card-body text-center">
                 <h3><?= count($pending) ?></h3>
-                <small>Εκκρεμείς</small>
+                <small><?= _t('Pending', 'Εκκρεμείς') ?></small>
             </div>
         </div>
     </div>
@@ -329,7 +333,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card bg-success text-white">
             <div class="card-body text-center">
                 <h3><?= count($approved) ?></h3>
-                <small>Εγκεκριμένες</small>
+                <small><?= _t('Approved', 'Εγκεκριμένες') ?></small>
             </div>
         </div>
     </div>
@@ -337,7 +341,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card bg-danger text-white">
             <div class="card-body text-center">
                 <h3><?= count($rejected) ?></h3>
-                <small>Απορριφθείσες</small>
+                <small><?= _t('Rejected', 'Απορριφθείσες') ?></small>
             </div>
         </div>
     </div>
@@ -345,7 +349,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card bg-secondary text-white">
             <div class="card-body text-center">
                 <h3><?= count($canceled) ?></h3>
-                <small>Ακυρωμένες</small>
+                <small><?= _t('Canceled', 'Ακυρωμένες') ?></small>
             </div>
         </div>
     </div>
@@ -355,7 +359,7 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($pending)): ?>
 <div class="card mb-4 border-warning">
     <div class="card-header bg-warning text-dark">
-        <h5 class="mb-0"><i class="bi bi-hourglass-split me-1"></i>Εκκρεμείς Αιτήσεις (<?= count($pending) ?>)</h5>
+        <h5 class="mb-0"><i class="bi bi-hourglass-split me-1"></i><?= _t('Pending Requests (' . count($pending) . ')', 'Εκκρεμείς Αιτήσεις (' . count($pending) . ')') ?></h5>
     </div>
     <div class="card-body p-0">
         <!-- Desktop/Tablet table view -->
@@ -363,11 +367,11 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Δράση</th>
-                        <th>Κύκλος Συμμετοχών</th>
-                        <th>Τοποθεσία</th>
-                        <th>Ημ/νία Αίτησης</th>
-                        <th>Ενέργειες</th>
+                        <th><?= _t('Ride', 'Δράση') ?></th>
+                        <th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th>
+                        <th><?= _t('Location', 'Τοποθεσία') ?></th>
+                        <th><?= _t('Request Date', 'Ημ/νία Αίτησης') ?></th>
+                        <th><?= _t('Actions', 'Ενέργειες') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -386,12 +390,12 @@ include __DIR__ . '/includes/header.php';
                             <td><?= h($p['location']) ?></td>
                             <td><?= formatDateTime($p['created_at'], 'd/m/Y H:i') ?></td>
                             <td>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Ακύρωση της αίτησης;')">
+                                <form method="post" class="d-inline" onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Cancel this request?', 'Ακύρωση της αίτησης;')), ENT_QUOTES, 'UTF-8') ?>)">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="cancel">
                                     <input type="hidden" name="participation_id" value="<?= $p['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-x-lg"></i> Ακύρωση
+                                        <i class="bi bi-x-lg"></i> <?= _t('Cancel', 'Ακύρωση') ?>
                                     </button>
                                 </form>
                             </td>
@@ -407,7 +411,7 @@ include __DIR__ . '/includes/header.php';
                     <div class="card-body">
                         <div class="mobile-card-header">
                             <strong><?= h($p['mission_title']) ?></strong>
-                            <span class="badge bg-warning text-dark">Εκκρεμεί</span>
+                            <span class="badge bg-warning text-dark"><?= _t('Pending', 'Εκκρεμεί') ?></span>
                         </div>
                         <?php if ($p['notes']): ?>
                             <div class="mobile-card-row">
@@ -415,24 +419,24 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         <?php endif; ?>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Κύκλος Συμμετοχών</div>
+                            <div class="mobile-card-label"><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></div>
                             <small><i class="bi bi-calendar me-1"></i><?= formatDateTime($p['start_time'], 'd/m/Y') ?> &nbsp;<?= formatDateTime($p['start_time'], 'H:i') ?> - <?= formatDateTime($p['end_time'], 'H:i') ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Τοποθεσία</div>
+                            <div class="mobile-card-label"><?= _t('Location', 'Τοποθεσία') ?></div>
                             <small><i class="bi bi-geo-alt me-1"></i><?= h($p['location']) ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Ημ/νία Αίτησης</div>
+                            <div class="mobile-card-label"><?= _t('Request Date', 'Ημ/νία Αίτησης') ?></div>
                             <small><?= formatDateTime($p['created_at'], 'd/m/Y H:i') ?></small>
                         </div>
                         <div class="mobile-card-actions">
-                            <form method="post" class="w-100" onsubmit="return confirm('Ακύρωση της αίτησης;')">
+                            <form method="post" class="w-100" onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Cancel this request?', 'Ακύρωση της αίτησης;')), ENT_QUOTES, 'UTF-8') ?>)">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="action" value="cancel">
                                 <input type="hidden" name="participation_id" value="<?= $p['id'] ?>">
                                 <button type="submit" class="btn btn-sm btn-outline-danger w-100">
-                                    <i class="bi bi-x-lg me-1"></i>Ακύρωση Αίτησης
+                                    <i class="bi bi-x-lg me-1"></i><?= _t('Cancel Request', 'Ακύρωση Αίτησης') ?>
                                 </button>
                             </form>
                         </div>
@@ -448,7 +452,7 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($approved)): ?>
 <div class="card mb-4 border-success">
     <div class="card-header bg-success text-white">
-        <h5 class="mb-0"><i class="bi bi-check-circle me-1"></i>Εγκεκριμένες Συμμετοχές (<?= count($approved) ?>)</h5>
+        <h5 class="mb-0"><i class="bi bi-check-circle me-1"></i><?= _t('Approved Participations (' . count($approved) . ')', 'Εγκεκριμένες Συμμετοχές (' . count($approved) . ')') ?></h5>
     </div>
     <div class="card-body p-0">
         <!-- Desktop/Tablet table view -->
@@ -456,12 +460,12 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Δράση</th>
-                        <th>Κύκλος Συμμετοχών</th>
-                        <th>Τοποθεσία</th>
-                        <th>Κατάσταση</th>
-                        <th>Εγκρίθηκε</th>
-                        <th>Αντικατάσταση</th>
+                        <th><?= _t('Ride', 'Δράση') ?></th>
+                        <th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th>
+                        <th><?= _t('Location', 'Τοποθεσία') ?></th>
+                        <th><?= _t('Status', 'Κατάσταση') ?></th>
+                        <th><?= _t('Approved', 'Εγκρίθηκε') ?></th>
+                        <th><?= _t('Swap', 'Αντικατάσταση') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -483,41 +487,41 @@ include __DIR__ . '/includes/header.php';
                             <td><?= h($p['location']) ?></td>
                             <td>
                                 <?php if ($p['attended']): ?>
-                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Παρευρέθηκα</span>
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i><?= _t('Attended', 'Παρευρέθηκα') ?></span>
                                 <?php elseif ($isPast): ?>
-                                    <span class="badge bg-secondary">Ολοκληρώθηκε</span>
+                                    <span class="badge bg-secondary"><?= _t('Completed', 'Ολοκληρώθηκε') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-info">Αναμένεται</span>
+                                    <span class="badge bg-info"><?= _t('Upcoming', 'Αναμένεται') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?= formatDateTime($p['decided_at'], 'd/m/Y H:i') ?>
                                 <?php if ($p['decided_by_name']): ?>
-                                    <br><small class="text-muted">από <?= h($p['decided_by_name']) ?></small>
+                                    <br><small class="text-muted"><?= _t('by', 'από') ?> <?= h($p['decided_by_name']) ?></small>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (!$isPast && isset($outgoingSwaps[$p['id']])): ?>
                                     <?php $sw = $outgoingSwaps[$p['id']]; ?>
                                     <?php if ($sw['status'] === SWAP_PENDING_RESPONSE): ?>
-                                        <span class="badge" style="background:#8e44ad">Αναμένει απάντηση</span>
+                                        <span class="badge" style="background:#8e44ad"><?= _t('Awaiting reply', 'Αναμένει απάντηση') ?></span>
                                         <br><small class="text-muted"><?= h($sw['to_member_name']) ?></small>
                                         <form method="post" class="mt-1">
                                             <?= csrfField() ?>
                                             <input type="hidden" name="action" value="cancel_swap">
                                             <input type="hidden" name="swap_id" value="<?= $sw['id'] ?>">
                                             <button type="submit" class="btn btn-xs btn-outline-secondary" style="font-size:.75rem;padding:1px 6px">
-                                                <i class="bi bi-x"></i> Ακύρωση
+                                                <i class="bi bi-x"></i> <?= _t('Cancel', 'Ακύρωση') ?>
                                             </button>
                                         </form>
                                     <?php elseif ($sw['status'] === SWAP_ACCEPTED): ?>
-                                        <span class="badge bg-success">Αποδεχτήκε</span>
+                                        <span class="badge bg-success"><?= _t('Accepted', 'Αποδεχτήκε') ?></span>
                                         <br><small class="text-muted"><?= h($sw['to_member_name']) ?></small><br>
-                                        <small class="text-muted">Αναμένει admin</small>
+                                        <small class="text-muted"><?= _t('Pending admin', 'Αναμένει admin') ?></small>
                                     <?php endif; ?>
                                 <?php elseif (!$isPast && !isset($outgoingSwaps[$p['id']])): ?>
                                     <a href="shift-swap.php?participation_id=<?= $p['id'] ?>" class="btn btn-sm btn-outline-secondary" style="font-size:.8rem">
-                                        <i class="bi bi-arrow-left-right me-1"></i>Αντικατάσταση
+                                        <i class="bi bi-arrow-left-right me-1"></i><?= _t('Swap', 'Αντικατάσταση') ?>
                                     </a>
                                 <?php else: ?>
                                     <span class="text-muted">—</span>
@@ -538,11 +542,11 @@ include __DIR__ . '/includes/header.php';
                             <strong><?= h($p['mission_title']) ?></strong>
                             <div>
                                 <?php if ($p['attended']): ?>
-                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Παρευρέθηκα</span>
+                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i><?= _t('Attended', 'Παρευρέθηκα') ?></span>
                                 <?php elseif ($isPast): ?>
-                                    <span class="badge bg-secondary">Ολοκληρώθηκε</span>
+                                    <span class="badge bg-secondary"><?= _t('Completed', 'Ολοκληρώθηκε') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-info">Αναμένεται</span>
+                                    <span class="badge bg-info"><?= _t('Upcoming', 'Αναμένεται') ?></span>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -552,43 +556,43 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         <?php endif; ?>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Κύκλος Συμμετοχών</div>
+                            <div class="mobile-card-label"><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></div>
                             <small><i class="bi bi-calendar me-1"></i><?= formatDateTime($p['start_time'], 'd/m/Y') ?> &nbsp;<?= formatDateTime($p['start_time'], 'H:i') ?> - <?= formatDateTime($p['end_time'], 'H:i') ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Τοποθεσία</div>
+                            <div class="mobile-card-label"><?= _t('Location', 'Τοποθεσία') ?></div>
                             <small><i class="bi bi-geo-alt me-1"></i><?= h($p['location']) ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Εγκρίθηκε</div>
+                            <div class="mobile-card-label"><?= _t('Approved', 'Εγκρίθηκε') ?></div>
                             <small><?= formatDateTime($p['decided_at'], 'd/m/Y H:i') ?>
                             <?php if ($p['decided_by_name']): ?>
-                                <span class="text-muted">από <?= h($p['decided_by_name']) ?></span>
+                                <span class="text-muted"><?= _t('by', 'από') ?> <?= h($p['decided_by_name']) ?></span>
                             <?php endif; ?></small>
                         </div>
                         <?php if (!$isPast && isset($outgoingSwaps[$p['id']])): ?>
                             <?php $sw = $outgoingSwaps[$p['id']]; ?>
                             <?php if ($sw['status'] === SWAP_PENDING_RESPONSE): ?>
                             <div class="mobile-card-row mt-2">
-                                <span class="badge" style="background:#8e44ad">Εκκρεμεί αίτημα αντικ.</span>
+                                <span class="badge" style="background:#8e44ad"><?= _t('Swap pending', 'Εκκρεμεί αίτημα αντικ.') ?></span>
                                 <small class="text-muted"><?= h($sw['to_member_name']) ?></small>
                                 <form method="post" class="ms-auto">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="cancel_swap">
                                     <input type="hidden" name="swap_id" value="<?= $sw['id'] ?>">
-                                    <button class="btn btn-xs btn-outline-secondary" style="font-size:.75rem;padding:1px 6px"><i class="bi bi-x"></i> Ακύρωση</button>
+                                    <button class="btn btn-xs btn-outline-secondary" style="font-size:.75rem;padding:1px 6px"><i class="bi bi-x"></i> <?= _t('Cancel', 'Ακύρωση') ?></button>
                                 </form>
                             </div>
                             <?php elseif ($sw['status'] === SWAP_ACCEPTED): ?>
                             <div class="mobile-card-row mt-2">
-                                <span class="badge bg-success">Αποδεχτήκε</span>
-                                <small class="text-muted"><?= h($sw['to_member_name']) ?> — αναμένει admin</small>
+                                <span class="badge bg-success"><?= _t('Accepted', 'Αποδεχτήκε') ?></span>
+                                <small class="text-muted"><?= h($sw['to_member_name']) ?> — <?= _t('pending admin', 'αναμένει admin') ?></small>
                             </div>
                             <?php endif; ?>
                         <?php elseif (!$isPast && !isset($outgoingSwaps[$p['id']])): ?>
                         <div class="d-grid mt-2">
                             <a href="shift-swap.php?participation_id=<?= $p['id'] ?>" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-arrow-left-right me-1"></i>Αντικατάσταση
+                                <i class="bi bi-arrow-left-right me-1"></i><?= _t('Swap', 'Αντικατάσταση') ?>
                             </a>
                         </div>
                         <?php endif; ?>
@@ -604,7 +608,7 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($rejected)): ?>
 <div class="card mb-4 border-danger">
     <div class="card-header bg-danger text-white">
-        <h5 class="mb-0"><i class="bi bi-x-circle me-1"></i>Απορριφθείσες Αιτήσεις (<?= count($rejected) ?>)</h5>
+        <h5 class="mb-0"><i class="bi bi-x-circle me-1"></i><?= _t('Rejected Requests (' . count($rejected) . ')', 'Απορριφθείσες Αιτήσεις (' . count($rejected) . ')') ?></h5>
     </div>
     <div class="card-body p-0">
         <!-- Desktop/Tablet table view -->
@@ -612,10 +616,10 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Δράση</th>
-                        <th>Κύκλος Συμμετοχών</th>
-                        <th>Λόγος Απόρριψης</th>
-                        <th>Ημ/νία Απόρριψης</th>
+                        <th><?= _t('Ride', 'Δράση') ?></th>
+                        <th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th>
+                        <th><?= _t('Rejection Reason', 'Λόγος Απόρριψης') ?></th>
+                        <th><?= _t('Rejection Date', 'Ημ/νία Απόρριψης') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -624,7 +628,7 @@ include __DIR__ . '/includes/header.php';
                             <td>
                                 <strong><?= h($p['mission_title']) ?></strong>
                                 <?php if ($p['notes']): ?>
-                                    <br><small class="text-muted"><i class="bi bi-quote me-1"></i>Η αίτησή μου: <?= h($p['notes']) ?></small>
+                                    <br><small class="text-muted"><i class="bi bi-quote me-1"></i><?= _t('My request:', 'Η αίτησή μου:') ?> <?= h($p['notes']) ?></small>
                                 <?php endif; ?>
                             </td>
                             <td>
@@ -637,13 +641,13 @@ include __DIR__ . '/includes/header.php';
                                         <i class="bi bi-info-circle me-1"></i><?= h($p['rejection_reason']) ?>
                                     </span>
                                 <?php else: ?>
-                                    <span class="text-muted">Δεν δόθηκε αιτιολογία</span>
+                                    <span class="text-muted"><?= _t('No reason provided', 'Δεν δόθηκε αιτιολογία') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?= formatDateTime($p['decided_at'], 'd/m/Y H:i') ?>
                                 <?php if ($p['decided_by_name']): ?>
-                                    <br><small class="text-muted">από <?= h($p['decided_by_name']) ?></small>
+                                    <br><small class="text-muted"><?= _t('by', 'από') ?> <?= h($p['decided_by_name']) ?></small>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -658,30 +662,30 @@ include __DIR__ . '/includes/header.php';
                     <div class="card-body">
                         <div class="mobile-card-header">
                             <strong><?= h($p['mission_title']) ?></strong>
-                            <span class="badge bg-danger">Απορρίφθηκε</span>
+                            <span class="badge bg-danger"><?= _t('Rejected', 'Απορρίφθηκε') ?></span>
                         </div>
                         <?php if ($p['notes']): ?>
                             <div class="mobile-card-row">
-                                <small class="text-muted"><i class="bi bi-quote me-1"></i>Η αίτησή μου: <?= h($p['notes']) ?></small>
+                                <small class="text-muted"><i class="bi bi-quote me-1"></i><?= _t('My request:', 'Η αίτησή μου:') ?> <?= h($p['notes']) ?></small>
                             </div>
                         <?php endif; ?>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Κύκλος Συμμετοχών</div>
+                            <div class="mobile-card-label"><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></div>
                             <small><i class="bi bi-calendar me-1"></i><?= formatDateTime($p['start_time'], 'd/m/Y') ?> &nbsp;<?= formatDateTime($p['start_time'], 'H:i') ?> - <?= formatDateTime($p['end_time'], 'H:i') ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Λόγος Απόρριψης</div>
+                            <div class="mobile-card-label"><?= _t('Rejection Reason', 'Λόγος Απόρριψης') ?></div>
                             <?php if ($p['rejection_reason']): ?>
                                 <small class="text-danger"><i class="bi bi-info-circle me-1"></i><?= h($p['rejection_reason']) ?></small>
                             <?php else: ?>
-                                <small class="text-muted">Δεν δόθηκε αιτιολογία</small>
+                                <small class="text-muted"><?= _t('No reason provided', 'Δεν δόθηκε αιτιολογία') ?></small>
                             <?php endif; ?>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Ημ/νία Απόρριψης</div>
+                            <div class="mobile-card-label"><?= _t('Rejection Date', 'Ημ/νία Απόρριψης') ?></div>
                             <small><?= formatDateTime($p['decided_at'], 'd/m/Y H:i') ?>
                             <?php if ($p['decided_by_name']): ?>
-                                <span class="text-muted">από <?= h($p['decided_by_name']) ?></span>
+                                <span class="text-muted"><?= _t('by', 'από') ?> <?= h($p['decided_by_name']) ?></span>
                             <?php endif; ?></small>
                         </div>
                     </div>
@@ -696,7 +700,7 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($canceled)): ?>
 <div class="card mb-4">
     <div class="card-header bg-secondary text-white">
-        <h5 class="mb-0"><i class="bi bi-dash-circle me-1"></i>Ακυρωμένες Αιτήσεις (<?= count($canceled) ?>)</h5>
+        <h5 class="mb-0"><i class="bi bi-dash-circle me-1"></i><?= _t('Canceled Requests (' . count($canceled) . ')', 'Ακυρωμένες Αιτήσεις (' . count($canceled) . ')') ?></h5>
     </div>
     <div class="card-body p-0">
         <!-- Desktop/Tablet table view -->
@@ -704,10 +708,10 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover mb-0">
                 <thead>
                     <tr>
-                        <th>Δράση</th>
-                        <th>Κύκλος Συμμετοχών</th>
-                        <th>Κατάσταση</th>
-                        <th>Ημ/νία</th>
+                        <th><?= _t('Ride', 'Δράση') ?></th>
+                        <th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th>
+                        <th><?= _t('Status', 'Κατάσταση') ?></th>
+                        <th><?= _t('Date', 'Ημ/νία') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -720,9 +724,9 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td>
                                 <?php if ($p['status'] === PARTICIPATION_CANCELED_BY_USER): ?>
-                                    <span class="badge bg-secondary">Ακυρώθηκε από εσάς</span>
+                                    <span class="badge bg-secondary"><?= _t('Canceled by you', 'Ακυρώθηκε από εσάς') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-dark">Ακυρώθηκε από διαχειριστή</span>
+                                    <span class="badge bg-dark"><?= _t('Canceled by administrator', 'Ακυρώθηκε από διαχειριστή') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td><?= formatDateTime($p['updated_at'], 'd/m/Y H:i') ?></td>
@@ -740,18 +744,18 @@ include __DIR__ . '/includes/header.php';
                             <strong><?= h($p['mission_title']) ?></strong>
                             <div>
                                 <?php if ($p['status'] === PARTICIPATION_CANCELED_BY_USER): ?>
-                                    <span class="badge bg-secondary">Από εσάς</span>
+                                    <span class="badge bg-secondary"><?= _t('By you', 'Από εσάς') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-dark">Από διαχειριστή</span>
+                                    <span class="badge bg-dark"><?= _t('By admin', 'Από διαχειριστή') ?></span>
                                 <?php endif; ?>
                             </div>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Κύκλος Συμμετοχών</div>
+                            <div class="mobile-card-label"><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></div>
                             <small><i class="bi bi-calendar me-1"></i><?= formatDateTime($p['start_time'], 'd/m/Y') ?> &nbsp;<?= formatDateTime($p['start_time'], 'H:i') ?> - <?= formatDateTime($p['end_time'], 'H:i') ?></small>
                         </div>
                         <div class="mobile-card-row">
-                            <div class="mobile-card-label">Ημ/νία Ακύρωσης</div>
+                            <div class="mobile-card-label"><?= _t('Cancel Date', 'Ημ/νία Ακύρωσης') ?></div>
                             <small><?= formatDateTime($p['updated_at'], 'd/m/Y H:i') ?></small>
                         </div>
                     </div>
@@ -767,10 +771,10 @@ include __DIR__ . '/includes/header.php';
 <div class="card">
     <div class="card-body text-center py-5">
         <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
-        <h4 class="mt-3">Δεν έχετε υποβάλει αιτήσεις</h4>
-        <p class="text-muted">Αναζητήστε δράσεις για να υποβάλετε την πρώτη σας αίτηση συμμετοχής.</p>
+        <h4 class="mt-3"><?= _t('You have not submitted any requests', 'Δεν έχετε υποβάλει αιτήσεις') ?></h4>
+        <p class="text-muted"><?= _t('Browse rides to submit your first participation request.', 'Αναζητήστε δράσεις για να υποβάλετε την πρώτη σας αίτηση συμμετοχής.') ?></p>
         <a href="missions.php" class="btn btn-primary">
-            <i class="bi bi-search me-1"></i>Αναζήτηση Δράσεων
+            <i class="bi bi-search me-1"></i><?= _t('Browse Rides', 'Αναζήτηση Δράσεων') ?>
         </a>
     </div>
 </div>
@@ -778,15 +782,27 @@ include __DIR__ . '/includes/header.php';
 
 <script>
 let CSRF_TOKEN = '<?= csrfToken() ?>';
+const GPS_I18N = <?= json_encode([
+    'unsupported' => _t('GPS is not supported', 'Το GPS δεν υποστηρίζεται'),
+    'locating' => _t('Locating...', 'Εντοπισμός...'),
+    'sent' => _t('✅ Location sent (', '✅ Θέση εστάλη ('),
+    'send_error' => _t('❌ Send error', '❌ Σφάλμα αποστολής'),
+    'send_location' => _t('Send Location', 'Αποστολή Θέσης'),
+    'perm_denied' => _t('GPS access denied. Check your browser location settings.', 'Η πρόσβαση GPS απορρίφθηκε. Ελέγξτε τις ρυθμίσεις τοποθεσίας του browser σας.'),
+    'perm_help' => _t('Click the 🔒 icon in the address bar → Location → Allow', 'Κλικ στο εικονίδιο 🔒 στη γραμμή διεύθυνσης → Τοποθεσία → Επιτρέπεται'),
+    'unavailable' => _t('Location unavailable. Please enable GPS.', 'Η θέση δεν είναι διαθέσιμη. Ενεργοποιήστε το GPS.'),
+    'timeout' => _t('Location request timed out. Please try again.', 'Λήξη χρόνου εντοπισμού. Δοκιμάστε ξανά.'),
+    'unknown_error' => _t('❌ Unknown GPS error', '❌ Άγνωστο σφάλμα GPS'),
+]) ?>;
 
 // ── GPS Ping ─────────────────────────────────────────────────────────────────
 function sendGpsPing(btn) {
     if (!navigator.geolocation) {
-        showPingStatus(btn.dataset.prId, 'Το GPS δεν υποστηρίζεται', 'danger');
+        showPingStatus(btn.dataset.prId, GPS_I18N.unsupported, 'danger');
         return;
     }
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Εντοπισμός...';
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> ' + GPS_I18N.locating;
 
     navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -800,38 +816,38 @@ function sendGpsPing(btn) {
                 .then(r => r.json())
                 .then(d => {
                     if (d.ok) {
-                        showPingStatus(btn.dataset.prId, '✅ Θέση εστάλη (' + d.ts + ')', 'success');
+                        showPingStatus(btn.dataset.prId, GPS_I18N.sent + d.ts + ')', 'success');
                     } else {
                         showPingStatus(btn.dataset.prId, '❌ ' + d.error, 'danger');
                     }
                 })
-                .catch(() => showPingStatus(btn.dataset.prId, '❌ Σφάλμα αποστολής', 'danger'))
+                .catch(() => showPingStatus(btn.dataset.prId, GPS_I18N.send_error, 'danger'))
                 .finally(() => {
                     btn.disabled = false;
-                    btn.innerHTML = '<i class="bi bi-send-fill me-1"></i>Αποστολή Θέσης';
+                    btn.innerHTML = '<i class="bi bi-send-fill me-1"></i>' + GPS_I18N.send_location;
                 });
         },
         (err) => {
             let msg = '❌ ';
             switch (err.code) {
                 case err.PERMISSION_DENIED:
-                    msg += 'Η πρόσβαση GPS απορρίφθηκε. Ελέγξτε τις ρυθμίσεις τοποθεσίας του browser σας.';
+                    msg += GPS_I18N.perm_denied;
                     // Show help tooltip
-                    showPingStatus(btn.dataset.prId, msg + '<br><small class="text-muted">Κλικ στο εικονίδιο 🔒 στη γραμμή διεύθυνσης → Τοποθεσία → Επιτρέπεται</small>', 'danger');
+                    showPingStatus(btn.dataset.prId, msg + '<br><small class="text-muted">' + GPS_I18N.perm_help + '</small>', 'danger');
                     break;
                 case err.POSITION_UNAVAILABLE:
-                    msg += 'Η θέση δεν είναι διαθέσιμη. Ενεργοποιήστε το GPS.';
+                    msg += GPS_I18N.unavailable;
                     showPingStatus(btn.dataset.prId, msg, 'warning');
                     break;
                 case err.TIMEOUT:
-                    msg += 'Λήξη χρόνου εντοπισμού. Δοκιμάστε ξανά.';
+                    msg += GPS_I18N.timeout;
                     showPingStatus(btn.dataset.prId, msg, 'warning');
                     break;
                 default:
-                    showPingStatus(btn.dataset.prId, '❌ Άγνωστο σφάλμα GPS', 'danger');
+                    showPingStatus(btn.dataset.prId, GPS_I18N.unknown_error, 'danger');
             }
             btn.disabled = false;
-            btn.innerHTML = '<i class="bi bi-send-fill me-1"></i>Αποστολή Θέσης';
+            btn.innerHTML = '<i class="bi bi-send-fill me-1"></i>' + GPS_I18N.send_location;
         },
         { enableHighAccuracy: true, timeout: 10000 }
     );

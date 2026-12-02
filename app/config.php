@@ -133,44 +133,74 @@ define('QUESTION_TYPE_OPEN', 'OPEN_ENDED');
 define('VTYPE_TRAINEE', 'TRAINEE_RESCUER');
 define('VTYPE_RESCUER', 'RESCUER');
 
-// Greek labels (using define for PHP 7+ array constant support)
-define('ROLE_LABELS', [
+// Bilingual display labels (English default; Greek when active language is 'el')
+$__cfgLang = strtolower(trim((string)($_GET['lang'] ?? $_COOKIE['app_lang'] ?? $_SESSION['app_lang'] ?? 'en')));
+$__isElCfg = ($__cfgLang === 'el');
+
+define('ROLE_LABELS', $__isElCfg ? [
     ROLE_SYSTEM_ADMIN => 'Διαχειριστής Συστήματος',
     ROLE_DEPARTMENT_ADMIN => 'Διαχειριστής Τμήματος',
     ROLE_SHIFT_LEADER => 'Road Captain',
     ROLE_MEMBER => 'Μέλος',
+] : [
+    ROLE_SYSTEM_ADMIN => 'System Admin',
+    ROLE_DEPARTMENT_ADMIN => 'Chapter Admin',
+    ROLE_SHIFT_LEADER => 'Road Captain',
+    ROLE_MEMBER => 'Member',
 ]);
 
-define('STATUS_LABELS', [
+define('STATUS_LABELS', $__isElCfg ? [
     STATUS_DRAFT => 'Πρόχειρο',
     STATUS_OPEN => 'Ανοιχτή',
     STATUS_CLOSED => 'Κλειστή',
     STATUS_COMPLETED => 'Ολοκληρωμένη',
     STATUS_CANCELED => 'Ακυρωμένη',
+] : [
+    STATUS_DRAFT => 'Draft',
+    STATUS_OPEN => 'Open',
+    STATUS_CLOSED => 'Closed',
+    STATUS_COMPLETED => 'Completed',
+    STATUS_CANCELED => 'Canceled',
 ]);
 
-define('PARTICIPATION_LABELS', [
+define('PARTICIPATION_LABELS', $__isElCfg ? [
     PARTICIPATION_PENDING => 'Εκκρεμεί',
     PARTICIPATION_APPROVED => 'Εγκεκριμένη',
     PARTICIPATION_REJECTED => 'Απορρίφθηκε',
     PARTICIPATION_CANCELED_BY_USER => 'Ακυρώθηκε από χρήστη',
     PARTICIPATION_CANCELED_BY_ADMIN => 'Ακυρώθηκε από διαχειριστή',
+] : [
+    PARTICIPATION_PENDING => 'Pending',
+    PARTICIPATION_APPROVED => 'Approved',
+    PARTICIPATION_REJECTED => 'Rejected',
+    PARTICIPATION_CANCELED_BY_USER => 'Canceled by Member',
+    PARTICIPATION_CANCELED_BY_ADMIN => 'Canceled by Admin',
 ]);
 
-define('QUESTION_TYPE_LABELS', [
+define('QUESTION_TYPE_LABELS', $__isElCfg ? [
     QUESTION_TYPE_MC => 'Πολλαπλής Επιλογής',
     QUESTION_TYPE_TF => 'Σωστό/Λάθος',
     QUESTION_TYPE_OPEN => 'Ανοιχτή Ερώτηση',
+] : [
+    QUESTION_TYPE_MC => 'Multiple Choice',
+    QUESTION_TYPE_TF => 'True / False',
+    QUESTION_TYPE_OPEN => 'Open Ended',
 ]);
 
-define('MISSION_TYPES', [
+define('MISSION_TYPES', $__isElCfg ? [
     'VOLUNTEER' => 'Βόλτα',
     'MEDICAL' => 'Υποστήριξη',
+] : [
+    'VOLUNTEER' => 'Club Ride',
+    'MEDICAL' => 'Support / Escort',
 ]);
 
-define('MEMBER_TYPE_LABELS', [
+define('MEMBER_TYPE_LABELS', $__isElCfg ? [
     VTYPE_TRAINEE => 'Υποψήφιο Μέλος',
     VTYPE_RESCUER => 'Μέλος Λέσχης',
+] : [
+    VTYPE_TRAINEE => 'Prospect',
+    VTYPE_RESCUER => 'Club Member',
 ]);
 
 define('MEMBER_TYPE_COLORS', [
@@ -227,11 +257,16 @@ define('COMPLAINT_PRIORITY_LOW', 'LOW');
 define('COMPLAINT_PRIORITY_MEDIUM', 'MEDIUM');
 define('COMPLAINT_PRIORITY_HIGH', 'HIGH');
 
-define('COMPLAINT_STATUS_LABELS', [
+define('COMPLAINT_STATUS_LABELS', $__isElCfg ? [
     COMPLAINT_NEW => 'Νέο',
     COMPLAINT_IN_REVIEW => 'Σε Εξέταση',
     COMPLAINT_RESOLVED => 'Επιλύθηκε',
     COMPLAINT_REJECTED => 'Απορρίφθηκε',
+] : [
+    COMPLAINT_NEW => 'New',
+    COMPLAINT_IN_REVIEW => 'In Review',
+    COMPLAINT_RESOLVED => 'Resolved',
+    COMPLAINT_REJECTED => 'Rejected',
 ]);
 
 define('COMPLAINT_STATUS_COLORS', [
@@ -241,19 +276,30 @@ define('COMPLAINT_STATUS_COLORS', [
     COMPLAINT_REJECTED => 'danger',
 ]);
 
-define('COMPLAINT_CATEGORY_LABELS', [
+define('COMPLAINT_CATEGORY_LABELS', $__isElCfg ? [
     COMPLAINT_CAT_MISSION => 'Δράση / Διαδρομή',
     COMPLAINT_CAT_EQUIPMENT => 'Εξοπλισμός',
     COMPLAINT_CAT_BEHAVIOR => 'Συμπεριφορά',
     COMPLAINT_CAT_ADMIN => 'Διοίκηση',
     COMPLAINT_CAT_OTHER => 'Άλλο',
+] : [
+    COMPLAINT_CAT_MISSION => 'Ride / Route',
+    COMPLAINT_CAT_EQUIPMENT => 'Equipment',
+    COMPLAINT_CAT_BEHAVIOR => 'Conduct',
+    COMPLAINT_CAT_ADMIN => 'Administration',
+    COMPLAINT_CAT_OTHER => 'Other',
 ]);
 
-define('COMPLAINT_PRIORITY_LABELS', [
+define('COMPLAINT_PRIORITY_LABELS', $__isElCfg ? [
     COMPLAINT_PRIORITY_LOW => 'Χαμηλή',
     COMPLAINT_PRIORITY_MEDIUM => 'Μεσαία',
     COMPLAINT_PRIORITY_HIGH => 'Υψηλή',
+] : [
+    COMPLAINT_PRIORITY_LOW => 'Low',
+    COMPLAINT_PRIORITY_MEDIUM => 'Medium',
+    COMPLAINT_PRIORITY_HIGH => 'High',
 ]);
+unset($__cfgLang, $__isElCfg);
 
 define('COMPLAINT_PRIORITY_COLORS', [
     COMPLAINT_PRIORITY_LOW => 'secondary',

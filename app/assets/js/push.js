@@ -5,6 +5,7 @@
 var VoPush = (function() {
     'use strict';
 
+    const __isEl = (typeof document !== 'undefined' && document.documentElement.lang === 'el');
     var vapidPublicKey = null;
     var baseUrl = '';
     var swRegistration = null;
@@ -75,9 +76,11 @@ var VoPush = (function() {
             console.error('[VoPush] Subscribe failed:', err);
             var msg = err.toString();
             if (msg.indexOf('push service error') !== -1) {
-                alert('Αποτυχία σύνδεσης με την υπηρεσία push (FCM).\n\nΛύση: Ανοίξτε Chrome Ρυθμίσεις → Ρυθμίσεις ιστότοπου → βρείτε ' + window.location.hostname + ' → Εκκαθάριση & επαναφορά.\nΈπειτα κλείστε και ανοίξτε ξανά το Chrome και δοκιμάστε.');
+                alert(__isEl
+                    ? 'Αποτυχία σύνδεσης με την υπηρεσία push (FCM).\n\nΛύση: Ανοίξτε Chrome Ρυθμίσεις → Ρυθμίσεις ιστότοπου → βρείτε ' + window.location.hostname + ' → Εκκαθάριση & επαναφορά.\nΈπειτα κλείστε και ανοίξτε ξανά το Chrome και δοκιμάστε.'
+                    : 'Failed to connect to the push service (FCM).\n\nFix: Open Chrome Settings → Site settings → find ' + window.location.hostname + ' → Clear & reset.\nThen close and reopen Chrome and try again.');
             } else {
-                alert('[VoPush] Αποτυχία εγγραφής: ' + msg);
+                alert((__isEl ? '[VoPush] Αποτυχία εγγραφής: ' : '[VoPush] Subscription failed: ') + msg);
             }
             if (Notification.permission === 'denied') {
                 updateUI('denied');
@@ -182,37 +185,37 @@ var VoPush = (function() {
 
         switch (state) {
             case 'subscribed':
-                btn.textContent = 'Απενεργοποίηση Push';
+                btn.textContent = __isEl ? 'Απενεργοποίηση Push' : 'Disable Push';
                 btn.className = 'btn btn-outline-danger btn-sm';
                 btn.disabled = false;
                 btn.onclick = function() { unsubscribe(); };
-                if (status) { status.innerHTML = '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Ενεργές</span>'; }
+                if (status) { status.innerHTML = '<span class="badge bg-success"><i class="bi bi-check-circle"></i> ' + (__isEl ? 'Ενεργές' : 'Active') + '</span>'; }
                 if (testBtn) { testBtn.style.display = 'inline-block'; }
                 break;
             case 'unsubscribed':
-                btn.textContent = 'Ενεργοποίηση Push';
+                btn.textContent = __isEl ? 'Ενεργοποίηση Push' : 'Enable Push';
                 btn.className = 'btn btn-primary btn-sm';
                 btn.disabled = false;
                 btn.onclick = function() { subscribe(); };
-                if (status) { status.innerHTML = '<span class="badge bg-secondary"><i class="bi bi-x-circle"></i> Ανενεργές</span>'; }
+                if (status) { status.innerHTML = '<span class="badge bg-secondary"><i class="bi bi-x-circle"></i> ' + (__isEl ? 'Ανενεργές' : 'Inactive') + '</span>'; }
                 if (testBtn) { testBtn.style.display = 'none'; }
                 break;
             case 'denied':
-                btn.textContent = 'Αποκλεισμένες';
+                btn.textContent = __isEl ? 'Αποκλεισμένες' : 'Blocked';
                 btn.className = 'btn btn-secondary btn-sm';
                 btn.disabled = true;
-                if (status) { status.innerHTML = '<span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> Αποκλεισμένες από τον browser</span>'; }
+                if (status) { status.innerHTML = '<span class="badge bg-danger"><i class="bi bi-exclamation-triangle"></i> ' + (__isEl ? 'Αποκλεισμένες από τον browser' : 'Blocked by browser') + '</span>'; }
                 if (testBtn) { testBtn.style.display = 'none'; }
                 break;
             case 'unsupported':
-                btn.textContent = 'Μη διαθέσιμο';
+                btn.textContent = __isEl ? 'Μη διαθέσιμο' : 'Unavailable';
                 btn.className = 'btn btn-secondary btn-sm';
                 btn.disabled = true;
-                if (status) { status.innerHTML = '<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle"></i> Ο browser δεν υποστηρίζει Push</span>'; }
+                if (status) { status.innerHTML = '<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle"></i> ' + (__isEl ? 'Ο browser δεν υποστηρίζει Push' : 'Browser does not support Push') + '</span>'; }
                 if (testBtn) { testBtn.style.display = 'none'; }
                 break;
             case 'loading':
-                btn.textContent = 'Παρακαλώ περιμένετε...';
+                btn.textContent = __isEl ? 'Παρακαλώ περιμένετε...' : 'Please wait...';
                 btn.className = 'btn btn-secondary btn-sm';
                 btn.disabled = true;
                 break;

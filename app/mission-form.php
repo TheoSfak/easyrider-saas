@@ -9,7 +9,7 @@ requirePermission('missions_manage');
 
 $id = (int) get('id');
 $isEdit = !empty($id);
-$pageTitle = $isEdit ? 'Επεξεργασία Δράσης' : 'Νέα Δράση';
+$pageTitle = $isEdit ? _t('Edit Ride', 'Επεξεργασία Δράσης') : _t('New Ride', 'Νέα Δράση');
 
 $user = getCurrentUser();
 $missionTypes = dbFetchAll("SELECT id, name, color, icon FROM mission_types WHERE is_active = 1 ORDER BY sort_order");
@@ -22,13 +22,13 @@ $mission = null;
 if ($isEdit) {
     $mission = dbFetchOne("SELECT * FROM missions WHERE id = ?", [$id]);
     if (!$mission) {
-        setFlash('error', 'Η δράση δεν βρέθηκε.');
+        setFlash('error', _t('Ride not found.', 'Η δράση δεν βρέθηκε.'));
         redirect('missions.php');
     }
     
     // Check permission
     if ($user['role'] === ROLE_DEPARTMENT_ADMIN && $mission['department_id'] != $user['department_id']) {
-        setFlash('error', 'Δεν έχετε δικαίωμα επεξεργασίας αυτής της δράσης.');
+        setFlash('error', _t('You do not have permission to edit this ride.', 'Δεν έχετε δικαίωμα επεξεργασίας αυτής της δράσης.'));
         redirect('missions.php');
     }
 }
@@ -237,12 +237,12 @@ if (isPost()) {
     }
 
     // Validation
-    if (empty($data['title'])) $errors[] = 'Ο τίτλος είναι υποχρεωτικός.';
-    if (empty($data['location'])) $errors[] = 'Η τοποθεσία είναι υποχρεωτική.';
-    if (empty($data['start_datetime'])) $errors[] = 'Η ημερομηνία έναρξης είναι υποχρεωτική.';
-    if (empty($data['end_datetime'])) $errors[] = 'Η ημερομηνία λήξης είναι υποχρεωτική.';
+    if (empty($data['title'])) $errors[] = _t('Title is required.', 'Ο τίτλος είναι υποχρεωτικός.');
+    if (empty($data['location'])) $errors[] = _t('Location is required.', 'Η τοποθεσία είναι υποχρεωτική.');
+    if (empty($data['start_datetime'])) $errors[] = _t('Start date is required.', 'Η ημερομηνία έναρξης είναι υποχρεωτική.');
+    if (empty($data['end_datetime'])) $errors[] = _t('End date is required.', 'Η ημερομηνία λήξης είναι υποχρεωτική.');
     if ($data['maps_link'] !== '' && !filter_var($data['maps_link'], FILTER_VALIDATE_URL)) {
-        $errors[] = 'Ο σύνδεσμος Google Maps δεν είναι έγκυρος.';
+        $errors[] = _t('The Google Maps link is not valid.', 'Ο σύνδεσμος Google Maps δεν είναι έγκυρος.');
     }
 
     // Recurring fields (create-only)
@@ -251,10 +251,10 @@ if (isPost()) {
     $recurEndDate = post('recur_end_date');  // Y-m-d
     if ($isRecurring) {
         if (!in_array($recurType, ['weekly', 'random_days', 'interval'])) {
-            $errors[] = 'Επιλέξτε έγκυρο τύπο επανάληψης.';
+            $errors[] = _t('Please select a valid recurrence type.', 'Επιλέξτε έγκυρο τύπο επανάληψης.');
         }
         if (empty($recurEndDate)) {
-            $errors[] = 'Η ημερομηνία λήξης σειράς είναι υποχρεωτική.';
+            $errors[] = _t('Series end date is required.', 'Η ημερομηνία λήξης σειράς είναι υποχρεωτική.');
         }
     }
     
@@ -289,7 +289,7 @@ if (isPost()) {
                 saveMissionDaysForMission($id, $missionDaysData);
 
                 logAudit('update', 'missions', $id, $mission, $data);
-                setFlash('success', 'Η δράση ενημερώθηκε επιτυχώς.');
+                setFlash('success', _t('Ride updated successfully.', 'Η δράση ενημερώθηκε επιτυχώς.'));
             } else {
                 if ($isRecurring) {
                     // ── RECURRING MISSIONS ──────────────────────────────────────────
@@ -308,7 +308,7 @@ if (isPost()) {
                             fn($d) => $d >= 1 && $d <= 7
                         )));
                         if (empty($rawWeekdays)) {
-                            throw new Exception('Επιλέξτε τουλάχιστον μία ημέρα εβδομάδας.');
+                            throw new Exception(_t('Select at least one day of the week.', 'Επιλέξτε τουλάχιστον μία ημέρα εβδομάδας.'));
                         }
                         $cursor = clone $startDateOnly;
                         while ($cursor <= $endDateSeries) {
@@ -332,7 +332,7 @@ if (isPost()) {
                         $recurDates = array_values(array_unique($recurDates));
                         sort($recurDates);
                         if (empty($recurDates)) {
-                            throw new Exception('Επιλέξτε τουλάχιστον μία ημερομηνία στο καθορισμένο εύρος.');
+                            throw new Exception(_t('Select at least one date in the specified range.', 'Επιλέξτε τουλάχιστον μία ημερομηνία στο καθορισμένο εύρος.'));
                         }
                         $meta = ['random_dates' => $recurDates];
 
@@ -350,10 +350,10 @@ if (isPost()) {
                     }
 
                     if (count($recurDates) > 100) {
-                        throw new Exception('Υπέρβαση ορίου 100 δράσεων ανά σειρά (βρέθηκαν ' . count($recurDates) . '). Μειώστε το εύρος ημερομηνιών.');
+                        throw new Exception(_t('Exceeded limit of 100 rides per series (found ' . count($recurDates) . '). Reduce the date range.', 'Υπέρβαση ορίου 100 δράσεων ανά σειρά (βρέθηκαν ' . count($recurDates) . '). Μειώστε το εύρος ημερομηνιών.'));
                     }
                     if (empty($recurDates)) {
-                        throw new Exception('Δεν βρέθηκαν ημερομηνίες στο εύρος που ορίσατε.');
+                        throw new Exception(_t('No dates found in the specified range.', 'Δεν βρέθηκαν ημερομηνίες στο εύρος που ορίσατε.'));
                     }
 
                     // Insert recurrence record
@@ -407,7 +407,7 @@ if (isPost()) {
 
                     $firstDate = formatDateGreek($recurDates[0]);
                     $lastDate  = formatDateGreek(end($recurDates));
-                    setFlash('success', 'Δημιουργήθηκαν ' . $createdCount . ' δράσεις σε νέα σειρά (' . $firstDate . ' – ' . $lastDate . ').');
+                    setFlash('success', _t('Created ' . $createdCount . ' rides in a new series (' . $firstDate . ' – ' . $lastDate . ').', 'Δημιουργήθηκαν ' . $createdCount . ' δράσεις σε νέα σειρά (' . $firstDate . ' – ' . $lastDate . ').'));
                     redirect('missions.php');
 
                 } else {
@@ -435,14 +435,14 @@ if (isPost()) {
                     saveMissionDaysForMission($newId, $missionDaysData);
 
                     logAudit('create', 'missions', $newId, null, $data);
-                    setFlash('success', 'Η δράση δημιουργήθηκε επιτυχώς.');
+                    setFlash('success', _t('Ride created successfully.', 'Η δράση δημιουργήθηκε επιτυχώς.'));
                     redirect('mission-view.php?id=' . $newId);
                 }
             }
             
             redirect('missions.php');
         } catch (Exception $e) {
-            $errors[] = 'Σφάλμα αποθήκευσης: ' . $e->getMessage();
+            $errors[] = _t('Save error: ', 'Σφάλμα αποθήκευσης: ') . $e->getMessage();
         }
     }
 }
@@ -530,7 +530,7 @@ include __DIR__ . '/includes/header.php';
         <i class="bi bi-flag me-2"></i><?= h($pageTitle) ?>
     </h1>
     <a href="missions.php" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
     </a>
 </div>
 
@@ -551,23 +551,23 @@ include __DIR__ . '/includes/header.php';
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Βασικές Πληροφορίες</h5>
+                    <h5 class="mb-0"><?= _t('Basic Information', 'Βασικές Πληροφορίες') ?></h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label for="title" class="form-label">Τίτλος *</label>
+                        <label for="title" class="form-label"><?= _t('Title *', 'Τίτλος *') ?></label>
                         <input type="text" class="form-control" id="title" name="title" 
                                value="<?= h($mission['title'] ?? post('title')) ?>" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="description" class="form-label">Περιγραφή</label>
+                        <label for="description" class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea class="form-control summernote-basic" id="description" name="description"><?= h($mission['description'] ?? post('description')) ?></textarea>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-12 mb-3">
-                            <label for="mission_type_id" class="form-label">Τύπος Δράσης</label>
+                            <label for="mission_type_id" class="form-label"><?= _t('Ride Type', 'Τύπος Δράσης') ?></label>
                             <select class="form-select" id="mission_type_id" name="mission_type_id">
                                 <?php foreach ($missionTypes as $mt): ?>
                                     <option value="<?= $mt['id'] ?>" <?= ($mission['mission_type_id'] ?? post('mission_type_id', 1)) == $mt['id'] ? 'selected' : '' ?>>
@@ -582,35 +582,35 @@ include __DIR__ . '/includes/header.php';
             
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Τοποθεσία & Χρόνος</h5>
+                    <h5 class="mb-0"><?= _t('Location & Time', 'Τοποθεσία & Χρόνος') ?></h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label for="location" class="form-label">Τοποθεσία *</label>
+                        <label for="location" class="form-label"><?= _t('Location *', 'Τοποθεσία *') ?></label>
                         <input type="text" class="form-control" id="location" name="location" 
                                value="<?= h($mission['location'] ?? post('location')) ?>" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="location_details" class="form-label">Λεπτομέρειες Τοποθεσίας</label>
+                        <label for="location_details" class="form-label"><?= _t('Location Details', 'Λεπτομέρειες Τοποθεσίας') ?></label>
                         <input type="text" class="form-control" id="location_details" name="location_details" 
                                value="<?= h($mission['location_details'] ?? post('location_details')) ?>"
-                               placeholder="π.χ. Είσοδος από την οδό...">
+                               placeholder="<?= h(_t('e.g. Entrance from street...', 'π.χ. Είσοδος από την οδό...')) ?>">
                     </div>
                     
                     <div class="mb-3">
                         <label for="maps_link" class="form-label">
-                            <i class="bi bi-geo-alt-fill text-danger me-1"></i>Σύνδεσμος Google Maps
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i><?= _t('Google Maps Link', 'Σύνδεσμος Google Maps') ?>
                         </label>
                         <div class="input-group">
                             <input type="url" class="form-control" id="maps_link" name="maps_link"
-                                   placeholder="https://maps.app.goo.gl/... ή https://www.google.com/maps?q=..."
+                                   placeholder="<?= h(_t('https://maps.app.goo.gl/... or https://www.google.com/maps?q=...', 'https://maps.app.goo.gl/... ή https://www.google.com/maps?q=...')) ?>"
                                    value="<?= h($mission['maps_link'] ?? post('maps_link')) ?>">
-                            <button type="button" class="btn btn-outline-secondary" id="parseMapsBtn" title="Εξαγωγή συντεταγμένων">
+                            <button type="button" class="btn btn-outline-secondary" id="parseMapsBtn" title="<?= h(_t('Extract coordinates', 'Εξαγωγή συντεταγμένων')) ?>">
                                 <i class="bi bi-crosshair"></i>
                             </button>
                         </div>
-                        <div class="form-text">Επικολλήστε έναν σύνδεσμο από Google Maps για χάρτη και ακριβή πρόβλεψη καιρού.</div>
+                        <div class="form-text"><?= _t('Paste a Google Maps link for a map and accurate weather forecast.', 'Επικολλήστε έναν σύνδεσμο από Google Maps για χάρτη και ακριβή πρόβλεψη καιρού.') ?></div>
                         <div id="mapsParseStatus" class="mt-1"></div>
                     </div>
 
@@ -623,33 +623,33 @@ include __DIR__ . '/includes/header.php';
                     <input type="hidden" id="route_provider" name="route_provider" value="<?= h($routeProviderInitial) ?>">
 
                     <div class="mb-3">
-                        <label class="form-label"><i class="bi bi-signpost-split me-1 text-primary"></i>Διαδρομή Δράσης</label>
+                        <label class="form-label"><i class="bi bi-signpost-split me-1 text-primary"></i><?= _t('Ride Route', 'Διαδρομή Δράσης') ?></label>
                         <div id="multiDayTabsWrap" style="<?= $isMultiDayInitial ? '' : 'display:none;' ?>" class="mb-3 p-2 border rounded bg-light">
                             <ul class="nav nav-pills mb-2" id="missionDayTabs"></ul>
                             <div class="row g-2">
                                 <div class="col-md-6">
-                                    <label class="form-label small text-muted mb-1">Τίτλος ημέρας (προαιρετικό)</label>
-                                    <input type="text" class="form-control form-control-sm" id="dayTitleInput" maxlength="160" placeholder="π.χ. Ηράκλειο &rarr; Ρέθυμνο">
+                                    <label class="form-label small text-muted mb-1"><?= _t('Day title (optional)', 'Τίτλος ημέρας (προαιρετικό)') ?></label>
+                                    <input type="text" class="form-control form-control-sm" id="dayTitleInput" maxlength="160" placeholder="<?= h(_t('e.g. Heraklion -> Rethymno', 'π.χ. Ηράκλειο → Ρέθυμνο')) ?>">
                                 </div>
                                 <div class="col-md-6">
-                                    <label class="form-label small text-muted mb-1">Διανυκτέρευση (προαιρετικό)</label>
-                                    <input type="text" class="form-control form-control-sm" id="dayOvernightInput" maxlength="500" placeholder="π.χ. Ξενοδοχείο Χ, Ρέθυμνο">
+                                    <label class="form-label small text-muted mb-1"><?= _t('Overnight stay (optional)', 'Διανυκτέρευση (προαιρετικό)') ?></label>
+                                    <input type="text" class="form-control form-control-sm" id="dayOvernightInput" maxlength="500" placeholder="<?= h(_t('e.g. Hotel X, Rethymno', 'π.χ. Ξενοδοχείο Χ, Ρέθυμνο')) ?>">
                                 </div>
                             </div>
                         </div>
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="routeUndoBtn">
-                                <i class="bi bi-arrow-counterclockwise me-1"></i>Αναίρεση
+                                <i class="bi bi-arrow-counterclockwise me-1"></i><?= _t('Undo', 'Αναίρεση') ?>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-danger" id="routeClearBtn">
-                                <i class="bi bi-trash me-1"></i>Καθαρισμός
+                                <i class="bi bi-trash me-1"></i><?= _t('Clear', 'Καθαρισμός') ?>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#routeFullscreenModal">
-                                <i class="bi bi-arrows-fullscreen me-1"></i>Μεγάλος χάρτης
+                                <i class="bi bi-arrows-fullscreen me-1"></i><?= _t('Large Map', 'Μεγάλος χάρτης') ?>
                             </button>
-                            <span class="badge bg-light text-dark border route-point-count" id="routePointCount">0 σημεία</span>
+                            <span class="badge bg-light text-dark border route-point-count" id="routePointCount"><?= _t('0 points', '0 σημεία') ?></span>
                         </div>
-                        <div class="form-text mb-2">Κλικ στον χάρτη: νέα στάση. <kbd>Ctrl</kbd>+κλικ (<kbd>⌘</kbd>+κλικ σε Mac): αναδιαμόρφωση της υπάρχουσας διαδρομής από εκεί, χωρίς νέα στάση.</div>
+                        <div class="form-text mb-2"><?= _t('Click on the map: new stop. <kbd>Ctrl</kbd>+click (<kbd>⌘</kbd>+click on Mac): reshape existing route from there, without a new stop.', 'Κλικ στον χάρτη: νέα στάση. <kbd>Ctrl</kbd>+κλικ (<kbd>⌘</kbd>+κλικ σε Mac): αναδιαμόρφωση της υπάρχουσας διαδρομής από εκεί, χωρίς νέα στάση.') ?></div>
                         <div class="d-flex flex-wrap gap-2 mb-2 small" id="routeMetricsSummary" style="display:none;"></div>
                         <div id="routeEditorMap"></div>
                         <div class="mt-3" id="routePointList"></div>
@@ -658,13 +658,13 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Έναρξη *</label>
+                            <label class="form-label"><?= _t('Start *', 'Έναρξη *') ?></label>
                             <div class="input-group">
                                 <input type="hidden" id="start_datetime" name="start_datetime"
                                        value="<?= h($startDate ?: post('start_datetime')) ?>" required>
                                 <input type="text" id="start_datetime_display" class="form-control bg-white"
                                        value="<?= h($startDate ?: post('start_datetime')) ?>"
-                                       placeholder="ηη/μμ/εεεε ωω:λλ" readonly
+                                       placeholder="<?= h(_t('dd/mm/yyyy hh:mm', 'ηη/μμ/εεεε ωω:λλ')) ?>" readonly
                                        style="cursor:pointer;" onclick="openDateModal('start')" required>
                                 <button type="button" class="btn btn-outline-secondary" onclick="openDateModal('start')" tabindex="-1">
                                     <i class="bi bi-calendar3"></i>
@@ -672,13 +672,13 @@ include __DIR__ . '/includes/header.php';
                             </div>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Λήξη *</label>
+                            <label class="form-label"><?= _t('End *', 'Λήξη *') ?></label>
                             <div class="input-group">
                                 <input type="hidden" id="end_datetime" name="end_datetime"
                                        value="<?= h($endDate ?: post('end_datetime')) ?>" required>
                                 <input type="text" id="end_datetime_display" class="form-control bg-white"
                                        value="<?= h($endDate ?: post('end_datetime')) ?>"
-                                       placeholder="ηη/μμ/εεεε ωω:λλ" readonly
+                                       placeholder="<?= h(_t('dd/mm/yyyy hh:mm', 'ηη/μμ/εεεε ωω:λλ')) ?>" readonly
                                        style="cursor:pointer;" onclick="openDateModal('end')" required>
                                 <button type="button" class="btn btn-outline-secondary" onclick="openDateModal('end')" tabindex="-1">
                                     <i class="bi bi-calendar3"></i>
@@ -691,17 +691,17 @@ include __DIR__ . '/includes/header.php';
             
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Επιπλέον Πληροφορίες</h5>
+                    <h5 class="mb-0"><?= _t('Additional Information', 'Επιπλέον Πληροφορίες') ?></h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label for="requirements" class="form-label">Απαιτήσεις</label>
+                        <label for="requirements" class="form-label"><?= _t('Requirements', 'Απαιτήσεις') ?></label>
                         <textarea class="form-control" id="requirements" name="requirements" rows="3"
-                                  placeholder="π.χ. Απαιτείται κράνος, επικοινωνία, εμπειρία σε ομαδική διαδρομή..."><?= h($mission['requirements'] ?? post('requirements')) ?></textarea>
+                                  placeholder="<?= h(_t('e.g. Helmet required, intercom, group riding experience...', 'π.χ. Απαιτείται κράνος, επικοινωνία, εμπειρία σε ομαδική διαδρομή...')) ?>"><?= h($mission['requirements'] ?? post('requirements')) ?></textarea>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="notes" class="form-label">Σημειώσεις</label>
+                        <label for="notes" class="form-label"><?= _t('Notes', 'Σημειώσεις') ?></label>
                         <textarea class="form-control" id="notes" name="notes" rows="3"><?= h($mission['notes'] ?? post('notes')) ?></textarea>
                     </div>
                 </div>
@@ -712,20 +712,21 @@ include __DIR__ . '/includes/header.php';
         <div class="col-lg-4">
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Κατάσταση</h5>
+                    <h5 class="mb-0"><?= _t('Status', 'Κατάσταση') ?></h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label for="status" class="form-label">Κατάσταση</label>
+                        <label for="status" class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                         <select class="form-select" id="status" name="status">
                             <?php 
                             $allowedStatuses = [STATUS_DRAFT, STATUS_OPEN];
                             if ($isEdit && in_array($mission['status'], [STATUS_CLOSED, STATUS_COMPLETED, STATUS_CANCELED])) {
                                 $allowedStatuses[] = $mission['status'];
                             }
+                            $localizedStatusLabels = getLocalizedStatusLabels();
                             foreach ($allowedStatuses as $s): ?>
                                 <option value="<?= $s ?>" <?= ($mission['status'] ?? post('status', STATUS_DRAFT)) === $s ? 'selected' : '' ?>>
-                                    <?= h($GLOBALS['STATUS_LABELS'][$s]) ?>
+                                    <?= h($localizedStatusLabels[$s] ?? $GLOBALS['STATUS_LABELS'][$s]) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -735,21 +736,21 @@ include __DIR__ . '/includes/header.php';
                         <input class="form-check-input" type="checkbox" id="is_urgent" name="is_urgent" 
                                <?= ($mission['is_urgent'] ?? post('is_urgent')) ? 'checked' : '' ?>>
                         <label class="form-check-label" for="is_urgent">
-                            <i class="bi bi-exclamation-triangle text-danger"></i> Επείγουσα Δράση
+                            <i class="bi bi-exclamation-triangle text-danger"></i> <?= _t('Urgent Ride', 'Επείγουσα Δράση') ?>
                         </label>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="responsible_user_id" class="form-label">Υπεύθυνος Δράσης</label>
+                        <label for="responsible_user_id" class="form-label"><?= _t('Ride Leader', 'Υπεύθυνος Δράσης') ?></label>
                         <select class="form-select" id="responsible_user_id" name="responsible_user_id">
-                            <option value="">Χωρίς υπεύθυνο</option>
+                            <option value=""><?= _t('No leader assigned', 'Χωρίς υπεύθυνο') ?></option>
                             <?php foreach ($allMembers as $v): ?>
                                 <option value="<?= $v['id'] ?>" <?= ($mission['responsible_user_id'] ?? '') == $v['id'] ? 'selected' : '' ?>>
                                     <?= h($v['name']) ?> (<?= h($GLOBALS['ROLE_LABELS'][$v['role']]) ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
-                        <small class="text-muted">Επιλέξτε υπεύθυνο για τη δράση</small>
+                        <small class="text-muted"><?= _t('Select a leader for the ride', 'Επιλέξτε υπεύθυνο για τη δράση') ?></small>
                     </div>
                 </div>
             </div>
@@ -761,36 +762,36 @@ include __DIR__ . '/includes/header.php';
                         <input class="form-check-input" type="checkbox" id="is_recurring" name="is_recurring"
                                onchange="toggleRecurring(this.checked)">
                         <label class="form-check-label fw-semibold" for="is_recurring">
-                            <i class="bi bi-arrow-repeat me-1 text-info"></i>Επαναλαμβανόμενη Δράση
+                            <i class="bi bi-arrow-repeat me-1 text-info"></i><?= _t('Recurring Ride', 'Επαναλαμβανόμενη Δράση') ?>
                         </label>
-                        <small class="text-muted d-block ms-4">Δημιουργεί αυτόματα πολλές δράσεις με βάση χρονοδιάγραμμα</small>
+                        <small class="text-muted d-block ms-4"><?= _t('Automatically creates multiple rides based on a schedule', 'Δημιουργεί αυτόματα πολλές δράσεις με βάση χρονοδιάγραμμα') ?></small>
                     </div>
                 </div>
                 <div class="card-body" id="recurringBody" style="display:none;">
 
                     <!-- Type selector -->
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Τύπος Επανάληψης</label>
+                        <label class="form-label fw-semibold"><?= _t('Recurrence Type', 'Τύπος Επανάληψης') ?></label>
                         <div class="d-flex flex-wrap gap-2">
                             <div class="form-check form-check-inline border rounded px-3 py-2">
                                 <input class="form-check-input" type="radio" name="recur_type" id="recurTypeWeekly"
                                        value="weekly" checked onchange="switchRecurType('weekly')">
                                 <label class="form-check-label" for="recurTypeWeekly">
-                                    <i class="bi bi-calendar-week me-1"></i>Εβδομαδιαία
+                                    <i class="bi bi-calendar-week me-1"></i><?= _t('Weekly', 'Εβδομαδιαία') ?>
                                 </label>
                             </div>
                             <div class="form-check form-check-inline border rounded px-3 py-2">
                                 <input class="form-check-input" type="radio" name="recur_type" id="recurTypeRandom"
                                        value="random_days" onchange="switchRecurType('random_days')">
                                 <label class="form-check-label" for="recurTypeRandom">
-                                    <i class="bi bi-calendar3 me-1"></i>Επιλεγμένες ημερομηνίες
+                                    <i class="bi bi-calendar3 me-1"></i><?= _t('Selected dates', 'Επιλεγμένες ημερομηνίες') ?>
                                 </label>
                             </div>
                             <div class="form-check form-check-inline border rounded px-3 py-2">
                                 <input class="form-check-input" type="radio" name="recur_type" id="recurTypeInterval"
                                        value="interval" onchange="switchRecurType('interval')">
                                 <label class="form-check-label" for="recurTypeInterval">
-                                    <i class="bi bi-arrow-right-circle me-1"></i>Κάθε N ημέρες
+                                    <i class="bi bi-arrow-right-circle me-1"></i><?= _t('Every N days', 'Κάθε N ημέρες') ?>
                                 </label>
                             </div>
                         </div>
@@ -798,10 +799,12 @@ include __DIR__ . '/includes/header.php';
 
                     <!-- Weekly panel -->
                     <div id="recurPanelWeekly" class="mb-3">
-                        <label class="form-label fw-semibold">Ημέρες Εβδομάδας</label>
+                        <label class="form-label fw-semibold"><?= _t('Days of the Week', 'Ημέρες Εβδομάδας') ?></label>
                         <div class="d-flex flex-wrap gap-2" id="weekdayChips">
                             <?php
-                            $greekDays = [1=>'Δευτ',2=>'Τρίτ',3=>'Τετ',4=>'Πέμπ',5=>'Παρ',6=>'Σάββ',7=>'Κυρ'];
+                            $greekDays = app_lang() === 'el'
+                                ? [1=>'Δευτ',2=>'Τρίτ',3=>'Τετ',4=>'Πέμπ',5=>'Παρ',6=>'Σάββ',7=>'Κυρ']
+                                : [1=>'Mon',2=>'Tue',3=>'Wed',4=>'Thu',5=>'Fri',6=>'Sat',7=>'Sun'];
                             foreach ($greekDays as $iso => $label): ?>
                             <button type="button" class="btn btn-outline-secondary rounded-pill px-3 wday-chip"
                                     data-day="<?= $iso ?>" onclick="toggleWeekday(this)">
@@ -814,22 +817,22 @@ include __DIR__ . '/includes/header.php';
 
                     <!-- Random days panel (calendar) -->
                     <div id="recurPanelRandom" class="mb-3" style="display:none;">
-                        <label class="form-label fw-semibold">Επιλέξτε Ημερομηνίες</label>
+                        <label class="form-label fw-semibold"><?= _t('Select Dates', 'Επιλέξτε Ημερομηνίες') ?></label>
                         <input type="hidden" id="recur_random_dates" name="recur_random_dates">
                         <div id="recurCalContainer"></div>
                     </div>
 
                     <!-- Interval panel -->
                     <div id="recurPanelInterval" class="mb-3" style="display:none;">
-                        <label class="form-label fw-semibold">Επανάληψη κάθε</label>
+                        <label class="form-label fw-semibold"><?= _t('Repeat every', 'Επανάληψη κάθε') ?></label>
                         <div class="d-flex align-items-center gap-2" style="max-width:260px;">
                             <select class="form-select" name="recur_interval_days" id="recurIntervalDays">
-                                <option value="1">1 ημέρα (καθημερινά)</option>
-                                <option value="2">2 ημέρες</option>
-                                <option value="3">3 ημέρες</option>
-                                <option value="4">4 ημέρες</option>
-                                <option value="5">5 ημέρες</option>
-                                <option value="6">6 ημέρες</option>
+                                <option value="1"><?= _t('1 day (daily)', '1 ημέρα (καθημερινά)') ?></option>
+                                <option value="2"><?= _t('2 days', '2 ημέρες') ?></option>
+                                <option value="3"><?= _t('3 days', '3 ημέρες') ?></option>
+                                <option value="4"><?= _t('4 days', '4 ημέρες') ?></option>
+                                <option value="5"><?= _t('5 days', '5 ημέρες') ?></option>
+                                <option value="6"><?= _t('6 days', '6 ημέρες') ?></option>
                             </select>
                         </div>
                     </div>
@@ -837,18 +840,18 @@ include __DIR__ . '/includes/header.php';
                     <!-- Series end date -->
                     <div class="mb-2">
                         <label for="recur_end_date_display" class="form-label fw-semibold">
-                            <i class="bi bi-calendar-x me-1 text-danger"></i>Τέλος σειράς
+                            <i class="bi bi-calendar-x me-1 text-danger"></i><?= _t('End of series', 'Τέλος σειράς') ?>
                         </label>
                         <input type="hidden" id="recur_end_date" name="recur_end_date">
                         <div class="input-group" style="max-width:220px;">
                             <input type="text" id="recur_end_date_display" class="form-control bg-white"
-                                   placeholder="ηη/μμ/εεεε" readonly style="cursor:pointer;"
+                                   placeholder="<?= h(_t('dd/mm/yyyy', 'ηη/μμ/εεεε')) ?>" readonly style="cursor:pointer;"
                                    onclick="openRecurEndDateModal()">
                             <button type="button" class="btn btn-outline-secondary" onclick="openRecurEndDateModal()" tabindex="-1">
                                 <i class="bi bi-calendar3"></i>
                             </button>
                         </div>
-                        <small class="text-muted">Τελευταία ημερομηνία για δημιουργία δράσεων</small>
+                        <small class="text-muted"><?= _t('Last date to create rides', 'Τελευταία ημερομηνία για δημιουργία δράσεων') ?></small>
                     </div>
 
                     <div class="alert alert-info py-2 mb-0 mt-3" id="recurPreviewAlert" style="display:none;">
@@ -862,9 +865,9 @@ include __DIR__ . '/includes/header.php';
             <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-primary btn-lg">
                     <i class="bi bi-check-lg me-1"></i>
-                    <?= $isEdit ? 'Αποθήκευση Αλλαγών' : 'Δημιουργία Δράσης' ?>
+                    <?= $isEdit ? _t('Save Changes', 'Αποθήκευση Αλλαγών') : _t('Create Ride', 'Δημιουργία Δράσης') ?>
                 </button>
-                <a href="missions.php" class="btn btn-outline-secondary">Ακύρωση</a>
+                <a href="missions.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
             </div>
         </div>
     </div>
@@ -1001,7 +1004,7 @@ include __DIR__ . '/includes/header.php';
             a.href = '#';
             a.className = 'nav-link py-1 px-2' + (entry.day_number === activeDayNumber ? ' active' : '');
             var dateParts = entry.day_date.split('-');
-            a.textContent = 'Μέρα ' + entry.day_number + ' · ' + dateParts[2] + '/' + dateParts[1];
+            a.textContent = <?= json_encode(_t('Day ', 'Μέρα '), JSON_UNESCAPED_UNICODE) ?> + entry.day_number + ' · ' + dateParts[2] + '/' + dateParts[1];
             a.addEventListener('click', function(e) {
                 e.preventDefault();
                 if (entry.day_number !== activeDayNumber) switchToDay(entry.day_number);
@@ -1119,7 +1122,7 @@ include __DIR__ . '/includes/header.php';
         setLocationMarker(parseFloat(coords.lat), parseFloat(coords.lng), routePoints.length === 0);
         var status = document.getElementById('mapsParseStatus');
         status.innerHTML = '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' +
-            'Η τοποθεσία εντοπίστηκε από το Google Maps.</small>';
+            <?= json_encode(_t('Location detected from Google Maps.', 'Η τοποθεσία εντοπίστηκε από το Google Maps.'), JSON_UNESCAPED_UNICODE) ?> + '</small>';
     }
 
     function getSavedLocation() {
@@ -1157,7 +1160,7 @@ include __DIR__ . '/includes/header.php';
     }
 
     function formatRouteDistance(meters) {
-        return meters >= 1000 ? (meters / 1000).toLocaleString('el-GR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km' : Math.round(meters) + ' m';
+        return meters >= 1000 ? (meters / 1000).toLocaleString(<?= json_encode(app_lang() === 'el' ? 'el-GR' : 'en-US') ?>, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km' : Math.round(meters) + ' m';
     }
 
     function formatRouteMinutes(minutes) {
@@ -1165,7 +1168,7 @@ include __DIR__ . '/includes/header.php';
         if (minutes < 60) return minutes + "'";
         var hours = Math.floor(minutes / 60);
         var rest = minutes % 60;
-        return rest ? hours + 'ω ' + rest + "'" : hours + 'ω';
+        return rest ? hours + <?= json_encode(_t('h ', 'ω '), JSON_UNESCAPED_UNICODE) ?> + rest + "'" : hours + <?= json_encode(_t('h', 'ω'), JSON_UNESCAPED_UNICODE) ?>;
     }
 
     function updateRouteMetricsSummary() {
@@ -1184,26 +1187,26 @@ include __DIR__ . '/includes/header.php';
         }, 0);
         var sourceNote;
         if (usingGoogle) {
-            sourceNote = '<span class="text-success align-self-center"><i class="bi bi-google me-1"></i>Διαδρομή μέσω Google.</span>';
+            sourceNote = '<span class="text-success align-self-center"><i class="bi bi-google me-1"></i><?= _t('Route via Google.', 'Διαδρομή μέσω Google.') ?></span>';
         } else if (routeFetchPending) {
-            sourceNote = '<span class="text-muted align-self-center"><span class="spinner-border spinner-border-sm me-1"></span>Υπολογισμός διαδρομής Google...</span>';
+            sourceNote = '<span class="text-muted align-self-center"><span class="spinner-border spinner-border-sm me-1"></span><?= _t('Calculating Google route...', 'Υπολογισμός διαδρομής Google...') ?></span>';
         } else if (googleRoutingEnabled) {
-            sourceNote = '<span class="text-muted align-self-center">Εκτίμηση σε ευθεία γραμμή.</span>';
+            sourceNote = '<span class="text-muted align-self-center"><?= _t('Straight-line estimate.', 'Εκτίμηση σε ευθεία γραμμή.') ?></span>';
         } else {
-            sourceNote = '<span class="text-muted align-self-center">Εκτίμηση — προσθέστε Google Maps API key στις Ρυθμίσεις για routing δρόμων.</span>';
+            sourceNote = '<span class="text-muted align-self-center"><?= _t('Estimate — add a Google Maps API key in Settings for road routing.', 'Εκτίμηση — προσθέστε Google Maps API key στις Ρυθμίσεις για routing δρόμων.') ?></span>';
         }
         el.innerHTML =
             '<span class="badge bg-light text-dark border"><i class="bi bi-signpost-2 me-1"></i>' + formatRouteDistance(meters) + '</span>' +
-            '<span class="badge bg-light text-dark border"><i class="bi bi-stopwatch me-1"></i>Οδήγηση ' + formatRouteMinutes(movingMinutes) + '</span>' +
-            '<span class="badge bg-warning text-dark"><i class="bi bi-cup-hot me-1"></i>Στάσεις ' + formatRouteMinutes(stopMinutes) + '</span>' +
-            '<span class="badge bg-primary"><i class="bi bi-clock-history me-1"></i>Σύνολο ' + formatRouteMinutes(movingMinutes + stopMinutes) + '</span>' +
+            '<span class="badge bg-light text-dark border"><i class="bi bi-stopwatch me-1"></i><?= _t('Riding', 'Οδήγηση') ?> ' + formatRouteMinutes(movingMinutes) + '</span>' +
+            '<span class="badge bg-warning text-dark"><i class="bi bi-cup-hot me-1"></i><?= _t('Stops', 'Στάσεις') ?> ' + formatRouteMinutes(stopMinutes) + '</span>' +
+            '<span class="badge bg-primary"><i class="bi bi-clock-history me-1"></i><?= _t('Total', 'Σύνολο') ?> ' + formatRouteMinutes(movingMinutes + stopMinutes) + '</span>' +
             sourceNote;
         el.style.display = '';
     }
 
     function syncRouteInput() {
         document.getElementById('route_points').value = routePoints.length ? JSON.stringify(routePoints) : '';
-        var countLabel = routePoints.length + (routePoints.length === 1 ? ' σημείο' : ' σημεία');
+        var countLabel = routePoints.length + (routePoints.length === 1 ? <?= json_encode(_t(' point', ' σημείο'), JSON_UNESCAPED_UNICODE) ?> : <?= json_encode(_t(' points', ' σημεία'), JSON_UNESCAPED_UNICODE) ?>);
         document.getElementById('routePointCount').textContent = countLabel;
         var fullscreenCount = document.getElementById('routeFullscreenPointCount');
         if (fullscreenCount) fullscreenCount.textContent = countLabel;
@@ -1231,7 +1234,7 @@ include __DIR__ . '/includes/header.php';
 
         list.innerHTML = '';
         if (!routePoints.length) {
-            list.innerHTML = '<div class="text-muted small border rounded p-2 bg-light">Δεν έχουν οριστεί σημεία διαδρομής.</div>';
+            list.innerHTML = '<div class="text-muted small border rounded p-2 bg-light"><?= _t('No route points have been set.', 'Δεν έχουν οριστεί σημεία διαδρομής.') ?></div>';
             return;
         }
 
@@ -1244,25 +1247,25 @@ include __DIR__ . '/includes/header.php';
             row.innerHTML =
                 '<div class="d-flex align-items-center gap-2 mb-2">' +
                     '<span class="route-point-index bg-primary text-white fw-bold">' + stopNumber + '</span>' +
-                    '<input type="text" class="form-control form-control-sm route-title" maxlength="120" placeholder="π.χ. Εκκίνηση ή Καφετέρια Ανατολή">' +
-                    '<button type="button" class="btn btn-sm btn-outline-danger route-remove" title="Αφαίρεση σημείου"><i class="bi bi-x-lg"></i></button>' +
+                    '<input type="text" class="form-control form-control-sm route-title" maxlength="120" placeholder="<?= h(_t('e.g. Start or Anatoli Cafe', 'π.χ. Εκκίνηση ή Καφετέρια Ανατολή')) ?>">' +
+                    '<button type="button" class="btn btn-sm btn-outline-danger route-remove" title="<?= h(_t('Remove point', 'Αφαίρεση σημείου')) ?>"><i class="bi bi-x-lg"></i></button>' +
                 '</div>' +
                 '<div class="row g-2">' +
                     '<div class="col-sm-4">' +
-                        '<label class="form-label small text-muted mb-1">Ώρα</label>' +
+                        '<label class="form-label small text-muted mb-1"><?= _t('Time', 'Ώρα') ?></label>' +
                         '<input type="time" class="form-control form-control-sm route-time">' +
                     '</div>' +
                     '<div class="col-sm-4">' +
-                        '<label class="form-label small text-muted mb-1">Στάση λεπτά</label>' +
+                        '<label class="form-label small text-muted mb-1"><?= _t('Stop minutes', 'Στάση λεπτά') ?></label>' +
                         '<input type="number" class="form-control form-control-sm route-stop" min="0" max="1440" step="5" placeholder="0">' +
                     '</div>' +
                     '<div class="col-sm-4">' +
-                        '<label class="form-label small text-muted mb-1">Συντεταγμένες</label>' +
+                        '<label class="form-label small text-muted mb-1"><?= _t('Coordinates', 'Συντεταγμένες') ?></label>' +
                         '<input type="text" class="form-control form-control-sm" readonly value="' + point.lat.toFixed(5) + ', ' + point.lng.toFixed(5) + '">' +
                     '</div>' +
                     '<div class="col-12">' +
-                        '<label class="form-label small text-muted mb-1">Σημειώσεις</label>' +
-                        '<textarea class="form-control form-control-sm route-notes" rows="2" maxlength="500" placeholder="π.χ. στάση 45 λεπτά για καφέ"></textarea>' +
+                        '<label class="form-label small text-muted mb-1"><?= _t('Notes', 'Σημειώσεις') ?></label>' +
+                        '<textarea class="form-control form-control-sm route-notes" rows="2" maxlength="500" placeholder="<?= h(_t('e.g. 45-minute coffee stop', 'π.χ. στάση 45 λεπτά για καφέ')) ?>"></textarea>' +
                     '</div>' +
                 '</div>';
 
@@ -1295,7 +1298,7 @@ include __DIR__ . '/includes/header.php';
         if (!locationMarker) {
             locationMarker = L.marker([lat, lng], {
                 opacity: 0.75,
-                title: 'Τοποθεσία'
+                title: <?= json_encode(_t('Location', 'Τοποθεσία'), JSON_UNESCAPED_UNICODE) ?>
             }).addTo(routeMap);
         } else {
             locationMarker.setLatLng([lat, lng]);
@@ -1310,18 +1313,18 @@ include __DIR__ . '/includes/header.php';
         var point = routePoints[index];
         var titleLine = point.title ? '<br>' + escapeHtml(point.title) : '';
         return '<div class="route-point-popup">' +
-            '<strong>Σημείο ' + stopNumber + '</strong>' + titleLine +
+            '<strong><?= _t('Point', 'Σημείο') ?> ' + stopNumber + '</strong>' + titleLine +
             '<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-danger route-point-delete-btn">' +
-            '<i class="bi bi-trash me-1"></i>Διαγραφή σημείου</button></div>' +
+            '<i class="bi bi-trash me-1"></i><?= _t('Delete point', 'Διαγραφή σημείου') ?></button></div>' +
             '</div>';
     }
 
     function buildViaPointPopupHtml() {
         return '<div class="route-point-popup">' +
-            '<strong>Σημείο διαδρομής</strong><br>' +
-            '<span class="text-muted small">Καθοδηγεί μόνο τη διαδρομή — δεν είναι στάση.</span>' +
+            '<strong><?= _t('Waypoint', 'Σημείο διαδρομής') ?></strong><br>' +
+            '<span class="text-muted small"><?= _t('Shapes the route only — not a stop.', 'Καθοδηγεί μόνο τη διαδρομή — δεν είναι στάση.') ?></span>' +
             '<div class="mt-2"><button type="button" class="btn btn-sm btn-outline-danger route-point-delete-btn">' +
-            '<i class="bi bi-trash me-1"></i>Αφαίρεση</button></div>' +
+            '<i class="bi bi-trash me-1"></i><?= _t('Remove', 'Αφαίρεση') ?></button></div>' +
             '</div>';
     }
 
@@ -1362,7 +1365,7 @@ include __DIR__ . '/includes/header.php';
         routePoints.push({
             lat: first.lat,
             lng: first.lng,
-            title: 'Επιστροφή',
+            title: <?= json_encode(_t('Return', 'Επιστροφή'), JSON_UNESCAPED_UNICODE) ?>,
             scheduled_time: '',
             stop_minutes: 0,
             notes: '',
@@ -1459,7 +1462,7 @@ include __DIR__ . '/includes/header.php';
             routePoints.push({
                 lat: lat,
                 lng: lng,
-                title: routePoints.length === 0 ? 'Εκκίνηση' : '',
+                title: routePoints.length === 0 ? <?= json_encode(_t('Start', 'Εκκίνηση'), JSON_UNESCAPED_UNICODE) ?> : '',
                 scheduled_time: '',
                 stop_minutes: 0,
                 notes: '',
@@ -1549,7 +1552,7 @@ include __DIR__ . '/includes/header.php';
 
         panel.innerHTML = '';
         if (!routePoints.length) {
-            panel.innerHTML = '<div class="text-muted small p-2">Δεν έχουν οριστεί σημεία.</div>';
+            panel.innerHTML = '<div class="text-muted small p-2"><?= _t('No points have been set.', 'Δεν έχουν οριστεί σημεία.') ?></div>';
             return;
         }
 
@@ -1561,8 +1564,8 @@ include __DIR__ . '/includes/header.php';
             row.className = 'route-fullscreen-point-row d-flex align-items-center gap-1 mb-2';
             row.innerHTML =
                 '<span class="route-point-index bg-primary text-white fw-bold flex-shrink-0">' + stopNumber + '</span>' +
-                '<input type="text" class="form-control form-control-sm route-fullscreen-title" maxlength="120" placeholder="Τίτλος">' +
-                '<button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0 route-fullscreen-remove" title="Αφαίρεση σημείου"><i class="bi bi-x-lg"></i></button>';
+                '<input type="text" class="form-control form-control-sm route-fullscreen-title" maxlength="120" placeholder="<?= h(_t('Title', 'Τίτλος')) ?>">' +
+                '<button type="button" class="btn btn-sm btn-outline-danger flex-shrink-0 route-fullscreen-remove" title="<?= h(_t('Remove point', 'Αφαίρεση σημείου')) ?>"><i class="bi bi-x-lg"></i></button>';
 
             var titleInput = row.querySelector('.route-fullscreen-title');
             titleInput.value = point.title || '';
@@ -1711,7 +1714,7 @@ include __DIR__ . '/includes/header.php';
         // Short link (maps.app.goo.gl, goo.gl, etc.) — resolve server-side
         if (/goo\.gl|maps\.app\.goo\.gl/.test(url)) {
             var status = document.getElementById('mapsParseStatus');
-            status.innerHTML = '<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Επεξεργασία συνδέσμου...</small>';
+            status.innerHTML = '<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i><?= _t('Processing link...', 'Επεξεργασία συνδέσμου...') ?></small>';
             fetch('api-resolve-maps.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
@@ -1723,18 +1726,18 @@ include __DIR__ . '/includes/header.php';
                     applyCoords({ lat: data.lat, lng: data.lng }, 'resolved');
                 } else {
                     status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' +
-                        (data.error || 'Δεν βρέθηκαν συντεταγμένα στον σύνδεσμο.') + '</small>';
+                        (data.error || <?= json_encode(_t('No coordinates found in link.', 'Δεν βρέθηκαν συντεταγμένα στον σύνδεσμο.'), JSON_UNESCAPED_UNICODE) ?>) + '</small>';
                 }
             })
             .catch(function() {
-                status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Αποτυχία επεξεργασίας συνδέσμου.</small>';
+                status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i><?= _t('Failed to process link.', 'Αποτυχία επεξεργασίας συνδέσμου.') ?></small>';
             });
             return;
         }
 
         document.getElementById('mapsParseStatus').innerHTML =
             '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' +
-            'Δεν βρέθηκαν συντεταγμένα. Χρησιμοποιήστε τον κανονικό σύνδεσμο από Google Maps (Κοινή χρήση &rarr; Αντιγραφή συνδέσμου).</small>';
+            <?= json_encode(_t('No coordinates found. Use the standard Google Maps link (Share → Copy link).', 'Δεν βρέθηκαν συντεταγμένα. Χρησιμοποιήστε τον κανονικό σύνδεσμο από Google Maps (Κοινή χρήση → Αντιγραφή συνδέσμου).'), JSON_UNESCAPED_UNICODE) ?> + '</small>';
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -1772,7 +1775,7 @@ include __DIR__ . '/includes/header.php';
         <?php if (!empty($mission['latitude']) && !empty($mission['longitude'])): ?>
         document.getElementById('mapsParseStatus').innerHTML =
             '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' +
-            'Η τοποθεσία έχει εντοπιστεί από το Google Maps.</small>';
+            <?= json_encode(_t('Location has been detected from Google Maps.', 'Η τοποθεσία έχει εντοπιστεί από το Google Maps.'), JSON_UNESCAPED_UNICODE) ?> + '</small>';
         <?php endif; ?>
     });
 }());
@@ -1780,7 +1783,9 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Summernote JS -->
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
+<?php if (app_lang() === 'el'): ?>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-el-GR.min.js"></script>
+<?php endif; ?>
 
 <!-- Fullscreen Route Point Editor -->
 <div class="modal fade" id="routeFullscreenModal" tabindex="-1" aria-hidden="true">
@@ -1789,13 +1794,13 @@ include __DIR__ . '/includes/header.php';
             <div class="modal-header py-2">
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="routeFullscreenUndoBtn">
-                        <i class="bi bi-arrow-counterclockwise me-1"></i>Αναίρεση
+                        <i class="bi bi-arrow-counterclockwise me-1"></i><?= _t('Undo', 'Αναίρεση') ?>
                     </button>
                     <button type="button" class="btn btn-sm btn-outline-danger" id="routeFullscreenClearBtn">
-                        <i class="bi bi-trash me-1"></i>Καθαρισμός
+                        <i class="bi bi-trash me-1"></i><?= _t('Clear', 'Καθαρισμός') ?>
                     </button>
-                    <span class="badge bg-light text-dark border route-point-count" id="routeFullscreenPointCount">0 σημεία</span>
-                    <span class="form-text mb-0">Κλικ: νέα στάση. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+κλικ: αναδιαμόρφωση διαδρομής.</span>
+                    <span class="badge bg-light text-dark border route-point-count" id="routeFullscreenPointCount"><?= _t('0 points', '0 σημεία') ?></span>
+                    <span class="form-text mb-0"><?= _t('Click: new stop. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+click: reshape route.', 'Κλικ: νέα στάση. <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+κλικ: αναδιαμόρφωση διαδρομής.') ?></span>
                 </div>
                 <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal"></button>
             </div>
@@ -1822,8 +1827,8 @@ include __DIR__ . '/includes/header.php';
                         <i class="bi bi-calendar3 fs-5"></i>
                     </div>
                     <div>
-                        <h5 class="modal-title mb-0 fw-bold" id="datePickerModalLabel">Επιλογή Ημερομηνίας &amp; Ώρας</h5>
-                        <small class="opacity-75" id="datePickerModalSub">Κάντε κλικ για να επιλέξετε</small>
+                        <h5 class="modal-title mb-0 fw-bold" id="datePickerModalLabel"><?= _t('Select Date &amp; Time', 'Επιλογή Ημερομηνίας &amp; Ώρας') ?></h5>
+                        <small class="opacity-75" id="datePickerModalSub"><?= _t('Click to select', 'Κάντε κλικ για να επιλέξετε') ?></small>
                     </div>
                 </div>
                 <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
@@ -1833,7 +1838,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="row g-3">
                     <div class="col-7">
                         <label class="form-label text-muted small fw-semibold text-uppercase mb-2">
-                            <i class="bi bi-calendar3 me-1"></i>Ημερομηνία
+                            <i class="bi bi-calendar3 me-1"></i><?= _t('Date', 'Ημερομηνία') ?>
                         </label>
                         <input type="date" id="modalDatePart"
                                class="form-control form-control-lg text-center fw-semibold"
@@ -1845,7 +1850,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="col-5" id="modalTimeCol">
                         <label class="form-label text-muted small fw-semibold text-uppercase mb-2">
-                            <i class="bi bi-clock me-1"></i>Ώρα
+                            <i class="bi bi-clock me-1"></i><?= _t('Time', 'Ώρα') ?>
                         </label>
                         <input type="time" id="modalTimePart"
                                class="form-control form-control-lg text-center fw-semibold"
@@ -1862,15 +1867,15 @@ include __DIR__ . '/includes/header.php';
                 <div id="durationSection" style="display:none;">
                     <hr class="my-3" style="border-color:#e0ddff;">
                     <label class="form-label text-muted small fw-semibold text-uppercase mb-2">
-                        <i class="bi bi-hourglass-split me-1"></i>Διάρκεια δράσης
-                        <span class="text-muted fw-normal text-lowercase">(προαιρετικά — συμπληρώνει αυτόματα τη Λήξη)</span>
+                        <i class="bi bi-hourglass-split me-1"></i><?= _t('Ride duration', 'Διάρκεια δράσης') ?>
+                        <span class="text-muted fw-normal text-lowercase"><?= _t('(optional — auto-fills End)', '(προαιρετικά — συμπληρώνει αυτόματα τη Λήξη)') ?></span>
                     </label>
                     <!-- Quick-select pills -->
                     <div class="d-flex flex-wrap gap-2 mb-3" id="durationPills">
                         <?php foreach ([1,2,3,4,6,8,12,24] as $h): ?>
                         <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 dp-pill"
                                 data-hours="<?= $h ?>">
-                            <?= $h ?>ώρ
+                            <?= $h ?><?= _t('h', 'ώρ') ?>
                         </button>
                         <?php endforeach; ?>
                     </div>
@@ -1882,25 +1887,25 @@ include __DIR__ . '/includes/header.php';
                         <input type="number" id="durationCustom" min="0.5" max="72" step="0.5"
                                class="form-control text-center fw-semibold"
                                style="border:2px solid #e0ddff; border-left:0; border-radius:0 10px 10px 0; color:#4f46e5;"
-                               placeholder="π.χ. 4.5">
-                        <span class="input-group-text bg-white ms-1 border-0 text-muted small">ώρες</span>
+                               placeholder="<?= h(_t('e.g. 4.5', 'π.χ. 4.5')) ?>">
+                        <span class="input-group-text bg-white ms-1 border-0 text-muted small"><?= _t('hours', 'ώρες') ?></span>
                     </div>
                 </div>
 
                 <div class="text-center mt-3">
                     <button type="button" class="btn btn-sm btn-link text-danger text-decoration-none p-0" id="clearDateBtn">
-                        <i class="bi bi-x-circle me-1"></i>Καθαρισμός επιλογής
+                        <i class="bi bi-x-circle me-1"></i><?= _t('Clear selection', 'Καθαρισμός επιλογής') ?>
                     </button>
                 </div>
             </div>
             <!-- Footer -->
             <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2" style="background:#f8f7ff;">
                 <button type="button" class="btn btn-outline-secondary flex-fill py-2 rounded-3" data-bs-dismiss="modal">
-                    Ακύρωση
+                    <?= _t('Cancel', 'Ακύρωση') ?>
                 </button>
                 <button type="button" class="btn flex-fill py-2 rounded-3 fw-semibold text-white" id="confirmDateBtn"
                         style="background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); border:none;">
-                    <i class="bi bi-check-lg me-1"></i>Επιλογή
+                    <i class="bi bi-check-lg me-1"></i><?= _t('Select', 'Επιλογή') ?>
                 </button>
             </div>
         </div>
@@ -1924,8 +1929,8 @@ function openRecurEndDateModal() {
     const currentVal = document.getElementById('recur_end_date').value; // Y-m-d
     document.getElementById('modalDatePart').value = currentVal || '';
     document.getElementById('modalTimePart').value = '00:00';
-    document.getElementById('datePickerModalLabel').textContent = 'Τέλος Σειράς Δράσεων';
-    document.getElementById('datePickerModalSub').textContent = 'Τελευταία ημερομηνία δημιουργίας';
+    document.getElementById('datePickerModalLabel').textContent = <?= json_encode(_t('End of Ride Series', 'Τέλος Σειράς Δράσεων'), JSON_UNESCAPED_UNICODE) ?>;
+    document.getElementById('datePickerModalSub').textContent = <?= json_encode(_t('Last creation date', 'Τελευταία ημερομηνία δημιουργίας'), JSON_UNESCAPED_UNICODE) ?>;
     document.getElementById('durationSection').style.display = 'none';
     document.getElementById('modalTimeCol').style.display = 'none';
     if (!window._dpModal) window._dpModal = new bootstrap.Modal(document.getElementById('datePickerModal'));
@@ -1946,9 +1951,9 @@ function openDateModal(field) {
     document.getElementById('modalDatePart').value = isoVal ? isoVal.slice(0,10) : '';
     document.getElementById('modalTimePart').value = isoVal ? isoVal.slice(11,16) : '';
     document.getElementById('datePickerModalLabel').textContent =
-        field === 'start' ? 'Ημερομηνία Έναρξης' : 'Ημερομηνία Λήξης';
+        field === 'start' ? <?= json_encode(_t('Start Date', 'Ημερομηνία Έναρξης'), JSON_UNESCAPED_UNICODE) ?> : <?= json_encode(_t('End Date', 'Ημερομηνία Λήξης'), JSON_UNESCAPED_UNICODE) ?>;
     document.getElementById('datePickerModalSub').textContent =
-        field === 'start' ? 'Πότε ξεκινά η δράση;' : 'Πότε λήγει η δράση;';
+        field === 'start' ? <?= json_encode(_t('When does the ride start?', 'Πότε ξεκινά η δράση;'), JSON_UNESCAPED_UNICODE) ?> : <?= json_encode(_t('When does the ride end?', 'Πότε λήγει η δράση;'), JSON_UNESCAPED_UNICODE) ?>;
     // Show/hide duration section
     const durSection = document.getElementById('durationSection');
     durSection.style.display = field === 'start' ? '' : 'none';
@@ -2067,7 +2072,7 @@ function isoToDmy(iso) {
 $(document).ready(function() {
     $('.summernote-basic').summernote({
         height: 200,
-        lang: 'el-GR',
+        <?php if (app_lang() === 'el'): ?>lang: 'el-GR',<?php endif; ?>
         dialogsInBody: true,
         toolbar: [
             ['style', ['bold', 'italic', 'underline']],
@@ -2193,10 +2198,10 @@ function updateRecurPreview() {
     alert.style.display = '';
     if (count > 100) {
         alert.className = 'alert alert-danger py-2 mb-0 mt-3';
-        document.getElementById('recurPreviewText').textContent = 'Υπέρβαση ορίου: > 100 δράσεις. Μειώστε το εύρος.';
+        document.getElementById('recurPreviewText').textContent = <?= json_encode(_t('Limit exceeded: > 100 rides. Reduce the range.', 'Υπέρβαση ορίου: > 100 δράσεις. Μειώστε το εύρος.'), JSON_UNESCAPED_UNICODE) ?>;
     } else {
         alert.className = 'alert alert-info py-2 mb-0 mt-3';
-        document.getElementById('recurPreviewText').textContent = 'Θα δημιουργηθούν ' + count + ' δράσεις.';
+        document.getElementById('recurPreviewText').textContent = <?= json_encode(_t('Will create ', 'Θα δημιουργηθούν '), JSON_UNESCAPED_UNICODE) ?> + count + <?= json_encode(_t(' rides.', ' δράσεις.'), JSON_UNESCAPED_UNICODE) ?>;
     }
 }
 
@@ -2231,9 +2236,18 @@ class RecurCalendar {
         const endLimit   = this.getEndLimit();
         const firstDay   = new Date(year, month, 1);
         const lastDay    = new Date(year, month + 1, 0);
-        const monthNames = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος',
-                            'Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
-        const dayNames = ['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ'];
+        const monthNames = <?= json_encode(
+            app_lang() === 'el'
+                ? ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος']
+                : ['January','February','March','April','May','June','July','August','September','October','November','December'],
+            JSON_UNESCAPED_UNICODE
+        ) ?>;
+        const dayNames = <?= json_encode(
+            app_lang() === 'el'
+                ? ['Δε','Τρ','Τε','Πε','Πα','Σα','Κυ']
+                : ['Mo','Tu','We','Th','Fr','Sa','Su'],
+            JSON_UNESCAPED_UNICODE
+        ) ?>;
         const today    = new Date(); today.setHours(0,0,0,0);
         const pad = n => String(n).padStart(2,'0');
         const self = this;
@@ -2274,12 +2288,12 @@ class RecurCalendar {
         html += this.renderMonth(ny, nm);
         html += '</div>';
         html += '<div class="mt-2 d-flex gap-2 align-items-center flex-wrap">';
-        html += '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="window._recurCalInstance.prevMonths()"><i class="bi bi-chevron-left"></i> Προηγ.</button>';
-        html += '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="window._recurCalInstance.nextMonths()">Επόμ. <i class="bi bi-chevron-right"></i></button>';
+        html += '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="window._recurCalInstance.prevMonths()"><i class="bi bi-chevron-left"></i> <?= _t('Prev', 'Προηγ.') ?></button>';
+        html += '<button type="button" class="btn btn-sm btn-outline-secondary" onclick="window._recurCalInstance.nextMonths()"><?= _t('Next', 'Επόμ.') ?> <i class="bi bi-chevron-right"></i></button>';
         if (this.selected.size > 0) {
-            html += '<button type="button" class="btn btn-sm btn-outline-danger ms-1" onclick="window._recurCalInstance.clearAll()"><i class="bi bi-x-circle me-1"></i>Καθαρισμός</button>';
+            html += '<button type="button" class="btn btn-sm btn-outline-danger ms-1" onclick="window._recurCalInstance.clearAll()"><i class="bi bi-x-circle me-1"></i><?= _t('Clear', 'Καθαρισμός') ?></button>';
         }
-        html += '<span class="ms-auto text-muted small">' + this.selected.size + ' επιλεγμένες</span>';
+        html += '<span class="ms-auto text-muted small">' + this.selected.size + <?= json_encode(_t(' selected', ' επιλεγμένες'), JSON_UNESCAPED_UNICODE) ?> + '</span>';
         html += '</div>';
         this.container.innerHTML = html;
         updateRecurPreview();

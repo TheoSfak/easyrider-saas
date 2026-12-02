@@ -33,7 +33,7 @@ function initSession() {
         if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity']) > $timeoutSeconds) {
             logout();
             session_start();
-            setFlash('warning', 'Η συνεδρία σας έληξε. Παρακαλώ συνδεθείτε ξανά.');
+            setFlash('warning', _t('Your session has expired. Please log in again.', 'Η συνεδρία σας έληξε. Παρακαλώ συνδεθείτε ξανά.'));
             redirect('login.php');
         }
         $_SESSION['last_activity'] = time();
@@ -74,7 +74,7 @@ function getCurrentUserId() {
  */
 function requireLogin() {
     if (!isLoggedIn()) {
-        setFlash('error', 'Παρακαλώ συνδεθείτε για να συνεχίσετε.');
+        setFlash('error', _t('Please log in to continue.', 'Παρακαλώ συνδεθείτε για να συνεχίσετε.'));
         redirect('login.php');
     }
     
@@ -82,7 +82,7 @@ function requireLogin() {
     $user = getCurrentUser();
     if (!$user) {
         logout();
-        setFlash('error', 'Η συνεδρία σας έληξε. Παρακαλώ συνδεθείτε ξανά.');
+        setFlash('error', _t('Your session has expired. Please log in again.', 'Η συνεδρία σας έληξε. Παρακαλώ συνδεθείτε ξανά.'));
         redirect('login.php');
     }
 }
@@ -99,7 +99,7 @@ function requireRole($roles) {
     
     $user = getCurrentUser();
     if (!in_array($user['role'], $roles)) {
-        setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή τη σελίδα.');
+        setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή τη σελίδα.'));
         redirect('dashboard.php');
     }
 }
@@ -202,7 +202,7 @@ function login($email, $password) {
     if ($recentFails >= 5) {
         return [
             'success' => false,
-            'message' => "Πολλές αποτυχημένες συνδέσεις. Παρακαλώ περιμένετε 15 λεπτά και δοκιμάστε ξανά.",
+            'message' => _t('Too many failed login attempts. Please wait 15 minutes and try again.', 'Πολλές αποτυχημένες συνδέσεις. Παρακαλώ περιμένετε 15 λεπτά και δοκιμάστε ξανά.'),
         ];
     }
 
@@ -210,31 +210,31 @@ function login($email, $password) {
     $user = dbFetchOne("SELECT * FROM users WHERE email = ?", [$email]);
 
     if ($user && !empty($user['is_guest'])) {
-        return ['success' => false, 'message' => 'Αυτός ο λογαριασμός δεν συνδέεται με email/κωδικό.'];
+        return ['success' => false, 'message' => _t('This account does not log in with email/password.', 'Αυτός ο λογαριασμός δεν συνδέεται με email/κωδικό.')];
     }
 
     if (!$user || !password_verify($password, $user['password'])) {
         // Log failed attempt to DB with IP
         logAudit('login_failed', 'users', 0, null, ['ip' => $ip, 'email' => $email]);
-        return ['success' => false, 'message' => 'Λάθος email ή κωδικός.'];
+        return ['success' => false, 'message' => _t('Invalid email or password.', 'Λάθος email ή κωδικός.')];
     }
 
     // Check email verification (skip for admins created by system)
     if (empty($user['email_verified_at']) && ($user['approval_status'] ?? 'APPROVED') !== 'APPROVED') {
-        return ['success' => false, 'message' => 'Παρακαλώ επιβεβαιώστε πρώτα την ηλεκτρονική σας διεύθυνση. Ελέγξτε τα εισερχόμενά σας.'];
+        return ['success' => false, 'message' => _t('Please verify your email address first. Check your inbox.', 'Παρακαλώ επιβεβαιώστε πρώτα την ηλεκτρονική σας διεύθυνση. Ελέγξτε τα εισερχόμενά σας.')];
     }
 
     // Check approval status
     $approvalStatus = $user['approval_status'] ?? 'APPROVED';
     if ($approvalStatus === 'PENDING') {
-        return ['success' => false, 'message' => 'Η εγγραφή σας είναι σε αναμονή έγκρισης από τον διαχειριστή. Θα ειδοποιηθείτε μόλις εγκριθεί.'];
+        return ['success' => false, 'message' => _t('Your registration is pending administrator approval. You will be notified once approved.', 'Η εγγραφή σας είναι σε αναμονή έγκρισης από τον διαχειριστή. Θα ειδοποιηθείτε μόλις εγκριθεί.')];
     }
     if ($approvalStatus === 'REJECTED') {
-        return ['success' => false, 'message' => 'Η αίτηση εγγραφής σας έχει απορριφθεί. Επικοινωνήστε με τον διαχειριστή για περισσότερες πληροφορίες.'];
+        return ['success' => false, 'message' => _t('Your registration request has been rejected. Contact the administrator for more information.', 'Η αίτηση εγγραφής σας έχει απορριφθεί. Επικοινωνήστε με τον διαχειριστή για περισσότερες πληροφορίες.')];
     }
 
     if (!$user['is_active']) {
-        return ['success' => false, 'message' => 'Ο λογαριασμός σας είναι απενεργοποιημένος.'];
+        return ['success' => false, 'message' => _t('Your account is deactivated.', 'Ο λογαριασμός σας είναι απενεργοποιημένος.')];
     }
 
     // --- Success: regenerate session, set data ---
@@ -300,7 +300,7 @@ function registerUser($data) {
     // Check if email exists
     $exists = dbFetchValue("SELECT COUNT(*) FROM users WHERE email = ?", [$data['email']]);
     if ($exists) {
-        return ['success' => false, 'message' => 'Αυτό το email χρησιμοποιείται ήδη.'];
+        return ['success' => false, 'message' => _t('This email is already in use.', 'Αυτό το email χρησιμοποιείται ήδη.')];
     }
     
     // Hash password
@@ -346,7 +346,7 @@ function registerUser($data) {
             db()->rollBack();
         }
         error_log('[registerUser] Failed: ' . $e->getMessage());
-        return ['success' => false, 'message' => 'Σφάλμα κατά την εγγραφή.'];
+        return ['success' => false, 'message' => _t('Registration failed.', 'Σφάλμα κατά την εγγραφή.')];
     }
 
     if ($userId) {
@@ -357,20 +357,20 @@ function registerUser($data) {
         $verifyUrl = appBaseUrl() . '/verify-email.php?token=' . $verificationToken;
         
         // Send verification email
-        $subject = 'Επιβεβαίωση Email - ' . $appName;
+        $subject = _t('Email Verification - ' . $appName, 'Επιβεβαίωση Email - ' . $appName);
         $body = '
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
-  <h2 style="color:#2c3e50">Καλωσήρθατε στο ' . htmlspecialchars($appName) . '!</h2>
-  <p>Γεια σας <strong>' . htmlspecialchars($data['name']) . '</strong>,</p>
-  <p>Ευχαριστούμε για την εγγραφή σας. Παρακαλώ επιβεβαιώστε την ηλεκτρονική σας διεύθυνση κάνοντας κλικ στον παρακάτω σύνδεσμο:</p>
+  <h2 style="color:#2c3e50">' . _t('Welcome to ' . htmlspecialchars($appName) . '!', 'Καλωσήρθατε στο ' . htmlspecialchars($appName) . '!') . '</h2>
+  <p>' . _t('Hello <strong>' . htmlspecialchars($data['name']) . '</strong>,', 'Γεια σας <strong>' . htmlspecialchars($data['name']) . '</strong>,') . '</p>
+  <p>' . _t('Thank you for registering. Please verify your email address by clicking the link below:', 'Ευχαριστούμε για την εγγραφή σας. Παρακαλώ επιβεβαιώστε την ηλεκτρονική σας διεύθυνση κάνοντας κλικ στον παρακάτω σύνδεσμο:') . '</p>
   <p style="text-align:center;margin:2rem 0">
     <a href="' . $verifyUrl . '" style="background:#27ae60;color:white;padding:14px 32px;text-decoration:none;border-radius:6px;display:inline-block;font-size:16px">
-      ✉ Επιβεβαίωση Email
+      ' . _t('✉ Verify Email', '✉ Επιβεβαίωση Email') . '
     </a>
   </p>
-  <p>Ή αντιγράψτε αυτό το link στον browser σας:<br><small style="color:#666">' . $verifyUrl . '</small></p>
+  <p>' . _t('Or copy this link into your browser:', 'Ή αντιγράψτε αυτό το link στον browser σας:') . '<br><small style="color:#666">' . $verifyUrl . '</small></p>
   <hr style="border:1px solid #eee;margin:1.5rem 0">
-  <p style="color:#888;font-size:13px">Αν δεν ζητήσατε εγγραφή στο ' . htmlspecialchars($appName) . ', αγνοήστε αυτό το email.</p>
+  <p style="color:#888;font-size:13px">' . _t('If you did not register at ' . htmlspecialchars($appName) . ', please ignore this email.', 'Αν δεν ζητήσατε εγγραφή στο ' . htmlspecialchars($appName) . ', αγνοήστε αυτό το email.') . '</p>
 </div>';
         
         sendEmail($data['email'], $subject, $body);
@@ -378,7 +378,7 @@ function registerUser($data) {
         return ['success' => true, 'user_id' => $userId];
     }
     
-    return ['success' => false, 'message' => 'Σφάλμα κατά την εγγραφή.'];
+    return ['success' => false, 'message' => _t('Registration failed.', 'Σφάλμα κατά την εγγραφή.')];
 }
 
 /**
@@ -387,16 +387,16 @@ function registerUser($data) {
  */
 function validatePasswordStrength(string $password): ?string {
     if (strlen($password) < 8) {
-        return 'Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.';
+        return _t('Password must be at least 8 characters long.', 'Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.');
     }
     if (!preg_match('/[A-Z]/', $password)) {
-        return 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα κεφαλαίο γράμμα.';
+        return _t('Password must contain at least one uppercase letter.', 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα κεφαλαίο γράμμα.');
     }
     if (!preg_match('/[a-z]/', $password)) {
-        return 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα πεζό γράμμα.';
+        return _t('Password must contain at least one lowercase letter.', 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα πεζό γράμμα.');
     }
     if (!preg_match('/[0-9]/', $password)) {
-        return 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα ψηφίο.';
+        return _t('Password must contain at least one digit.', 'Ο κωδικός πρέπει να περιέχει τουλάχιστον ένα ψηφίο.');
     }
     return null;
 }
@@ -408,7 +408,7 @@ function updatePassword($userId, $currentPassword, $newPassword) {
     $user = dbFetchOne("SELECT password FROM users WHERE id = ?", [$userId]);
     
     if (!$user || !password_verify($currentPassword, $user['password'])) {
-        return ['success' => false, 'message' => 'Ο τρέχων κωδικός είναι λάθος.'];
+        return ['success' => false, 'message' => _t('Current password is incorrect.', 'Ο τρέχων κωδικός είναι λάθος.')];
     }
     
     // Enforce password strength
@@ -485,7 +485,7 @@ function hasPagePermission(string $slug): bool {
 function requirePermission(string $slug): void {
     requireLogin();
     if (!hasPagePermission($slug)) {
-        setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή τη σελίδα.');
+        setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή τη σελίδα.'));
         redirect('dashboard.php');
     }
 }

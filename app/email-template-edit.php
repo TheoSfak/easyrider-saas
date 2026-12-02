@@ -10,18 +10,18 @@ requireRole([ROLE_SYSTEM_ADMIN]);
 $id = (int)get('id', 0);
 
 if (!$id) {
-    setFlash('danger', 'Δεν βρέθηκε το template.');
+    setFlash('danger', _t('Template not found.', 'Δεν βρέθηκε το template.'));
     redirect('settings.php?tab=templates');
 }
 
 $template = dbFetchOne("SELECT * FROM email_templates WHERE id = ?", [$id]);
 
 if (!$template) {
-    setFlash('danger', 'Δεν βρέθηκε το template.');
+    setFlash('danger', _t('Template not found.', 'Δεν βρέθηκε το template.'));
     redirect('settings.php?tab=templates');
 }
 
-$pageTitle = 'Επεξεργασία Template: ' . $template['name'];
+$pageTitle = _t('Edit Template: ', 'Επεξεργασία Template: ') . $template['name'];
 
 $errors = [];
 
@@ -33,11 +33,11 @@ if (isPost()) {
     $isActive = isset($_POST['is_active']) ? 1 : 0;
     
     if (empty($subject)) {
-        $errors[] = 'Το θέμα είναι υποχρεωτικό.';
+        $errors[] = _t('Subject is required.', 'Το θέμα είναι υποχρεωτικό.');
     }
     
     if (empty($bodyHtml)) {
-        $errors[] = 'Το περιεχόμενο είναι υποχρεωτικό.';
+        $errors[] = _t('Content is required.', 'Το περιεχόμενο είναι υποχρεωτικό.');
     }
     
     if (empty($errors)) {
@@ -47,7 +47,7 @@ if (isPost()) {
         );
         
         logAudit('update', 'email_templates', $id, $template['code']);
-        setFlash('success', 'Το template αποθηκεύτηκε επιτυχώς.');
+        setFlash('success', _t('Template saved successfully.', 'Το template αποθηκεύτηκε επιτυχώς.'));
         redirect('settings.php?tab=templates');
     }
     
@@ -63,14 +63,14 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <a href="settings.php?tab=templates" class="btn btn-outline-secondary btn-sm mb-2">
-            <i class="bi bi-arrow-left me-1"></i>Πίσω στα Templates
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back to Templates', 'Πίσω στα Templates') ?>
         </a>
         <h1 class="h3 mb-0">
             <i class="bi bi-file-earmark-code me-2"></i><?= h($template['name']) ?>
         </h1>
     </div>
     <button type="button" class="btn btn-outline-secondary" onclick="previewEmail()">
-        <i class="bi bi-eye me-1"></i>Προεπισκόπηση
+        <i class="bi bi-eye me-1"></i><?= _t('Preview', 'Προεπισκόπηση') ?>
     </button>
 </div>
 
@@ -93,17 +93,17 @@ include __DIR__ . '/includes/header.php';
         <div class="col-lg-8">
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0">Περιεχόμενο Email</h5>
+                    <h5 class="mb-0"><?= _t('Email Content', 'Περιεχόμενο Email') ?></h5>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Θέμα Email</label>
+                        <label class="form-label"><?= _t('Email Subject', 'Θέμα Email') ?></label>
                         <input type="text" class="form-control" name="subject" 
                                value="<?= h($template['subject']) ?>" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Περιεχόμενο (HTML)</label>
+                        <label class="form-label"><?= _t('Content (HTML)', 'Περιεχόμενο (HTML)') ?></label>
                         <ul class="nav nav-tabs" id="editorTabs" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="visual-tab" data-bs-toggle="tab" data-bs-target="#visual-pane" 
@@ -133,16 +133,16 @@ include __DIR__ . '/includes/header.php';
                         <input class="form-check-input" type="checkbox" name="is_active" id="isActive"
                                <?= $template['is_active'] ? 'checked' : '' ?>>
                         <label class="form-check-label" for="isActive">
-                            Ενεργό Template
+                            <?= _t('Active Template', 'Ενεργό Template') ?>
                         </label>
                     </div>
                 </div>
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-lg me-1"></i>Αποθήκευση
+                        <i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
                     </button>
                     <a href="settings.php?tab=templates" class="btn btn-outline-secondary">
-                        Ακύρωση
+                        <?= _t('Cancel', 'Ακύρωση') ?>
                     </a>
                 </div>
             </div>
@@ -151,11 +151,11 @@ include __DIR__ . '/includes/header.php';
         <div class="col-lg-4">
             <div class="card mb-4">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-braces me-1"></i>Διαθέσιμες Μεταβλητές</h5>
+                    <h5 class="mb-0"><i class="bi bi-braces me-1"></i><?= _t('Available Variables', 'Διαθέσιμες Μεταβλητές') ?></h5>
                 </div>
                 <div class="card-body">
                     <p class="small text-muted mb-3">
-                        Κάντε κλικ σε μια μεταβλητή για να την εισάγετε. Χρησιμοποιήστε διπλά άγκιστρα: <code>{{variable}}</code>
+                        <?= _t('Click a variable to insert it. Use double braces:', 'Κάντε κλικ σε μια μεταβλητή για να την εισάγετε. Χρησιμοποιήστε διπλά άγκιστρα:') ?> <code>{{variable}}</code>
                     </p>
                     <div class="d-flex flex-wrap gap-2">
                         <?php 
@@ -175,20 +175,20 @@ include __DIR__ . '/includes/header.php';
             
             <div class="card">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="bi bi-info-circle me-1"></i>Πληροφορίες</h5>
+                    <h5 class="mb-0"><i class="bi bi-info-circle me-1"></i><?= _t('Information', 'Πληροφορίες') ?></h5>
                 </div>
                 <div class="card-body">
                     <table class="table table-sm mb-0">
                         <tr>
-                            <td class="text-muted">Κωδικός:</td>
+                            <td class="text-muted"><?= _t('Code:', 'Κωδικός:') ?></td>
                             <td><code><?= h($template['code']) ?></code></td>
                         </tr>
                         <tr>
-                            <td class="text-muted">Περιγραφή:</td>
+                            <td class="text-muted"><?= _t('Description:', 'Περιγραφή:') ?></td>
                             <td><?= h($template['description']) ?></td>
                         </tr>
                         <tr>
-                            <td class="text-muted">Τελ. Ενημέρωση:</td>
+                            <td class="text-muted"><?= _t('Last Updated:', 'Τελ. Ενημέρωση:') ?></td>
                             <td><?= formatDateTime($template['updated_at']) ?></td>
                         </tr>
                     </table>
@@ -203,7 +203,7 @@ include __DIR__ . '/includes/header.php';
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Προεπισκόπηση Email</h5>
+                <h5 class="modal-title"><?= _t('Email Preview', 'Προεπισκόπηση Email') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-0">
@@ -218,14 +218,16 @@ include __DIR__ . '/includes/header.php';
 <!-- Summernote JS (must be after jQuery from footer) -->
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
+<?php if (app_lang() === 'el'): ?>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-el-GR.min.js"></script>
+<?php endif; ?>
 
 <script>
 $(document).ready(function() {
     // Initialize Summernote
     $('#summernote').summernote({
         height: 400,
-        lang: 'el-GR',
+        lang: '<?= app_lang() === 'el' ? 'el-GR' : 'en-US' ?>',
         dialogsInBody: true,
         toolbar: [
             ['style', ['style']],
@@ -288,14 +290,14 @@ function previewEmail() {
     
     // Replace variables with sample data
     const sampleData = {
-        'app_name': '<?= h(getSetting('app_name', 'EasyRide')) ?>',
-        'user_name': 'Γιάννης Παπαδόπουλος',
-        'user_email': 'giannis@example.com',
-        'mission_title': 'Δράση Καθαρισμού Παραλίας',
-        'mission_description': 'Δράση για τον καθαρισμό της παραλίας.',
+        'app_name': <?= json_encode(getSetting('app_name', 'EasyRide'), JSON_UNESCAPED_UNICODE) ?>,
+        'user_name': <?= json_encode(_t('John Doe', 'Γιάννης Παπαδόπουλος'), JSON_UNESCAPED_UNICODE) ?>,
+        'user_email': <?= json_encode(_t('john@example.com', 'giannis@example.com'), JSON_UNESCAPED_UNICODE) ?>,
+        'mission_title': <?= json_encode(_t('Beach Cleanup Action', 'Δράση Καθαρισμού Παραλίας'), JSON_UNESCAPED_UNICODE) ?>,
+        'mission_description': <?= json_encode(_t('Action for cleaning up the beach.', 'Δράση για τον καθαρισμό της παραλίας.'), JSON_UNESCAPED_UNICODE) ?>,
         'shift_date': '15/02/2026',
         'shift_time': '09:00 - 14:00',
-        'location': 'Παραλία Γλυφάδας',
+        'location': <?= json_encode(_t('Glyfada Beach', 'Παραλία Γλυφάδας'), JSON_UNESCAPED_UNICODE) ?>,
         'start_date': '10/02/2026',
         'end_date': '20/02/2026',
         'points': '50',

@@ -15,7 +15,7 @@ $error   = '';
 $tokenData = null;
 
 if (empty($token)) {
-    setFlash('error', 'Μη έγκυρος σύνδεσμος επαναφοράς.');
+    setFlash('error', _t('Invalid reset link.', 'Μη έγκυρος σύνδεσμος επαναφοράς.'));
     redirect('login.php');
 }
 
@@ -29,7 +29,7 @@ $tokenData = dbFetchOne(
 );
 
 if (!$tokenData) {
-    setFlash('error', 'Ο σύνδεσμος επαναφοράς δεν είναι έγκυρος ή έχει λήξει.');
+    setFlash('error', _t('The reset link is invalid or has expired.', 'Ο σύνδεσμος επαναφοράς δεν είναι έγκυρος ή έχει λήξει.'));
     redirect('login.php');
 }
 
@@ -39,9 +39,9 @@ if (isPost()) {
     $passwordConfirm = $_POST['password_confirm'] ?? '';
 
     if (strlen($password) < 6) {
-        $error = 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+        $error = _t('Password must be at least 6 characters long.', 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
     } elseif ($password !== $passwordConfirm) {
-        $error = 'Οι κωδικοί δεν ταιριάζουν.';
+        $error = _t('Passwords do not match.', 'Οι κωδικοί δεν ταιριάζουν.');
     } else {
         $hashed = password_hash($password, PASSWORD_DEFAULT);
         dbExecute(
@@ -61,11 +61,11 @@ $appName = getSetting('app_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Επαναφορά Κωδικού - <?= h($appName) ?></title>
+    <title><?= _t('Reset Password', 'Επαναφορά Κωδικού') ?> - <?= h($appName) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION ?>" rel="stylesheet">
@@ -95,7 +95,7 @@ $appLogo = getSetting('app_logo', '');
         <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
             <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height:55px;margin-bottom:8px"><br>
         <?php endif; ?>
-        <h4 class="mb-0"><i class="bi bi-shield-lock me-2"></i>Νέος Κωδικός</h4>
+        <h4 class="mb-0"><i class="bi bi-shield-lock me-2"></i><?= _t('New Password', 'Νέος Κωδικός') ?></h4>
         <p class="mb-0 opacity-75 mt-1 small"><?= h($appName) ?></p>
     </div>
     <div class="p-4">
@@ -103,15 +103,15 @@ $appLogo = getSetting('app_logo', '');
         <?php if ($success): ?>
             <div class="alert alert-success">
                 <i class="bi bi-check-circle me-2"></i>
-                Ο κωδικός σας άλλαξε επιτυχώς!
+                <?= _t('Your password has been changed successfully!', 'Ο κωδικός σας άλλαξε επιτυχώς!') ?>
             </div>
             <a href="login.php" class="btn btn-primary w-100">
-                <i class="bi bi-box-arrow-in-right me-2"></i>Σύνδεση
+                <i class="bi bi-box-arrow-in-right me-2"></i><?= _t('Log In', 'Σύνδεση') ?>
             </a>
 
         <?php else: ?>
             <p class="text-muted small mb-3">
-                Ορίστε νέο κωδικό για τον λογαριασμό <strong><?= h($tokenData['email']) ?></strong>.
+                <?= _t('Set a new password for account', 'Ορίστε νέο κωδικό για τον λογαριασμό') ?> <strong><?= h($tokenData['email']) ?></strong>.
             </p>
 
             <?php if ($error): ?>
@@ -123,11 +123,11 @@ $appLogo = getSetting('app_logo', '');
                 <input type="hidden" name="token" value="<?= h($token) ?>">
 
                 <div class="mb-3">
-                    <label class="form-label">Νέος Κωδικός</label>
+                    <label class="form-label"><?= _t('New Password', 'Νέος Κωδικός') ?></label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-lock"></i></span>
                         <input type="password" class="form-control" id="password" name="password"
-                               minlength="6" required placeholder="Τουλάχιστον 6 χαρακτήρες"
+                               minlength="6" required placeholder="<?= _t('At least 6 characters', 'Τουλάχιστον 6 χαρακτήρες') ?>"
                                oninput="updateStrength(this.value)">
                         <button type="button" class="btn btn-outline-secondary" onclick="togglePass('password')">
                             <i class="bi bi-eye" id="eye-password"></i>
@@ -137,7 +137,7 @@ $appLogo = getSetting('app_logo', '');
                 </div>
 
                 <div class="mb-4">
-                    <label class="form-label">Επιβεβαίωση Κωδικού</label>
+                    <label class="form-label"><?= _t('Confirm Password', 'Επιβεβαίωση Κωδικού') ?></label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
                         <input type="password" class="form-control" id="password_confirm" name="password_confirm"
@@ -149,7 +149,7 @@ $appLogo = getSetting('app_logo', '');
                 </div>
 
                 <button type="submit" class="btn btn-primary w-100 mb-3">
-                    <i class="bi bi-check-lg me-2"></i>Αποθήκευση Κωδικού
+                    <i class="bi bi-check-lg me-2"></i><?= _t('Save Password', 'Αποθήκευση Κωδικού') ?>
                 </button>
             </form>
         <?php endif; ?>
@@ -186,7 +186,7 @@ function updateStrength(val) {
 </script>
 
 <footer class="text-center mt-4 pb-3" style="color:rgba(255,255,255,0.7);font-size:0.82rem">
-    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. Με επιφύλαξη παντός δικαιώματος.</div>
+    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. <?= _t('All rights reserved.', 'Με επιφύλαξη παντός δικαιώματος.') ?></div>
     <div class="mt-1">Made with <span style="color:#e74c3c">&hearts;</span> by <strong>Theodore Sfakianakis</strong> &bull; Powered by <a href="https://activeweb.gr" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.85)">ActiveWeb</a></div>
 </footer>
 </body>

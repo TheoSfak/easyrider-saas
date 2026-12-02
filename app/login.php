@@ -110,7 +110,7 @@ $appLogo = getSetting('app_logo', '');
         <div class="login-body">
             <?php if (getSetting('maintenance_mode', '0')): ?>
                 <div class="alert alert-warning">
-                    <i class="bi bi-tools me-1"></i>Το σύστημα βρίσκεται σε λειτουργία συντήρησης. Μόνο διαχειριστές μπορούν να συνδεθούν.
+                    <i class="bi bi-tools me-1"></i><?= _t('The system is in maintenance mode. Only administrators can log in.', 'Το σύστημα βρίσκεται σε λειτουργία συντήρησης. Μόνο διαχειριστές μπορούν να συνδεθούν.') ?>
                 </div>
             <?php endif; ?>
             <?php if (!empty($flash['error'])): ?>

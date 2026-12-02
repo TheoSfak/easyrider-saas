@@ -9,12 +9,12 @@ $userId = $user['id'];
 
 // Exams are only for trainee rescuers
 if (!isAdmin() && !isTraineeRescuer($user)) {
-    setFlash('error', 'Τα διαγωνίσματα είναι διαθέσιμα μόνο για Δόκιμους Διασώστες.');
+    setFlash('error', _t('Exams are only available for Trainee Rescuers.', 'Τα διαγωνίσματα είναι διαθέσιμα μόνο για Δόκιμους Διασώστες.'));
     redirect('training.php');
 }
 
 if (empty($examId)) {
-    setFlash('error', 'Μη έγκυρο διαγώνισμα.');
+    setFlash('error', _t('Invalid exam.', 'Μη έγκυρο διαγώνισμα.'));
     redirect('training-exams.php');
 }
 
@@ -27,7 +27,7 @@ $exam = dbFetchOne("
 ", [$examId]);
 
 if (!$exam) {
-    setFlash('error', 'Το διαγώνισμα δεν βρέθηκε ή δεν είναι ενεργό.');
+    setFlash('error', _t('Exam not found or is not active.', 'Το διαγώνισμα δεν βρέθηκε ή δεν είναι ενεργό.'));
     redirect('training-exams.php');
 }
 
@@ -42,7 +42,7 @@ if (isPost()) {
     $attempt = dbFetchOne("SELECT selected_questions_json FROM exam_attempts WHERE id = ?", [$attemptId]);
     
     if (!$attempt) {
-        setFlash('error', 'Η προσπάθεια διαγωνίσματος δεν βρέθηκε.');
+        setFlash('error', _t('Exam attempt not found.', 'Η προσπάθεια διαγωνίσματος δεν βρέθηκε.'));
         redirect('training-exams.php');
     }
     
@@ -108,7 +108,7 @@ dbExecute("DELETE FROM exam_attempts WHERE exam_id = ? AND user_id = ? AND compl
 // Check if user has already completed this exam
 $completedAttempt = dbFetchOne("SELECT id FROM exam_attempts WHERE exam_id = ? AND user_id = ? AND completed_at IS NOT NULL", [$examId, $userId]);
 if ($completedAttempt) {
-    setFlash('error', 'Έχετε ήδη ολοκληρώσει αυτό το διαγώνισμα.');
+    setFlash('error', _t('You have already completed this exam.', 'Έχετε ήδη ολοκληρώσει αυτό το διαγώνισμα.'));
     redirect('training-exams.php');
 }
 
@@ -129,7 +129,7 @@ if (!isset($_SESSION['exam_attempt_' . $examId])) {
     }
     
     if (count($questions) < $exam['questions_per_attempt']) {
-        setFlash('error', 'Δεν υπάρχουν αρκετές ερωτήσεις για αυτό το διαγώνισμα.');
+        setFlash('error', _t('Not enough questions available for this exam.', 'Δεν υπάρχουν αρκετές ερωτήσεις για αυτό το διαγώνισμα.'));
         redirect('training-exams.php');
     }
     
@@ -172,15 +172,14 @@ include __DIR__ . '/includes/header.php';
             <div class="card mb-4 bg-warning text-dark">
                 <div class="card-body">
                     <h3 class="mb-1"><?= h($exam['title']) ?></h3>
-                    <p class="mb-0"><?= h($exam['category_name']) ?> | Όριο Επιτυχίας: <?= $exam['passing_percentage'] ?>%</p>
+                    <p class="mb-0"><?= h($exam['category_name']) ?> | <?= _t('Passing Score:', 'Όριο Επιτυχίας:') ?> <?= $exam['passing_percentage'] ?>%</p>
                 </div>
             </div>
             
             <!-- Warning Alert -->
             <div class="alert alert-danger">
                 <i class="bi bi-exclamation-triangle me-2"></i>
-                <strong>Προσοχή:</strong> Αυτό είναι επίσημο διαγώνισμα. Μπορείτε να το κάνετε μόνο μία φορά. 
-                Βεβαιωθείτε ότι έχετε αρκετό χρόνο πριν ξεκινήσετε.
+                <strong><?= _t('Warning:', 'Προσοχή:') ?></strong> <?= _t('This is an official exam. You can only take it once. Make sure you have enough time before starting.', 'Αυτό είναι επίσημο διαγώνισμα. Μπορείτε να το κάνετε μόνο μία φορά. Βεβαιωθείτε ότι έχετε αρκετό χρόνο πριν ξεκινήσετε.') ?>
             </div>
             
             <!-- Timer (if applicable) -->
@@ -188,7 +187,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="card mb-4 border-danger">
                     <div class="card-body text-center">
                         <h5 class="mb-0">
-                            <i class="bi bi-clock"></i> Υπολοιπόμενος Χρόνος: 
+                            <i class="bi bi-clock"></i> <?= _t('Time Remaining:', 'Υπολοιπόμενος Χρόνος:') ?> 
                             <span id="timer" class="text-danger fw-bold"><?= $exam['time_limit_minutes'] ?>:00</span>
                         </h5>
                     </div>
@@ -206,7 +205,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="card-header bg-light">
                             <div class="d-flex align-items-center">
                                 <?= questionTypeBadge($question['question_type']) ?>
-                                <span class="ms-auto text-muted">Ερώτηση <?= $index + 1 ?> από <?= count($questions) ?></span>
+                                <span class="ms-auto text-muted"><?= _t('Question ' . ($index + 1) . ' of ' . count($questions), 'Ερώτηση ' . ($index + 1) . ' από ' . count($questions)) ?></span>
                             </div>
                         </div>
                         <div class="card-body">
@@ -238,8 +237,8 @@ include __DIR__ . '/includes/header.php';
                                 <!-- True/False -->
                                 <?php
                                 $tfOptions = [
-                                    ['key' => 'T', 'text' => 'Σωστό'],
-                                    ['key' => 'F', 'text' => 'Λάθος'],
+                                    ['key' => 'T', 'text' => _t('True', 'Σωστό')],
+                                    ['key' => 'F', 'text' => _t('False', 'Λάθος')],
                                 ];
                                 ?>
                                 <?php foreach ($tfOptions as $tfOpt): ?>
@@ -258,7 +257,7 @@ include __DIR__ . '/includes/header.php';
                                 <!-- Open Ended -->
                                 <textarea name="question_<?= $question['id'] ?>" 
                                           class="form-control" rows="4" 
-                                          placeholder="Γράψτε την απάντησή σας εδώ..."></textarea>
+                                          placeholder="<?= h(_t('Write your answer here...', 'Γράψτε την απάντησή σας εδώ...')) ?>"></textarea>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -267,8 +266,8 @@ include __DIR__ . '/includes/header.php';
                 <!-- Submit Button -->
                 <div class="card mb-4">
                     <div class="card-body text-center">
-                        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Είστε σίγουροι ότι θέλετε να υποβάλετε το διαγώνισμα; Δεν θα μπορείτε να το ξανακάνετε.');">
-                            <i class="bi bi-check-circle"></i> Υποβολή Διαγωνίσματος
+                        <button type="submit" class="btn btn-success btn-lg" onclick="return confirm(<?= h(json_encode(_t('Are you sure you want to submit the exam? You will not be able to retake it.', 'Είστε σίγουροι ότι θέλετε να υποβάλετε το διαγώνισμα; Δεν θα μπορείτε να το ξανακάνετε.'), JSON_UNESCAPED_UNICODE)) ?>);">
+                            <i class="bi bi-check-circle"></i> <?= _t('Submit Exam', 'Υποβολή Διαγωνίσματος') ?>
                         </button>
                     </div>
                 </div>
@@ -286,7 +285,7 @@ document.getElementById('examForm').addEventListener('submit', function() {
 window.addEventListener('beforeunload', function(e) {
     if (!examSubmitting) {
         e.preventDefault();
-        e.returnValue = 'Έχετε διαγώνισμα σε εξέλιξη. Αν φύγετε, θα χαθεί η πρόοδός σας και ό,τι έχετε απαντήσει μέχρι τώρα.';
+        e.returnValue = <?= json_encode(_t('You have an exam in progress. If you leave, your progress and answers so far will be lost.', 'Έχετε διαγώνισμα σε εξέλιξη. Αν φύγετε, θα χαθεί η πρόοδός σας και ό,τι έχετε απαντήσει μέχρι τώρα.'), JSON_UNESCAPED_UNICODE) ?>;
         return e.returnValue;
     }
 });
@@ -307,7 +306,7 @@ const timer = setInterval(() => {
     
     if (timeLeft <= 0) {
         clearInterval(timer);
-        alert('Ο χρόνος έληξε! Το διαγώνισμα θα υποβληθεί αυτόματα.');
+        alert(<?= json_encode(_t('Time is up! The exam will be submitted automatically.', 'Ο χρόνος έληξε! Το διαγώνισμα θα υποβληθεί αυτόματα.'), JSON_UNESCAPED_UNICODE) ?>);
         examSubmitting = true;
         form.submit();
     } else if (timeLeft <= 60) {

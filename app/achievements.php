@@ -9,11 +9,11 @@ requireModuleEnabled('gamification_nav_enabled');
 
 // Check if achievements are enabled
 if (getSetting('achievements_enabled', '1') !== '1') {
-    setFlash('warning', 'Τα επιτεύγματα είναι απενεργοποιημένα.');
+    setFlash('warning', _t('Achievements are disabled.', 'Τα επιτεύγματα είναι απενεργοποιημένα.'));
     redirect('dashboard.php');
 }
 
-$pageTitle = 'Επιτεύγματα';
+$pageTitle = _t('Achievements', 'Επιτεύγματα');
 $user = getCurrentUser();
 
 // Get all achievements
@@ -29,7 +29,7 @@ $earnedIds = array_column(
 // Group by category
 $categories = [];
 foreach ($achievements as $a) {
-    $cat = $a['category'] ?: 'Γενικά';
+    $cat = $a['category'] ?: _t('General', 'Γενικά');
     if (!isset($categories[$cat])) {
         $categories[$cat] = [];
     }
@@ -48,7 +48,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-trophy me-2"></i>Επιτεύγματα
+        <i class="bi bi-trophy me-2"></i><?= _t('Achievements', 'Επιτεύγματα') ?>
     </h1>
 </div>
 
@@ -58,11 +58,11 @@ include __DIR__ . '/includes/header.php';
         <div class="row align-items-center">
             <div class="col-md-3 text-center">
                 <h2 class="text-warning mb-0"><?= $earnedCount ?> / <?= $totalCount ?></h2>
-                <small class="text-muted">Επιτεύγματα</small>
+                <small class="text-muted"><?= _t('Achievements', 'Επιτεύγματα') ?></small>
             </div>
             <div class="col-md-9">
                 <div class="d-flex justify-content-between mb-1">
-                    <span>Πρόοδος</span>
+                    <span><?= _t('Progress', 'Πρόοδος') ?></span>
                     <strong><?= $percentage ?>%</strong>
                 </div>
                 <div class="progress" style="height: 20px;">
@@ -93,15 +93,15 @@ include __DIR__ . '/includes/header.php';
                             </p>
                             <?php if ($ach['earned']): ?>
                                 <span class="badge bg-success">
-                                    <i class="bi bi-check me-1"></i>Κατακτήθηκε
+                                    <i class="bi bi-check me-1"></i><?= _t('Earned', 'Κατακτήθηκε') ?>
                                 </span>
                                 <br><small class="text-muted"><?= formatDate($ach['earned_at']) ?></small>
                             <?php else: ?>
                                 <span class="badge bg-secondary">
-                                    <i class="bi bi-lock me-1"></i>Κλειδωμένο
+                                    <i class="bi bi-lock me-1"></i><?= _t('Locked', 'Κλειδωμένο') ?>
                                 </span>
                                 <?php if ($ach['required_points'] > 0): ?>
-                                    <br><small class="text-muted">Απαιτούνται <?= number_format($ach['required_points']) ?> πόντοι</small>
+                                    <br><small class="text-muted"><?= _t('Requires ' . number_format($ach['required_points']) . ' points', 'Απαιτούνται ' . number_format($ach['required_points']) . ' πόντοι') ?></small>
                                 <?php endif; ?>
                             <?php endif; ?>
                         </div>

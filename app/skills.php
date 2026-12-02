@@ -6,12 +6,12 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-setFlash('info', 'Οι δεξιότητες έχουν αφαιρεθεί από το EasyRide.');
+setFlash('info', _t('Skills have been removed from EasyRide.', 'Οι δεξιότητες έχουν αφαιρεθεί από το EasyRide.'));
 redirect('dashboard.php');
 
 requirePermission('skills_manage');
 
-$pageTitle = 'Διαχείριση Δεξιοτήτων';
+$pageTitle = _t('Skills Management', 'Διαχείριση Δεξιοτήτων');
 $user = getCurrentUser();
 
 // ─── POST Actions ──────────────────────────────────────────────────────────────
@@ -24,13 +24,13 @@ if (isPost()) {
     if ($action === 'create_category') {
         $name = trim(post('cat_name'));
         if (!$name) {
-            setFlash('error', 'Το όνομα κατηγορίας είναι υποχρεωτικό.');
+            setFlash('error', _t('Category name is required.', 'Το όνομα κατηγορίας είναι υποχρεωτικό.'));
         } elseif (dbFetchOne("SELECT id FROM skill_categories WHERE name = ?", [$name])) {
-            setFlash('error', 'Υπάρχει ήδη κατηγορία με αυτό το όνομα.');
+            setFlash('error', _t('A category with this name already exists.', 'Υπάρχει ήδη κατηγορία με αυτό το όνομα.'));
         } else {
             $newId = dbInsert("INSERT INTO skill_categories (name) VALUES (?)", [$name]);
             logAudit('create_skill_category', 'skill_categories', $newId);
-            setFlash('success', 'Η κατηγορία <strong>' . h($name) . '</strong> προστέθηκε.');
+            setFlash('success', _t('Category <strong>' . h($name) . '</strong> added.', 'Η κατηγορία <strong>' . h($name) . '</strong> προστέθηκε.'));
         }
         redirect('skills.php');
     }
@@ -40,16 +40,16 @@ if (isPost()) {
         $newName = trim(post('cat_name'));
         $cat     = dbFetchOne("SELECT * FROM skill_categories WHERE id = ?", [$id]);
         if (!$cat) {
-            setFlash('error', 'Η κατηγορία δεν βρέθηκε.');
+            setFlash('error', _t('Category not found.', 'Η κατηγορία δεν βρέθηκε.'));
         } elseif (!$newName) {
-            setFlash('error', 'Το όνομα κατηγορίας είναι υποχρεωτικό.');
+            setFlash('error', _t('Category name is required.', 'Το όνομα κατηγορίας είναι υποχρεωτικό.'));
         } elseif (dbFetchOne("SELECT id FROM skill_categories WHERE name = ? AND id != ?", [$newName, $id])) {
-            setFlash('error', 'Υπάρχει ήδη κατηγορία με αυτό το όνομα.');
+            setFlash('error', _t('A category with this name already exists.', 'Υπάρχει ήδη κατηγορία με αυτό το όνομα.'));
         } else {
             dbExecute("UPDATE skill_categories SET name = ? WHERE id = ?", [$newName, $id]);
             dbExecute("UPDATE skills SET category = ? WHERE category = ?", [$newName, $cat['name']]);
             logAudit('update_skill_category', 'skill_categories', $id);
-            setFlash('success', 'Η κατηγορία μετονομάστηκε σε <strong>' . h($newName) . '</strong>.');
+            setFlash('success', _t('Category renamed to <strong>' . h($newName) . '</strong>.', 'Η κατηγορία μετονομάστηκε σε <strong>' . h($newName) . '</strong>.'));
         }
         redirect('skills.php');
     }
@@ -58,12 +58,12 @@ if (isPost()) {
         $id  = (int) post('cat_id');
         $cat = dbFetchOne("SELECT * FROM skill_categories WHERE id = ?", [$id]);
         if (!$cat) {
-            setFlash('error', 'Η κατηγορία δεν βρέθηκε.');
+            setFlash('error', _t('Category not found.', 'Η κατηγορία δεν βρέθηκε.'));
         } else {
             dbExecute("UPDATE skills SET category = NULL WHERE category = ?", [$cat['name']]);
             dbExecute("DELETE FROM skill_categories WHERE id = ?", [$id]);
             logAudit('delete_skill_category', 'skill_categories', $id);
-            setFlash('success', 'Η κατηγορία <strong>' . h($cat['name']) . '</strong> διαγράφηκε.');
+            setFlash('success', _t('Category <strong>' . h($cat['name']) . '</strong> deleted.', 'Η κατηγορία <strong>' . h($cat['name']) . '</strong> διαγράφηκε.'));
         }
         redirect('skills.php');
     }
@@ -79,13 +79,13 @@ if (isPost()) {
             $catName = $catRow ? $catRow['name'] : null;
         }
         if (!$name) {
-            setFlash('error', 'Το όνομα δεξιότητας είναι υποχρεωτικό.');
+            setFlash('error', _t('Skill name is required.', 'Το όνομα δεξιότητας είναι υποχρεωτικό.'));
         } elseif (dbFetchOne("SELECT id FROM skills WHERE name = ?", [$name])) {
-            setFlash('error', 'Υπάρχει ήδη δεξιότητα με αυτό το όνομα.');
+            setFlash('error', _t('A skill with this name already exists.', 'Υπάρχει ήδη δεξιότητα με αυτό το όνομα.'));
         } else {
             $newId = dbInsert("INSERT INTO skills (name, category) VALUES (?, ?)", [$name, $catName]);
             logAudit('create_skill', 'skills', $newId);
-            setFlash('success', 'Η δεξιότητα <strong>' . h($name) . '</strong> προστέθηκε.');
+            setFlash('success', _t('Skill <strong>' . h($name) . '</strong> added.', 'Η δεξιότητα <strong>' . h($name) . '</strong> προστέθηκε.'));
         }
         redirect('skills.php');
     }
@@ -101,15 +101,15 @@ if (isPost()) {
         }
         $skill = dbFetchOne("SELECT * FROM skills WHERE id = ?", [$id]);
         if (!$skill) {
-            setFlash('error', 'Η δεξιότητα δεν βρέθηκε.');
+            setFlash('error', _t('Skill not found.', 'Η δεξιότητα δεν βρέθηκε.'));
         } elseif (!$name) {
-            setFlash('error', 'Το όνομα δεξιότητας είναι υποχρεωτικό.');
+            setFlash('error', _t('Skill name is required.', 'Το όνομα δεξιότητας είναι υποχρεωτικό.'));
         } elseif (dbFetchOne("SELECT id FROM skills WHERE name = ? AND id != ?", [$name, $id])) {
-            setFlash('error', 'Υπάρχει ήδη δεξιότητα με αυτό το όνομα.');
+            setFlash('error', _t('A skill with this name already exists.', 'Υπάρχει ήδη δεξιότητα με αυτό το όνομα.'));
         } else {
             dbExecute("UPDATE skills SET name = ?, category = ? WHERE id = ?", [$name, $catName, $id]);
             logAudit('update_skill', 'skills', $id);
-            setFlash('success', 'Η δεξιότητα ενημερώθηκε.');
+            setFlash('success', _t('Skill updated.', 'Η δεξιότητα ενημερώθηκε.'));
         }
         redirect('skills.php');
     }
@@ -118,11 +118,11 @@ if (isPost()) {
         $id    = (int) post('skill_id');
         $skill = dbFetchOne("SELECT * FROM skills WHERE id = ?", [$id]);
         if (!$skill) {
-            setFlash('error', 'Η δεξιότητα δεν βρέθηκε.');
+            setFlash('error', _t('Skill not found.', 'Η δεξιότητα δεν βρέθηκε.'));
         } else {
             dbExecute("DELETE FROM skills WHERE id = ?", [$id]);
             logAudit('delete_skill', 'skills', $id);
-            setFlash('success', 'Η δεξιότητα <strong>' . h($skill['name']) . '</strong> διαγράφηκε.');
+            setFlash('success', _t('Skill <strong>' . h($skill['name']) . '</strong> deleted.', 'Η δεξιότητα <strong>' . h($skill['name']) . '</strong> διαγράφηκε.'));
         }
         redirect('skills.php');
     }
@@ -148,7 +148,7 @@ $skills = dbFetchAll(
 // Group skills by category for display
 $grouped = [];
 foreach ($skills as $sk) {
-    $cat = $sk['category'] ?: '— Χωρίς κατηγορία';
+    $cat = $sk['category'] ?: _t('— Uncategorized', '— Χωρίς κατηγορία');
     $grouped[$cat][] = $sk;
 }
 
@@ -158,16 +158,16 @@ include __DIR__ . '/includes/header.php';
 <!-- Page Header -->
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="h3 mb-1"><i class="bi bi-stars me-2"></i>Δεξιότητες</h1>
-        <p class="text-muted mb-0">Διαχείριση κατηγοριών και δεξιοτήτων μελών</p>
+        <h1 class="h3 mb-1"><i class="bi bi-stars me-2"></i><?= _t('Skills', 'Δεξιότητες') ?></h1>
+        <p class="text-muted mb-0"><?= _t('Manage skill categories and member skills', 'Διαχείριση κατηγοριών και δεξιοτήτων μελών') ?></p>
     </div>
     <?php if (isAdmin()): ?>
     <div class="d-flex gap-2">
         <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
-            <i class="bi bi-folder-plus me-1"></i>Νέα Κατηγορία
+            <i class="bi bi-folder-plus me-1"></i><?= _t('New Category', 'Νέα Κατηγορία') ?>
         </button>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createSkillModal">
-            <i class="bi bi-plus-circle me-1"></i>Νέα Δεξιότητα
+            <i class="bi bi-plus-circle me-1"></i><?= _t('New Skill', 'Νέα Δεξιότητα') ?>
         </button>
     </div>
     <?php endif; ?>
@@ -179,19 +179,19 @@ include __DIR__ . '/includes/header.php';
 <div class="card mb-4">
     <div class="card-header d-flex align-items-center gap-2">
         <i class="bi bi-folder2-open text-secondary"></i>
-        <strong>Κατηγορίες Δεξιοτήτων</strong>
+        <strong><?= _t('Skill Categories', 'Κατηγορίες Δεξιοτήτων') ?></strong>
         <span class="badge bg-secondary ms-1"><?= count($categories) ?></span>
     </div>
     <?php if (empty($categories)): ?>
-    <div class="card-body text-muted">Δεν υπάρχουν κατηγορίες ακόμα.</div>
+    <div class="card-body text-muted"><?= _t('No categories yet.', 'Δεν υπάρχουν κατηγορίες ακόμα.') ?></div>
     <?php else: ?>
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Κατηγορία</th>
-                    <th class="text-center">Δεξιότητες</th>
-                    <?php if (isAdmin()): ?><th class="text-end pe-3">Ενέργειες</th><?php endif; ?>
+                    <th><?= _t('Category', 'Κατηγορία') ?></th>
+                    <th class="text-center"><?= _t('Skills', 'Δεξιότητες') ?></th>
+                    <?php if (isAdmin()): ?><th class="text-end pe-3"><?= _t('Actions', 'Ενέργειες') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -202,11 +202,11 @@ include __DIR__ . '/includes/header.php';
                     <?php if (isAdmin()): ?>
                     <td class="text-end pe-3">
                         <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                                data-bs-target="#editCatModal<?= $cat['id'] ?>" title="Μετονομασία">
+                                data-bs-target="#editCatModal<?= $cat['id'] ?>" title="<?= _t('Rename', 'Μετονομασία') ?>">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
-                                data-bs-target="#deleteCatModal<?= $cat['id'] ?>" title="Διαγραφή">
+                                data-bs-target="#deleteCatModal<?= $cat['id'] ?>" title="<?= _t('Delete', 'Διαγραφή') ?>">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
@@ -222,21 +222,21 @@ include __DIR__ . '/includes/header.php';
 <!-- ─── Skills grouped by category ────────────────────────────────────────── -->
 <?php if (empty($skills)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν δεξιότητες. Προσθέστε την πρώτη!
+        <i class="bi bi-info-circle me-2"></i><?= _t('No skills yet. Add the first one!', 'Δεν υπάρχουν δεξιότητες. Προσθέστε την πρώτη!') ?>
     </div>
 <?php else: ?>
 
 <div class="d-flex gap-3 mb-3">
     <div class="card border-0 bg-primary bg-opacity-10 px-3 py-2">
-        <small class="text-muted">Δεξιότητες</small>
+        <small class="text-muted"><?= _t('Skills', 'Δεξιότητες') ?></small>
         <div class="fw-bold fs-5"><?= count($skills) ?></div>
     </div>
     <div class="card border-0 bg-success bg-opacity-10 px-3 py-2">
-        <small class="text-muted">Κατηγορίες</small>
+        <small class="text-muted"><?= _t('Categories', 'Κατηγορίες') ?></small>
         <div class="fw-bold fs-5"><?= count($categories) ?></div>
     </div>
     <div class="card border-0 bg-info bg-opacity-10 px-3 py-2">
-        <small class="text-muted">Αναθέσεις σε μέλη</small>
+        <small class="text-muted"><?= _t('Member assignments', 'Αναθέσεις σε μέλη') ?></small>
         <div class="fw-bold fs-5"><?= array_sum(array_column($skills, 'member_count')) ?></div>
     </div>
 </div>
@@ -252,9 +252,9 @@ include __DIR__ . '/includes/header.php';
         <table class="table table-sm table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Όνομα Δεξιότητας</th>
-                    <th class="text-center">Μέλη</th>
-                    <?php if (isAdmin()): ?><th class="text-end pe-3">Ενέργειες</th><?php endif; ?>
+                    <th><?= _t('Skill Name', 'Όνομα Δεξιότητας') ?></th>
+                    <th class="text-center"><?= _t('Members', 'Μέλη') ?></th>
+                    <?php if (isAdmin()): ?><th class="text-end pe-3"><?= _t('Actions', 'Ενέργειες') ?></th><?php endif; ?>
                 </tr>
             </thead>
             <tbody>
@@ -271,11 +271,11 @@ include __DIR__ . '/includes/header.php';
                     <?php if (isAdmin()): ?>
                     <td class="text-end pe-3">
                         <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                                data-bs-target="#editSkillModal<?= $sk['id'] ?>" title="Επεξεργασία">
+                                data-bs-target="#editSkillModal<?= $sk['id'] ?>" title="<?= _t('Edit', 'Επεξεργασία') ?>">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button class="btn btn-sm btn-outline-danger" data-bs-toggle="modal"
-                                data-bs-target="#deleteSkillModal<?= $sk['id'] ?>" title="Διαγραφή">
+                                data-bs-target="#deleteSkillModal<?= $sk['id'] ?>" title="<?= _t('Delete', 'Διαγραφή') ?>">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>
@@ -301,17 +301,17 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="create_category">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-folder-plus me-2"></i>Νέα Κατηγορία</h5>
+                    <h5 class="modal-title"><i class="bi bi-folder-plus me-2"></i><?= _t('New Category', 'Νέα Κατηγορία') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label fw-semibold">Όνομα <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold"><?= _t('Name', 'Όνομα') ?> <span class="text-danger">*</span></label>
                     <input type="text" name="cat_name" class="form-control" required maxlength="100"
-                           placeholder="π.χ. Υγεία, Τεχνικά, Γενικά">
+                           placeholder="<?= _t('e.g. Health, Technical, General', 'π.χ. Υγεία, Τεχνικά, Γενικά') ?>">
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Προσθήκη</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i><?= _t('Add', 'Προσθήκη') ?></button>
                 </div>
             </form>
         </div>
@@ -328,18 +328,18 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="update_category">
                 <input type="hidden" name="cat_id" value="<?= $cat['id'] ?>">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Επεξεργασία Κατηγορίας</h5>
+                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i><?= _t('Edit Category', 'Επεξεργασία Κατηγορίας') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label fw-semibold">Νέο Όνομα <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold"><?= _t('New Name', 'Νέο Όνομα') ?> <span class="text-danger">*</span></label>
                     <input type="text" name="cat_name" class="form-control" required maxlength="100"
                            value="<?= h($cat['name']) ?>">
-                    <div class="form-text">Θα ενημερωθούν αυτόματα και οι <?= $cat['skill_count'] ?> δεξιότητες που ανήκουν εδώ.</div>
+                    <div class="form-text"><?= _t('The ' . $cat['skill_count'] . ' skills belonging here will also be updated automatically.', 'Θα ενημερωθούν αυτόματα και οι ' . $cat['skill_count'] . ' δεξιότητες που ανήκουν εδώ.') ?></div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -354,23 +354,23 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="delete_category">
                 <input type="hidden" name="cat_id" value="<?= $cat['id'] ?>">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Διαγραφή Κατηγορίας</h5>
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i><?= _t('Delete Category', 'Διαγραφή Κατηγορίας') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Πρόκειται να διαγράψετε την κατηγορία <strong><?= h($cat['name']) ?></strong>.</p>
+                    <p><?= _t('You are about to delete the category <strong>' . h($cat['name']) . '</strong>.', 'Πρόκειται να διαγράψετε την κατηγορία <strong>' . h($cat['name']) . '</strong>.') ?></p>
                     <?php if ($cat['skill_count'] > 0): ?>
                     <div class="alert alert-warning">
                         <i class="bi bi-exclamation-triangle me-1"></i>
-                        Οι <strong><?= $cat['skill_count'] ?> δεξιότητες</strong> που ανήκουν εδώ θα μείνουν χωρίς κατηγορία.
+                        <?= _t('The <strong>' . $cat['skill_count'] . ' skills</strong> in this category will become uncategorized.', 'Οι <strong>' . $cat['skill_count'] . ' δεξιότητες</strong> που ανήκουν εδώ θα μείνουν χωρίς κατηγορία.') ?>
                     </div>
                     <?php else: ?>
-                    <p class="text-muted">Δεν ανήκουν δεξιότητες σε αυτή την κατηγορία.</p>
+                    <p class="text-muted"><?= _t('No skills belong to this category.', 'Δεν ανήκουν δεξιότητες σε αυτή την κατηγορία.') ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>
@@ -388,34 +388,34 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="create_skill">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Νέα Δεξιότητα</h5>
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i><?= _t('New Skill', 'Νέα Δεξιότητα') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Όνομα <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold"><?= _t('Name', 'Όνομα') ?> <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" required maxlength="100"
-                               placeholder="π.χ. Πρώτες Βοήθειες">
+                               placeholder="<?= _t('e.g. First Aid', 'π.χ. Πρώτες Βοήθειες') ?>">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Κατηγορία</label>
+                        <label class="form-label fw-semibold"><?= _t('Category', 'Κατηγορία') ?></label>
                         <select name="category_id" class="form-select">
-                            <option value="">— Χωρίς κατηγορία —</option>
+                            <option value=""><?= _t('— Uncategorized —', '— Χωρίς κατηγορία —') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>"><?= h($cat['name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                         <?php if (empty($categories)): ?>
                         <div class="form-text text-warning">
-                            <i class="bi bi-info-circle me-1"></i>Δεν υπάρχουν κατηγορίες.
-                            <a href="#" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#createCategoryModal">Δημιουργήστε πρώτα μία.</a>
+                            <i class="bi bi-info-circle me-1"></i><?= _t('No categories exist.', 'Δεν υπάρχουν κατηγορίες.') ?>
+                            <a href="#" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#createCategoryModal"><?= _t('Create one first.', 'Δημιουργήστε πρώτα μία.') ?></a>
                         </div>
                         <?php endif; ?>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Προσθήκη</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i><?= _t('Add', 'Προσθήκη') ?></button>
                 </div>
             </form>
         </div>
@@ -437,19 +437,19 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="update_skill">
                 <input type="hidden" name="skill_id" value="<?= $sk['id'] ?>">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Επεξεργασία Δεξιότητας</h5>
+                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i><?= _t('Edit Skill', 'Επεξεργασία Δεξιότητας') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Όνομα <span class="text-danger">*</span></label>
+                        <label class="form-label fw-semibold"><?= _t('Name', 'Όνομα') ?> <span class="text-danger">*</span></label>
                         <input type="text" name="name" class="form-control" required maxlength="100"
                                value="<?= h($sk['name']) ?>">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Κατηγορία</label>
+                        <label class="form-label fw-semibold"><?= _t('Category', 'Κατηγορία') ?></label>
                         <select name="category_id" class="form-select">
-                            <option value="">— Χωρίς κατηγορία —</option>
+                            <option value=""><?= _t('— Uncategorized —', '— Χωρίς κατηγορία —') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $currentCatId === $cat['id'] ? 'selected' : '' ?>>
                                     <?= h($cat['name']) ?>
@@ -459,8 +459,8 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -475,23 +475,23 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="delete_skill">
                 <input type="hidden" name="skill_id" value="<?= $sk['id'] ?>">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Διαγραφή Δεξιότητας</h5>
+                    <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i><?= _t('Delete Skill', 'Διαγραφή Δεξιότητας') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Πρόκειται να διαγράψετε τη δεξιότητα <strong><?= h($sk['name']) ?></strong>.</p>
+                    <p><?= _t('You are about to delete the skill <strong>' . h($sk['name']) . '</strong>.', 'Πρόκειται να διαγράψετε τη δεξιότητα <strong>' . h($sk['name']) . '</strong>.') ?></p>
                     <?php if ($sk['member_count'] > 0): ?>
                     <div class="alert alert-warning">
                         <i class="bi bi-exclamation-triangle me-1"></i>
-                        <strong><?= $sk['member_count'] ?> μέλη</strong> έχουν αυτή τη δεξιότητα. Η ανάθεσή τους θα αφαιρεθεί.
+                        <?= _t('<strong>' . $sk['member_count'] . ' members</strong> have this skill. Their assignment will be removed.', '<strong>' . $sk['member_count'] . ' μέλη</strong> έχουν αυτή τη δεξιότητα. Η ανάθεσή τους θα αφαιρεθεί.') ?>
                     </div>
                     <?php else: ?>
-                    <p class="text-muted">Δεν έχει ανατεθεί σε κανένα μέλος.</p>
+                    <p class="text-muted"><?= _t('Not assigned to any member.', 'Δεν έχει ανατεθεί σε κανένα μέλος.') ?></p>
                     <?php endif; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>

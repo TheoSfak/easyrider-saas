@@ -95,12 +95,12 @@ if (getSetting('maintenance_mode', '0') && !in_array($__currentScript, $__mainte
     if (isLoggedIn()) {
         $__mUser = getCurrentUser();
         if ($__mUser && $__mUser['role'] !== ROLE_SYSTEM_ADMIN) {
-            setFlash('warning', 'Το σύστημα βρίσκεται σε συντήρηση. Παρακαλώ δοκιμάστε αργότερα.');
+            setFlash('warning', (function_exists('_t') ? _t('The system is under maintenance. Please try again later.', 'Το σύστημα βρίσκεται σε συντήρηση. Παρακαλώ δοκιμάστε αργότερα.') : 'The system is under maintenance. Please try again later.'));
             logout();
             redirect('login.php');
         }
     } elseif ($__currentScript !== 'login.php') {
-        setFlash('warning', 'Το σύστημα βρίσκεται σε συντήρηση. Παρακαλώ δοκιμάστε αργότερα.');
+        setFlash('warning', (function_exists('_t') ? _t('The system is under maintenance. Please try again later.', 'Το σύστημα βρίσκεται σε συντήρηση. Παρακαλώ δοκιμάστε αργότερα.') : 'The system is under maintenance. Please try again later.'));
         redirect('login.php');
     }
 }

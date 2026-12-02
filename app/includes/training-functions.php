@@ -123,11 +123,11 @@ function normalizeTfOption($value) {
  */
 function questionTypeBadge($type) {
     $badges = [
-        QUESTION_TYPE_MC => '<span class="badge bg-primary">Πολλαπλής Επιλογής</span>',
-        QUESTION_TYPE_TF => '<span class="badge bg-info">Σωστό/Λάθος</span>',
-        QUESTION_TYPE_OPEN => '<span class="badge bg-warning text-dark">Ανοιχτή</span>',
+        QUESTION_TYPE_MC => '<span class="badge bg-primary">' . _t('Multiple Choice', 'Πολλαπλής Επιλογής') . '</span>',
+        QUESTION_TYPE_TF => '<span class="badge bg-info">' . _t('True/False', 'Σωστό/Λάθος') . '</span>',
+        QUESTION_TYPE_OPEN => '<span class="badge bg-warning text-dark">' . _t('Open-Ended', 'Ανοιχτή') . '</span>',
     ];
-    return $badges[$type] ?? '<span class="badge bg-secondary">Άγνωστο</span>';
+    return $badges[$type] ?? '<span class="badge bg-secondary">' . _t('Unknown', 'Άγνωστο') . '</span>';
 }
 
 /**
@@ -135,8 +135,8 @@ function questionTypeBadge($type) {
  */
 function passFailBadge($passed) {
     return $passed 
-        ? '<span class="badge bg-success">ΕΠΙΤΥΧΙΑ</span>' 
-        : '<span class="badge bg-danger">ΑΠΟΤΥΧΙΑ</span>';
+        ? '<span class="badge bg-success">' . _t('PASS', 'ΕΠΙΤΥΧΙΑ') . '</span>' 
+        : '<span class="badge bg-danger">' . _t('FAIL', 'ΑΠΟΤΥΧΙΑ') . '</span>';
 }
 
 /**
@@ -261,15 +261,15 @@ function incrementExamsPassed($userId, $categoryId) {
  */
 function formatDuration($seconds) {
     if ($seconds < 60) {
-        return $seconds . ' δευτερόλεπτα';
+        return $seconds . ' ' . _t('seconds', 'δευτερόλεπτα');
     } elseif ($seconds < 3600) {
         $minutes = floor($seconds / 60);
         $secs = $seconds % 60;
-        return $minutes . ' λεπτά' . ($secs > 0 ? ' ' . $secs . ' δευτερόλεπτα' : '');
+        return $minutes . ' ' . _t('minutes', 'λεπτά') . ($secs > 0 ? ' ' . $secs . ' ' . _t('seconds', 'δευτερόλεπτα') : '');
     } else {
         $hours = floor($seconds / 3600);
         $minutes = floor(($seconds % 3600) / 60);
-        return $hours . ' ώρες' . ($minutes > 0 ? ' ' . $minutes . ' λεπτά' : '');
+        return $hours . ' ' . _t('hours', 'ώρες') . ($minutes > 0 ? ' ' . $minutes . ' ' . _t('minutes', 'λεπτά') : '');
     }
 }
 
@@ -286,7 +286,7 @@ function isExamAvailable($exam) {
             return [
                 'available' => false,
                 'status' => 'not_started',
-                'message' => 'Το διαγώνισμα θα είναι διαθέσιμο από ' . formatDateTime($exam['available_from'])
+                'message' => _t('The exam will be available from ' . formatDateTime($exam['available_from']), 'Το διαγώνισμα θα είναι διαθέσιμο από ' . formatDateTime($exam['available_from']))
             ];
         }
     }
@@ -298,7 +298,7 @@ function isExamAvailable($exam) {
             return [
                 'available' => false,
                 'status' => 'expired',
-                'message' => 'Το διαγώνισμα έληξε στις ' . formatDateTime($exam['available_until'])
+                'message' => _t('The exam expired on ' . formatDateTime($exam['available_until']), 'Το διαγώνισμα έληξε στις ' . formatDateTime($exam['available_until']))
             ];
         }
     }
@@ -322,13 +322,13 @@ function examAvailabilityBadge($exam) {
             $until = strtotime($exam['available_until']);
             $remaining = $until - time();
             if ($remaining > 0 && $remaining < 3600) { // Less than 1 hour
-                return '<span class="badge bg-warning"><i class="bi bi-clock"></i> Λήγει σε ' . formatDuration($remaining) . '</span>';
+                return '<span class="badge bg-warning"><i class="bi bi-clock"></i> ' . _t('Expires in ' . formatDuration($remaining), 'Λήγει σε ' . formatDuration($remaining)) . '</span>';
             }
         }
-        return '<span class="badge bg-success"><i class="bi bi-check-circle"></i> Διαθέσιμο</span>';
+        return '<span class="badge bg-success"><i class="bi bi-check-circle"></i> ' . _t('Available', 'Διαθέσιμο') . '</span>';
     } elseif ($check['status'] === 'not_started') {
-        return '<span class="badge bg-info"><i class="bi bi-hourglass"></i> Προγραμματισμένο</span>';
+        return '<span class="badge bg-info"><i class="bi bi-hourglass"></i> ' . _t('Scheduled', 'Προγραμματισμένο') . '</span>';
     } else {
-        return '<span class="badge bg-danger"><i class="bi bi-x-circle"></i> Έληξε</span>';
+        return '<span class="badge bg-danger"><i class="bi bi-x-circle"></i> ' . _t('Expired', 'Έληξε') . '</span>';
     }
 }

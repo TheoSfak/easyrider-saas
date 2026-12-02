@@ -1768,65 +1768,65 @@ CREATE TABLE IF NOT EXISTS `weather_cache` (
 
 -- Default Seed Rows
 INSERT IGNORE INTO `mission_types` (`id`, `name`, `description`, `color`, `icon`, `sort_order`) VALUES
-(1, 'Βόλτα', 'Οργανωμένη διαδρομή μελών', 'primary', 'bi-signpost-split', 1),
-(2, 'Εκδρομή', 'Μεγαλύτερη διαδρομή ή πολυήμερη εξόρμηση', 'success', 'bi-map', 2),
-(3, 'Συνάντηση', 'Συνάντηση λέσχης ή ενημέρωση μελών', 'info', 'bi-people', 3),
-(4, 'Υποστήριξη', 'Δράση με ανάγκη συντονισμού και υποστήριξης', 'warning', 'bi-tools', 4),
-(5, 'Εκδήλωση', 'Εκδήλωση, παρουσία ή συνεργασία λέσχης', 'purple', 'bi-calendar-event', 5),
-(6, 'Training Ride', 'Εξάσκηση ομαδικής οδήγησης και road safety', 'teal', 'bi-arrow-repeat', 6);
+(1, 'Club Ride', 'Organized member group ride', 'primary', 'bi-signpost-split', 1),
+(2, 'Multi-Day Tour', 'Long-distance ride or multi-day expedition', 'success', 'bi-map', 2),
+(3, 'Chapter Briefing', 'Club meeting or rider safety briefing', 'info', 'bi-people', 3),
+(4, 'Support / Escort', 'Ride with roadside recovery & coordination support', 'warning', 'bi-tools', 4),
+(5, 'Club Event', 'Social gathering, rally presence or partner event', 'purple', 'bi-calendar-event', 5),
+(6, 'Training Ride', 'Group riding formation & road safety practice', 'teal', 'bi-arrow-repeat', 6);
 INSERT IGNORE INTO `departments` (`name`, `description`) VALUES
-('Λέσχη', 'Γενικές δράσεις και διαδρομές λέσχης'),
-('Road Team', 'Συντονισμός διαδρομών και road captains'),
-('Υποστήριξη', 'Βοήθεια, συνεργεία και σημεία υποστήριξης'),
-('Εκδηλώσεις', 'Συναντήσεις, events και δημόσιες δράσεις');
+('Main Chapter', 'General club rides and pack operations'),
+('Road Team', 'Route planning and Road Captains'),
+('Roadside Support', 'Mechanical assistance, workshops and support stops'),
+('Events & Rallies', 'Meetups, rallies and public events');
 INSERT IGNORE INTO `skills` (`name`, `category`) VALUES
-('Πρώτες Βοήθειες', 'Υγεία'),
-('Νοσηλευτική', 'Υγεία'),
-('Οδήγηση', 'Μεταφορές'),
-('Οδήγηση Μοτοσυκλέτας', 'Μεταφορές'),
-('Οργάνωση Εκδηλώσεων', 'Διοίκηση'),
-('Διαχείριση Κρίσεων', 'Διοίκηση'),
-('Επικοινωνία', 'Γενικά'),
-('Ξένες Γλώσσες', 'Γενικά'),
-('Φωτογραφία', 'Τεχνικά'),
-('Πληροφορική', 'Τεχνικά');
+('First Aid', 'Health'),
+('Medical Response', 'Health'),
+('Driving', 'Transport'),
+('Motorcycle Riding', 'Transport'),
+('Event Planning', 'Operations'),
+('Crisis Coordination', 'Operations'),
+('Communications', 'General'),
+('Foreign Languages', 'General'),
+('Photography', 'Technical'),
+('IT & Navigation', 'Technical');
 INSERT IGNORE INTO `achievements` (`code`, `name`, `description`, `category`, `icon`, `required_points`, `threshold`) VALUES
-('first_shift',    'Πρώτος Κύκλος Συμμετοχών','Ολοκλήρωσε τον πρώτο σου Κύκλο Συμμετοχών',       'milestone', '⭐', 0,    1   ),
-('first_mission',  'Πρώτη Αποστολή',          'Ολοκλήρωσε την πρώτη σου αποστολή',               'milestone', '🚀', 0,    1   ),
-('shifts_5',       '5 Κύκλοι Συμμετοχών',     'Ολοκλήρωσε 5 κύκλους συμμετοχών',                'shifts',    '📅', 0,    5   ),
-('shifts_10',      '10 Κύκλοι Συμμετοχών',    'Ολοκλήρωσε 10 κύκλους συμμετοχών',               'shifts',    '📅', 0,    10  ),
-('shifts_25',      '25 Κύκλοι Συμμετοχών',    'Ολοκλήρωσε 25 κύκλους συμμετοχών',               'shifts',    '📅', 0,    25  ),
-('shifts_50',      '50 Κύκλοι Συμμετοχών',    'Ολοκλήρωσε 50 κύκλους συμμετοχών',               'shifts',    '🎯', 0,    50  ),
-('shifts_100',     '100 Κύκλοι Συμμετοχών',   'Ολοκλήρωσε 100 κύκλους συμμετοχών',              'shifts',    '🏅', 0,    100 ),
-('missions_3',     '3 Αποστολές',             'Ολοκλήρωσε 3 αποστολές',                          'missions',  '📋', 0,    3   ),
-('missions_10',    '10 Αποστολές',            'Ολοκλήρωσε 10 αποστολές',                         'missions',  '🌟', 0,    10  ),
-('missions_25',    '25 Αποστολές',            'Ολοκλήρωσε 25 αποστολές',                         'missions',  '💫', 0,    25  ),
-('missions_50',    '50 Αποστολές',            'Ολοκλήρωσε 50 αποστολές',                         'missions',  '🏆', 0,    50  ),
-('hours_10',       '10 Ώρες',                 'Συμπλήρωσε 10 ώρες σε δράσεις της λέσχης',       'hours',     '⏰', 0,    10  ),
-('hours_50',       '50 Ώρες',                 'Συμπλήρωσε 50 ώρες σε δράσεις της λέσχης',       'hours',     '⏰', 0,    50  ),
-('hours_100',      '100 Ώρες',                'Συμπλήρωσε 100 ώρες σε δράσεις της λέσχης',      'hours',     '⏰', 0,    100 ),
-('hours_250',      '250 Ώρες',                'Συμπλήρωσε 250 ώρες σε δράσεις της λέσχης',      'hours',     '🏆', 0,    250 ),
-('hours_500',      '500 Ώρες',                'Συμπλήρωσε 500 ώρες σε δράσεις της λέσχης',      'hours',     '⚡', 0,    500 ),
-('hours_1000',     '1000 Ώρες',               'Συμπλήρωσε 1000 ώρες σε δράσεις της λέσχης',     'hours',     '💎', 0,    1000),
-('points_100',     '100 Πόντοι',              'Συγκέντρωσε 100 πόντους',                         'points',    '💯', 100,  0   ),
-('points_500',     '500 Πόντοι',              'Συγκέντρωσε 500 πόντους',                         'points',    '🌟', 500,  0   ),
-('points_1000',    '1000 Πόντοι',             'Συγκέντρωσε 1000 πόντους',                        'points',    '👑', 1000, 0   ),
-('points_2000',    '2000 Πόντοι',             'Συγκέντρωσε 2000 πόντους',                        'points',    '🎖️',2000, 0   ),
-('points_5000',    '5000 Πόντοι',             'Συγκέντρωσε 5000 πόντους',                        'points',    '🥇', 5000, 0   ),
-('weekend_warrior','Πολεμιστής Σ/Κ',          'Ολοκλήρωσε 10 κύκλους συμμετοχών Σαββατοκύριακου','special',  '☀️', 0,    10  ),
-('night_owl',      'Νυχτοπούλι',              'Ολοκλήρωσε 10 νυχτερινούς κύκλους συμμετοχών',   'special',   '🌙', 0,    10  ),
-('early_bird',     'Πτηνό της Αυγής',         'Ολοκλήρωσε 5 κύκλους συμμετοχών πριν τις 8:00', 'special',   '🌅', 0,    5   ),
-('dedicated',      'Αφοσιωμένος',             'Συμμετοχή σε 5+ διαφορετικούς μήνες',            'special',   '🗓️', 0,   5   ),
-('loyal_member',   'Πιστό Μέλος',             'Μέλος της ομάδας για 1+ χρόνο',                  'special',   '💙', 0,    365 ),
-('rescuer_elite',  'Βετεράνος Αναβάτης',      'Συμπλήρωσε 250+ ώρες και 50+ αποστολές',         'special',   '🏍️', 0,   0   ),
-('distance_500',   '500 Χιλιόμετρα',          'Διήνυσε 500 χιλιόμετρα σε δράσεις της λέσχης',   'distance',  '🏍️', 0,   500 ),
-('distance_1000',  '1000 Χιλιόμετρα',         'Διήνυσε 1000 χιλιόμετρα σε δράσεις της λέσχης',  'distance',  '🛣️', 0,   1000),
-('distance_2500',  '2500 Χιλιόμετρα',         'Διήνυσε 2500 χιλιόμετρα σε δράσεις της λέσχης',  'distance',  '🌄', 0,    2500),
-('distance_5000',  '5000 Χιλιόμετρα',         'Διήνυσε 5000 χιλιόμετρα σε δράσεις της λέσχης',  'distance',  '🌍', 0,    5000),
-('distance_10000', '10000 Χιλιόμετρα',        'Διήνυσε 10000 χιλιόμετρα σε δράσεις της λέσχης', 'distance',  '🚀', 0,   10000);
+('first_shift',    'First Ride Stage',       'Complete your first ride stage',                'milestone', '⭐', 0,    1   ),
+('first_mission',  'First Club Ride',        'Complete your first club ride',                 'milestone', '🚀', 0,    1   ),
+('shifts_5',       '5 Ride Stages',          'Complete 5 ride stages',                        'shifts',    '📅', 0,    5   ),
+('shifts_10',      '10 Ride Stages',         'Complete 10 ride stages',                       'shifts',    '📅', 0,    10  ),
+('shifts_25',      '25 Ride Stages',         'Complete 25 ride stages',                       'shifts',    '📅', 0,    25  ),
+('shifts_50',      '50 Ride Stages',         'Complete 50 ride stages',                       'shifts',    '🎯', 0,    50  ),
+('shifts_100',     '100 Ride Stages',        'Complete 100 ride stages',                      'shifts',    '🏅', 0,    100 ),
+('missions_3',     '3 Club Rides',           'Complete 3 club rides',                         'missions',  '📋', 0,    3   ),
+('missions_10',    '10 Club Rides',          'Complete 10 club rides',                        'missions',  '🌟', 0,    10  ),
+('missions_25',    '25 Club Rides',          'Complete 25 club rides',                        'missions',  '💫', 0,    25  ),
+('missions_50',    '50 Club Rides',          'Complete 50 club rides',                        'missions',  '🏆', 0,    50  ),
+('hours_10',       '10 Saddle Hours',        'Log 10 hours on club rides & events',           'hours',     '⏰', 0,    10  ),
+('hours_50',       '50 Saddle Hours',        'Log 50 hours on club rides & events',           'hours',     '⏰', 0,    50  ),
+('hours_100',      '100 Saddle Hours',       'Log 100 hours on club rides & events',          'hours',     '⏰', 0,    100 ),
+('hours_250',      '250 Saddle Hours',       'Log 250 hours on club rides & events',          'hours',     '🏆', 0,    250 ),
+('hours_500',      '500 Saddle Hours',       'Log 500 hours on club rides & events',          'hours',     '⚡', 0,    500 ),
+('hours_1000',     '1000 Saddle Hours',      'Log 1000 hours on club rides & events',         'hours',     '💎', 0,    1000),
+('points_100',     '100 Points',             'Earn 100 rider points',                         'points',    '💯', 100,  0   ),
+('points_500',     '500 Points',             'Earn 500 rider points',                         'points',    '🌟', 500,  0   ),
+('points_1000',    '1000 Points',            'Earn 1000 rider points',                        'points',    '👑', 1000, 0   ),
+('points_2000',    '2000 Points',            'Earn 2000 rider points',                        'points',    '🎖️',2000, 0   ),
+('points_5000',    '5000 Points',            'Earn 5000 rider points',                        'points',    '🥇', 5000, 0   ),
+('weekend_warrior','Weekend Warrior',        'Complete 10 weekend ride stages',               'special',   '☀️', 0,    10  ),
+('night_owl',      'Night Rider',            'Complete 10 night ride stages',                 'special',   '🌙', 0,    10  ),
+('early_bird',     'Dawn Patrol',            'Complete 5 stages departing before 08:00',      'special',   '🌅', 0,    5   ),
+('dedicated',      'Dedicated Rider',        'Participate across 5+ different months',        'special',   '🗓️', 0,   5   ),
+('loyal_member',   'Loyal Member',           'Active club member for 1+ year',                'special',   '💙', 0,    365 ),
+('rescuer_elite',  'Veteran Road Rider',     'Complete 250+ hours and 50+ club rides',        'special',   '🏍️', 0,   0   ),
+('distance_500',   '500 Kilometers',         'Cover 500 km on organized club rides',          'distance',  '🏍️', 0,   500 ),
+('distance_1000',  '1000 Kilometers',        'Cover 1000 km on organized club rides',         'distance',  '🛣️', 0,   1000),
+('distance_2500',  '2500 Kilometers',        'Cover 2500 km on organized club rides',         'distance',  '🌄', 0,    2500),
+('distance_5000',  '5000 Kilometers',        'Cover 5000 km on organized club rides',         'distance',  '🌍', 0,    5000),
+('distance_10000', '10000 Kilometers',       'Cover 10000 km on organized club rides',        'distance',  '🚀', 0,   10000);
 INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('app_name', 'EasyRide'),
-('app_description', 'Λέσχη Μοτοσικλετιστών'),
+('app_description', 'Motorcycle Club Operations'),
 ('points_per_hour', '10'),
 ('weekend_multiplier', '1.5'),
 ('night_multiplier', '1.5'),
@@ -1844,39 +1844,39 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('smtp_from_email', ''),
 ('smtp_from_name', 'EasyRide');
 INSERT IGNORE INTO `email_templates` (`code`, `name`, `subject`, `body_html`, `description`, `available_variables`) VALUES
-('welcome', 'Καλωσόρισμα', 'Καλώς ήρθατε στο {{app_name}}!', '<div style="font-family: Arial, sans-serif;"><p>Καλώς ήρθατε στο {{app_name}}!</p></div>', 'Email καλωσορίσματος νέου μέλους', '{{user_name}}, {{app_name}}');
+('welcome', 'Welcome', 'Welcome to {{app_name}}!', '<div style="font-family: Arial, sans-serif;"><p>Welcome to {{app_name}}!</p></div>', 'Welcome email for new club members', '{{user_name}}, {{app_name}}');
 INSERT IGNORE INTO `notification_settings` (`code`, `name`, `description`, `email_enabled`, `email_template_id`) VALUES
-('new_mission', 'Νέα Αποστολή', 'Όταν δημοσιεύεται νέα αποστολή', 1, (SELECT id FROM email_templates WHERE code = 'new_mission')),
-('participation_approved', 'Έγκριση Συμμετοχής', 'Όταν εγκρίνεται η συμμετοχή εθελοντή σε βάρδια', 1, (SELECT id FROM email_templates WHERE code = 'participation_approved')),
-('participation_rejected', 'Απόρριψη Συμμετοχής', 'Όταν απορρίπτεται η συμμετοχή εθελοντή', 1, (SELECT id FROM email_templates WHERE code = 'participation_rejected')),
-('shift_reminder', 'Υπενθύμιση Βάρδιας', 'Μία μέρα πριν τη βάρδια', 1, (SELECT id FROM email_templates WHERE code = 'shift_reminder')),
-('mission_canceled', 'Ακύρωση Αποστολής', 'Όταν ακυρώνεται αποστολή', 1, (SELECT id FROM email_templates WHERE code = 'mission_canceled')),
-('shift_canceled', 'Ακύρωση Βάρδιας', 'Όταν ακυρώνεται βάρδια', 1, (SELECT id FROM email_templates WHERE code = 'shift_canceled')),
-('points_earned', 'Κέρδος Πόντων', 'Όταν ο εθελοντής κερδίζει πόντους', 0, (SELECT id FROM email_templates WHERE code = 'points_earned')),
-('welcome', 'Καλωσόρισμα', 'Μετά την εγγραφή νέου χρήστη', 1, (SELECT id FROM email_templates WHERE code = 'welcome')),
-('admin_added_member', 'Προσθήκη από Διαχειριστή', 'Όταν ο διαχειριστής προσθέτει εθελοντή απευθείας σε βάρδια', 1, (SELECT id FROM email_templates WHERE code = 'admin_added_member')),
-('certificate_expiry_reminder', 'Υπενθύμιση Λήξης Πιστοποιητικού', 'Όταν πλησιάζει η λήξη ενός πιστοποιητικού του εθελοντή', 1, (SELECT id FROM email_templates WHERE code = 'certificate_expiry_reminder')),
-('task_assigned', 'Ανάθεση Εργασίας', 'Όταν ανατίθεται μια εργασία σε εθελοντή', 1, (SELECT id FROM email_templates WHERE code = 'task_assigned')),
-('task_comment', 'Σχόλιο σε Εργασία', 'Όταν προστίθεται σχόλιο σε εργασία', 1, (SELECT id FROM email_templates WHERE code = 'task_comment')),
-('task_deadline_reminder', 'Υπενθύμιση Προθεσμίας', 'Όταν πλησιάζει η προθεσμία εργασίας (24h πριν)', 1, (SELECT id FROM email_templates WHERE code = 'task_deadline_reminder')),
-('task_status_changed', 'Αλλαγή Κατάστασης Εργασίας', 'Όταν αλλάζει η κατάσταση μιας εργασίας', 1, (SELECT id FROM email_templates WHERE code = 'task_status_changed')),
-('task_subtask_completed', 'Ολοκλήρωση Υποεργασίας', 'Όταν ολοκληρώνεται μια υποεργασία', 1, (SELECT id FROM email_templates WHERE code = 'task_subtask_completed')),
-('mission_needs_members', 'Αποστολή Χρειάζεται Εθελοντές', 'Όταν μια αποστολή πλησιάζει και δεν έχει αρκετούς εθελοντές', 1, (SELECT id FROM email_templates WHERE code = 'mission_needs_members')),
-('shelf_expiry_reminder', 'Ειδοποίηση Λήξης Υλικών Ραφιού', 'Όταν υπάρχουν ληγμένα ή υπό λήξη υλικά ραφιού', 1, (SELECT id FROM email_templates WHERE code = 'shelf_expiry_reminder')),
-('inventory_overdue', 'Εκπρόθεσμη Χρέωση Υλικού', 'Όταν μια χρέωση υλικού γίνεται εκπρόθεσμη', 1, (SELECT id FROM email_templates WHERE code = 'inventory_overdue')),
-('mission_reminder', 'Υπενθύμιση Αποστολής', 'Όταν στέλνεται υπενθύμιση για ανοιχτή αποστολή', 1, (SELECT id FROM email_templates WHERE code = 'mission_reminder')),
-('complaint_submitted', 'Νέο Παράπονο (Admin)', 'Ειδοποίηση διαχειριστή όταν υποβάλλεται νέο παράπονο', 1, (SELECT id FROM email_templates WHERE code = 'complaint_submitted')),
-('complaint_response', 'Απάντηση Παραπόνου', 'Ειδοποίηση εθελοντή όταν ο admin απαντήσει στο παράπονό του', 1, (SELECT id FROM email_templates WHERE code = 'complaint_response'));
+('new_mission', 'New Club Ride', 'When a new club ride is published', 1, (SELECT id FROM email_templates WHERE code = 'new_mission')),
+('participation_approved', 'Participation Approved', 'When a member ride request is approved', 1, (SELECT id FROM email_templates WHERE code = 'participation_approved')),
+('participation_rejected', 'Participation Declined', 'When a member ride request is declined', 1, (SELECT id FROM email_templates WHERE code = 'participation_rejected')),
+('shift_reminder', 'Stage Reminder', 'One day before ride departure', 1, (SELECT id FROM email_templates WHERE code = 'shift_reminder')),
+('mission_canceled', 'Ride Canceled', 'When a scheduled ride is canceled', 1, (SELECT id FROM email_templates WHERE code = 'mission_canceled')),
+('shift_canceled', 'Stage Canceled', 'When a ride stage is canceled', 1, (SELECT id FROM email_templates WHERE code = 'shift_canceled')),
+('points_earned', 'Points Earned', 'When a rider earns reward points', 0, (SELECT id FROM email_templates WHERE code = 'points_earned')),
+('welcome', 'Welcome', 'After a new member account is registered', 1, (SELECT id FROM email_templates WHERE code = 'welcome')),
+('admin_added_member', 'Added by Officer', 'When an officer assigns a member directly to a ride stage', 1, (SELECT id FROM email_templates WHERE code = 'admin_added_member')),
+('certificate_expiry_reminder', 'Certificate Expiry Reminder', 'When a member safety certificate is nearing expiration', 1, (SELECT id FROM email_templates WHERE code = 'certificate_expiry_reminder')),
+('task_assigned', 'Task Assigned', 'When a club task is assigned to a member', 1, (SELECT id FROM email_templates WHERE code = 'task_assigned')),
+('task_comment', 'Task Comment', 'When a new comment is posted on a task', 1, (SELECT id FROM email_templates WHERE code = 'task_comment')),
+('task_deadline_reminder', 'Task Deadline Reminder', 'When a task deadline is within 24 hours', 1, (SELECT id FROM email_templates WHERE code = 'task_deadline_reminder')),
+('task_status_changed', 'Task Status Changed', 'When a task status changes', 1, (SELECT id FROM email_templates WHERE code = 'task_status_changed')),
+('task_subtask_completed', 'Subtask Completed', 'When a task checklist item is completed', 1, (SELECT id FROM email_templates WHERE code = 'task_subtask_completed')),
+('mission_needs_members', 'Ride Needs Riders', 'When an upcoming ride still needs additional participants', 1, (SELECT id FROM email_templates WHERE code = 'mission_needs_members')),
+('shelf_expiry_reminder', 'Medical Shelf Expiry Notice', 'When stocked medical shelf items are expiring soon', 1, (SELECT id FROM email_templates WHERE code = 'shelf_expiry_reminder')),
+('inventory_overdue', 'Overdue Gear Checkout', 'When checked-out club equipment passes its return due date', 1, (SELECT id FROM email_templates WHERE code = 'inventory_overdue')),
+('mission_reminder', 'Ride Reminder', 'When an officer sends an open-ride reminder', 1, (SELECT id FROM email_templates WHERE code = 'mission_reminder')),
+('complaint_submitted', 'New Feedback Report (Admin)', 'Notifies officers when a new member report is submitted', 1, (SELECT id FROM email_templates WHERE code = 'complaint_submitted')),
+('complaint_response', 'Feedback Response', 'Notifies the member when an officer replies to their report', 1, (SELECT id FROM email_templates WHERE code = 'complaint_response'));
 INSERT IGNORE INTO `email_templates` (`code`, `name`, `subject`, `body_html`, `description`, `available_variables`) VALUES
-('shift_swap_requested', 'Αίτημα Αντικατάστασης (προς αντικαταστάτη)', 'Ο {{requester_name}} σε προτείνει ως αντικαταστάτη - {{mission_title}}', '<div style="font-family: Arial, sans-serif;"><p>Ο {{requester_name}} σε προτείνει ως αντικαταστάτη για την αποστολή {{mission_title}}.</p></div>', 'Ειδοποίηση αιτήματος αντικατάστασης βάρδιας', '{{requester_name}}, {{mission_title}}');
+('shift_swap_requested', 'Swap Request (to replacement)', '{{requester_name}} nominated you as replacement - {{mission_title}}', '<div style="font-family: Arial, sans-serif;"><p>{{requester_name}} requested a swap with you for {{mission_title}}.</p></div>', 'Notification when a member requests a stage swap', '{{requester_name}}, {{mission_title}}');
 INSERT IGNORE INTO `notification_settings` (`code`, `name`, `description`, `email_enabled`, `email_template_id`) VALUES
-('shift_swap_requested', 'Αίτημα Αντικατάστασης', 'Όταν ένας εθελοντής ζητά αντικατάσταση από άλλον', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_requested')),
-('shift_swap_accepted', 'Αποδοχή Αντικατάστασης', 'Όταν ο αντικαταστάτης αποδεχτεί το αίτημα', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_accepted')),
-('shift_swap_approved', 'Έγκριση Αντικατάστασης', 'Όταν ο admin εγκρίνει την αντικατάσταση βάρδιας', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_approved'));
+('shift_swap_requested', 'Stage Swap Requested', 'When a member requests to swap a ride stage', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_requested')),
+('shift_swap_accepted', 'Stage Swap Accepted', 'When the replacement member accepts the swap request', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_accepted')),
+('shift_swap_approved', 'Stage Swap Approved', 'When an officer approves a stage swap', 1, (SELECT id FROM email_templates WHERE code = 'shift_swap_approved'));
 INSERT IGNORE INTO `certificate_types` (`name`, `description`, `default_validity_months`, `is_required`) VALUES
-('Πρώτες Βοήθειες', 'Πιστοποίηση Πρώτων Βοηθειών (BLS)', 36, 1),
-('BLS/AED', 'Βασική Υποστήριξη Ζωής & Αυτόματος Εξωτερικός Απινιδωτής', 36, 0),
-('Δίπλωμα Οδήγησης', 'Άδεια οδήγησης αυτοκινήτου / μοτοσυκλέτας', NULL, 0),
+('First Aid (BLS)', 'Basic Life Support First-Aid Certification', 36, 1),
+('BLS/AED', 'Basic Life Support & Automated External Defibrillator', 36, 0),
+('Driving / Motorcycle License', 'Valid motorcycle / motor vehicle license', NULL, 0),
 ('PHTLS', 'Prehospital Trauma Life Support', 48, 0);
 INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('certificate_reminder_days_first', '30'),
@@ -1884,25 +1884,25 @@ INSERT IGNORE INTO `settings` (`setting_key`, `setting_value`) VALUES
 ('shelf_expiry_reminder_days', '30'),
 ('inventory_nav_enabled', '1'),
 ('inventory_barcode_prefix', 'EZR'),
-('guest_waiver_text', 'Επιβεβαιώνω ότι συμμετέχω οικειοθελώς στη συγκεκριμένη μοτοσυκλετιστική δράση, αναγνωρίζοντας τους κινδύνους που ενέχει η οδήγηση μοτοσυκλέτας (ατύχημα, τραυματισμός, υλικές ζημιές). Οδηγώ με δική μου ευθύνη, τηρώ τον Κώδικα Οδικής Κυκλοφορίας και τις υποδείξεις των υπευθύνων της δράσης, και αποδέχομαι ότι η λέσχη δεν φέρει ευθύνη για τυχόν ατύχημα κατά τη διάρκεια της βόλτας. (Προσοχή: προεπιλεγμένο ενδεικτικό κείμενο — προτείνεται νομική επισκόπηση πριν βασιστείτε σε αυτό.)')
+('guest_waiver_text', 'I confirm that I am voluntarily participating in this motorcycle ride, acknowledging the inherent risks of motorcycling (accidents, injury, property damage). I ride at my own risk, obey traffic laws and Road Captain instructions, and release the club from liability during the ride. (Default sample text — legal review recommended before relying on it.)')
 ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value);
 INSERT IGNORE INTO `member_positions` (`id`, `name`, `color`, `icon`, `sort_order`) VALUES
-(1, 'Υπεύθυνος Τμήματος',   'primary', 'bi-person-lines-fill', 1),
-(2, 'Υπεύθυνος Γραμματείας','info',    'bi-envelope-paper',    2),
-(3, 'Εκπαιδευτής',          'success', 'bi-mortarboard',       3),
-(4, 'Ταμίας',               'warning', 'bi-cash-coin',         4);
+(1, 'Chapter Captain',   'primary', 'bi-person-lines-fill', 1),
+(2, 'Club Secretary',    'info',    'bi-envelope-paper',    2),
+(3, 'Safety Instructor', 'success', 'bi-mortarboard',       3),
+(4, 'Club Treasurer',    'warning', 'bi-cash-coin',         4);
 INSERT IGNORE INTO `inventory_categories` (`name`, `icon`, `color`, `sort_order`) VALUES
-('Φαρμακεία', '💊', '#dc3545', 1),
-('Ιατρικός Εξοπλισμός', '🏥', '#28a745', 2),
-('Επικοινωνία', '📢', '#17a2b8', 3),
-('Σκηνές & Εξοπλισμός', '⛺', '#ffc107', 4),
-('Εκπαίδευση', '📚', '#6c757d', 5),
-('Ασύρματοι', '📻', '#007bff', 6),
-('Οχήματα', '🚑', '#e83e8c', 7),
-('Γενικά', '📦', '#6c757d', 8)
+('First-Aid Kits', '💊', '#dc3545', 1),
+('Medical Equipment', '🏥', '#28a745', 2),
+('Communications', '📢', '#17a2b8', 3),
+('Tents & Gear', '⛺', '#ffc107', 4),
+('Training Gear', '📚', '#6c757d', 5),
+('Intercom Radios', '📻', '#007bff', 6),
+('Support Vehicles', '🚑', '#e83e8c', 7),
+('General', '📦', '#6c757d', 8)
 ON DUPLICATE KEY UPDATE `sort_order` = VALUES(`sort_order`);
 INSERT IGNORE INTO `inventory_locations` (`name`, `location_type`, `notes`) VALUES
-('Κεντρική Αποθήκη', 'warehouse', 'Κύρια αποθήκη υλικών'),
-('Αποθήκη Οχημάτων', 'vehicle', 'Αποθήκη εντός οχημάτων'),
-('Γραφείο', 'room', 'Γραφείο διοίκησης')
+('Main Depot', 'warehouse', 'Primary club equipment depot'),
+('Mobile Rig Storage', 'vehicle', 'Onboard support vehicle storage'),
+('HQ Office', 'room', 'Clubhouse & administration office')
 ON DUPLICATE KEY UPDATE `notes` = VALUES(`notes`);

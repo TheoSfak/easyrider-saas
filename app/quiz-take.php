@@ -8,7 +8,7 @@ $user = getCurrentUser();
 $userId = $user['id'];
 
 if (empty($quizId)) {
-    setFlash('error', 'Μη έγκυρο κουίζ.');
+    setFlash('error', _t('Invalid quiz.', 'Μη έγκυρο κουίζ.'));
     redirect('training-quizzes.php');
 }
 
@@ -21,7 +21,7 @@ $quiz = dbFetchOne("
 ", [$quizId]);
 
 if (!$quiz) {
-    setFlash('error', 'Το κουίζ δεν βρέθηκε ή δεν είναι ενεργό.');
+    setFlash('error', _t('Quiz not found or inactive.', 'Το κουίζ δεν βρέθηκε ή δεν είναι ενεργό.'));
     redirect('training-quizzes.php');
 }
 
@@ -36,7 +36,7 @@ if (isPost()) {
     $attempt = dbFetchOne("SELECT selected_questions_json, passing_percentage FROM quiz_attempts WHERE id = ?", [$attemptId]);
     
     if (!$attempt) {
-        setFlash('error', 'Η προσπάθεια κουίζ δεν βρέθηκε.');
+        setFlash('error', _t('Quiz attempt not found.', 'Η προσπάθεια κουίζ δεν βρέθηκε.'));
         redirect('training-quizzes.php');
     }
     
@@ -126,7 +126,7 @@ if (!isset($_SESSION['quiz_attempt_' . $quizId])) {
     } else {
         $allQuestions = dbFetchAll("SELECT id FROM training_quiz_questions WHERE quiz_id = ?", [$quizId]);
         if (count($allQuestions) < $quiz['questions_per_attempt']) {
-            setFlash('error', 'Δεν υπάρχουν αρκετές ερωτήσεις για αυτό το κουίζ.');
+            setFlash('error', _t('Not enough questions for this quiz.', 'Δεν υπάρχουν αρκετές ερωτήσεις για αυτό το κουίζ.'));
             redirect('training-quizzes.php');
         }
         shuffle($allQuestions);
@@ -134,7 +134,7 @@ if (!isset($_SESSION['quiz_attempt_' . $quizId])) {
     }
 
     if (empty($selectedQuestionIds)) {
-        setFlash('error', 'Δεν υπάρχουν αρκετές ερωτήσεις στο pool για αυτό το κουίζ.');
+        setFlash('error', _t('Not enough questions in the pool for this quiz.', 'Δεν υπάρχουν αρκετές ερωτήσεις στο pool για αυτό το κουίζ.'));
         redirect('training-quizzes.php');
     }
     
@@ -165,7 +165,7 @@ $questions = dbFetchAll("
 ", $selectedQuestionIds);
 
 if (empty($questions)) {
-    setFlash('error', 'Αυτό το κουίζ δεν έχει ερωτήσεις.');
+    setFlash('error', _t('This quiz has no questions.', 'Αυτό το κουίζ δεν έχει ερωτήσεις.'));
     redirect('training-quizzes.php');
 }
 
@@ -180,7 +180,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card mb-4 bg-info text-white">
                 <div class="card-body">
                     <h3 class="mb-1"><?= h($quiz['title']) ?></h3>
-                    <p class="mb-0"><?= h($quiz['category_name']) ?> | Όριο Επιτυχίας: <?= $quiz['passing_percentage'] ?>%</p>
+                    <p class="mb-0"><?= h($quiz['category_name']) ?> | <?= _t('Passing Score:', 'Όριο Επιτυχίας:') ?> <?= $quiz['passing_percentage'] ?>%</p>
                 </div>
             </div>
             
@@ -189,7 +189,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="card mb-4 border-warning">
                     <div class="card-body text-center">
                         <h5 class="mb-0">
-                            <i class="bi bi-clock"></i> Υπολοιπόμενος Χρόνος: 
+                            <i class="bi bi-clock"></i> <?= _t('Time Remaining:', 'Υπολοιπόμενος Χρόνος:') ?> 
                             <span id="timer" class="text-danger fw-bold"><?= $quiz['time_limit_minutes'] ?>:00</span>
                         </h5>
                     </div>
@@ -207,7 +207,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="card-header bg-light">
                             <div class="d-flex align-items-center">
                                 <?= questionTypeBadge($question['question_type']) ?>
-                                <span class="ms-auto text-muted">Ερώτηση <?= $index + 1 ?> από <?= count($questions) ?></span>
+                                <span class="ms-auto text-muted"><?= _t('Question ' . ($index + 1) . ' of ' . count($questions), 'Ερώτηση ' . ($index + 1) . ' από ' . count($questions)) ?></span>
                             </div>
                         </div>
                         <div class="card-body">
@@ -240,8 +240,8 @@ include __DIR__ . '/includes/header.php';
                                 <!-- True/False -->
                                 <?php
                                 $tfOptions = [
-                                    ['key' => 'T', 'text' => 'Σωστό'],
-                                    ['key' => 'F', 'text' => 'Λάθος'],
+                                    ['key' => 'T', 'text' => _t('True', 'Σωστό')],
+                                    ['key' => 'F', 'text' => _t('False', 'Λάθος')],
                                 ];
                                 // Don't shuffle - breaks answer validation
                                 ?>
@@ -261,7 +261,7 @@ include __DIR__ . '/includes/header.php';
                                 <!-- Open Ended -->
                                 <textarea name="question_<?= $question['id'] ?>" 
                                           class="form-control" rows="4" 
-                                          placeholder="Γράψτε την απάντησή σας εδώ..."></textarea>
+                                          placeholder="<?= h(_t('Write your answer here...', 'Γράψτε την απάντησή σας εδώ...')) ?>"></textarea>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -271,10 +271,10 @@ include __DIR__ . '/includes/header.php';
                 <div class="card mb-4">
                     <div class="card-body text-center">
                         <button type="submit" class="btn btn-success btn-lg">
-                            <i class="bi bi-check-circle"></i> Υποβολή Κουίζ
+                            <i class="bi bi-check-circle"></i> <?= _t('Submit Quiz', 'Υποβολή Κουίζ') ?>
                         </button>
                         <a href="training-quizzes.php" class="btn btn-outline-secondary btn-lg ms-2" onclick="quizSubmitting=true;">
-                            <i class="bi bi-x-circle"></i> Ακύρωση
+                            <i class="bi bi-x-circle"></i> <?= _t('Cancel', 'Ακύρωση') ?>
                         </a>
                     </div>
                 </div>
@@ -292,7 +292,7 @@ document.getElementById('quizForm').addEventListener('submit', function() {
 window.addEventListener('beforeunload', function(e) {
     if (!quizSubmitting) {
         e.preventDefault();
-        e.returnValue = 'Έχετε κουίζ σε εξέλιξη. Αν φύγετε, θα χαθεί η πρόοδός σας και ό,τι έχετε απαντήσει μέχρι τώρα.';
+        e.returnValue = <?= json_encode(_t('You have a quiz in progress. If you leave, your progress and current answers will be lost.', 'Έχετε κουίζ σε εξέλιξη. Αν φύγετε, θα χαθεί η πρόοδός σας και ό,τι έχετε απαντήσει μέχρι τώρα.')) ?>;
         return e.returnValue;
     }
 });
@@ -313,7 +313,7 @@ const timer = setInterval(() => {
     
     if (timeLeft <= 0) {
         clearInterval(timer);
-        alert('Ο χρόνος έληξε! Το κουίζ θα υποβληθεί αυτόματα.');
+        alert(<?= json_encode(_t('Time is up! The quiz will be submitted automatically.', 'Ο χρόνος έληξε! Το κουίζ θα υποβληθεί αυτόματα.')) ?>);
         quizSubmitting = true;
         form.submit();
     } else if (timeLeft <= 60) {

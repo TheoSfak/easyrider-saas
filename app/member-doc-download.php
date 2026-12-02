@@ -11,7 +11,7 @@ $docId      = (int) get('id');
 $memberId = (int) get('member');
 
 if (!$docId || !$memberId) {
-    setFlash('error', 'Μη έγκυρο αίτημα.');
+    setFlash('error', _t('Invalid request.', 'Μη έγκυρο αίτημα.'));
     redirect('members.php');
 }
 
@@ -21,14 +21,14 @@ $doc = dbFetchOne(
 );
 
 if (!$doc) {
-    setFlash('error', 'Το αρχείο δεν βρέθηκε.');
+    setFlash('error', _t('File not found.', 'Το αρχείο δεν βρέθηκε.'));
     redirect('member-view.php?id=' . $memberId);
 }
 
 $filePath = __DIR__ . '/uploads/member-docs/' . $doc['stored_name'];
 
 if (!file_exists($filePath)) {
-    setFlash('error', 'Το αρχείο δεν βρέθηκε στο σύστημα.');
+    setFlash('error', _t('File not found on the server.', 'Το αρχείο δεν βρέθηκε στο σύστημα.'));
     redirect('member-view.php?id=' . $memberId);
 }
 

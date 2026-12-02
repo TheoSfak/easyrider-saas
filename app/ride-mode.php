@@ -776,13 +776,13 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 <?php if ($isController): ?>
 <div id="sosBanner" class="d-none">
     🚨 <span id="sosBannerText"></span>
-    <button type="button" id="sosMuteBtn" class="btn btn-sm btn-light ms-2">Σίγαση 5′</button>
+    <button type="button" id="sosMuteBtn" class="btn btn-sm btn-light ms-2"><?= _t("Mute 5'", 'Σίγαση 5′') ?></button>
 </div>
 <?php endif; ?>
 <div id="sessionExpiredBanner" class="d-none">
     <i class="bi bi-exclamation-triangle-fill me-1"></i>
     <span><?= __('session_expired_notice') ?></span>
-    <button type="button" class="btn btn-sm btn-light ms-2" onclick="location.reload()"><i class="bi bi-arrow-clockwise me-1"></i><?= __(\x27reload\x27) ?></button>
+    <button type="button" class="btn btn-sm btn-light ms-2" onclick="location.reload()"><i class="bi bi-arrow-clockwise me-1"></i><?= __('reload') ?></button>
 </div>
 <div id="staleDataBanner" class="d-none">
     <i class="bi bi-cloud-slash-fill me-1"></i>
@@ -790,35 +790,35 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 </div>
 <div id="rtbPulseOverlay" class="d-none"></div>
 <div id="rtbBanner" class="d-none">
-    🏁 <span id="rtbBannerText"><?= __(\x27ridemode_rtb\x27) ?></span>
-    <button type="button" id="rtbDismissBtn" class="btn btn-sm btn-light ms-2"><?= __(\x27ack\x27) ?></button>
+    🏁 <span id="rtbBannerText"><?= __('ridemode_rtb') ?></span>
+    <button type="button" id="rtbDismissBtn" class="btn btn-sm btn-light ms-2"><?= __('ack') ?></button>
 </div>
 <div id="haltPulseOverlay" class="d-none"></div>
 <div id="haltBanner" class="d-none">
-    🛑 <?= __(\x27ridemode_halt_convoy\x27) ?>
-    <button type="button" id="haltMuteBtn" class="btn btn-sm btn-light ms-2"><?= __(\x27mute_5m\x27) ?></button>
+    🛑 <?= __('ridemode_halt_convoy') ?>
+    <button type="button" id="haltMuteBtn" class="btn btn-sm btn-light ms-2"><?= __('mute_5m') ?></button>
     <?php if ($isController): ?>
-    <button type="button" id="haltResumeBtn" class="btn btn-sm btn-light ms-2"><i class="bi bi-play-fill me-1"></i><?= __(\x27resume_riding\x27) ?></button>
+    <button type="button" id="haltResumeBtn" class="btn btn-sm btn-light ms-2"><i class="bi bi-play-fill me-1"></i><?= __('resume_riding') ?></button>
     <?php else: ?>
-    <button type="button" id="haltDismissBtn" class="btn btn-sm btn-light ms-2"><?= __(\x27ack\x27) ?></button>
+    <button type="button" id="haltDismissBtn" class="btn btn-sm btn-light ms-2"><?= __('ack') ?></button>
     <?php endif; ?>
 </div>
 <div id="haltResumeAckBanner" class="d-none">
-    ✅ <?= __(\x27confirm_safe_resume\x27) ?>
-    <button type="button" id="haltResumeAckBtn" class="btn btn-sm btn-light ms-2"><?= __(\x27resuming_road\x27) ?> ✅</button>
+    ✅ <?= __('confirm_safe_resume') ?>
+    <button type="button" id="haltResumeAckBtn" class="btn btn-sm btn-light ms-2"><?= __('resuming_road') ?> ✅</button>
 </div>
 <div id="decelPulseOverlay" class="d-none"></div>
 <div id="decelBanner" class="d-none">
-    <?= __(\x27ridemode_decel_alert\x27) ?>
-    <button type="button" id="decelOkBtn" class="btn btn-sm btn-light ms-2">✅ <?= __(\x27ridemode_im_fine\x27) ?></button>
-    <button type="button" id="decelHelpBtn" class="btn btn-sm btn-danger ms-2">🆘 <?= __(\x27ridemode_need_help\x27) ?></button>
+    <?= __('ridemode_decel_alert') ?>
+    <button type="button" id="decelOkBtn" class="btn btn-sm btn-light ms-2">✅ <?= __('ridemode_im_fine') ?></button>
+    <button type="button" id="decelHelpBtn" class="btn btn-sm btn-danger ms-2">🆘 <?= __('ridemode_need_help') ?></button>
 </div>
 <div id="commandBanner" class="d-none<?= $isController ? ' command-banner-quiet' : '' ?>">
     <div class="command-banner-track"><span id="commandBannerText"></span></div>
     <?php if ($isController): ?>
-    <button type="button" id="commandBannerDismissBtn" class="btn btn-sm btn-light"><?= __(\x27ack\x27) ?></button>
+    <button type="button" id="commandBannerDismissBtn" class="btn btn-sm btn-light"><?= __('ack') ?></button>
     <?php else: ?>
-    <button type="button" id="commandBannerAckBtn" class="btn btn-sm btn-light"><?= __(\x27ack\x27) ?></button>
+    <button type="button" id="commandBannerAckBtn" class="btn btn-sm btn-light"><?= __('ack') ?></button>
     <?php endif; ?>
 </div>
 <?php if ($isController): ?>
@@ -829,7 +829,7 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         <div class="d-flex align-items-start justify-content-between gap-3">
             <div>
                 <div class="d-flex align-items-center gap-2 mb-1">
-                    <a href="mission-view.php?id=<?= $missionId ?>" class="text-white text-decoration-none" title="<?= __(\x27back\x27) ?>">
+                    <a href="mission-view.php?id=<?= $missionId ?>" class="text-white text-decoration-none" title="<?= __('back') ?>">
                         <i class="bi bi-arrow-left fs-5"></i>
                     </a>
                     <div class="ride-title"><?= h($pageTitle) ?></div>
@@ -847,9 +847,9 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
                 <div class="ride-subtitle" id="liveClock"></div>
                 <div class="ride-subtitle" id="rideDurationText"></div>
                 <div class="ride-status-pill mt-1" id="connectionPill">
-                    <i class="bi bi-circle-fill text-secondary me-1"></i>Ανενεργό
+                    <i class="bi bi-circle-fill text-secondary me-1"></i><?= _t('Inactive', 'Ανενεργό') ?>
                 </div>
-                <div class="ride-subtitle mt-1" id="lastPingText">Χωρίς στίγμα</div>
+                <div class="ride-subtitle mt-1" id="lastPingText"><?= _t('No signal', 'Χωρίς στίγμα') ?></div>
                 <div class="ride-subtitle mt-1 d-flex gap-2 justify-content-end flex-wrap">
                     <span id="connectivityBadge"></span>
                     <span id="batteryBadge"></span>
@@ -859,83 +859,83 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         </div>
         <div class="ride-topbar-tools d-flex gap-1 align-items-center flex-wrap justify-content-end">
             <button type="button" id="wakeLockToggle" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-sun me-1"></i><?= __(\x27ridemode_wake_lock\x27) ?>
+                <i class="bi bi-sun me-1"></i><?= __('ridemode_wake_lock') ?>
             </button>
             <?php if ($isController): ?>
             <div class="dropdown">
                 <button type="button" id="trailModeToggle" class="btn btn-sm btn-outline-light dropdown-toggle" aria-expanded="false">
-                    <i class="bi bi-clock-history me-1"></i><?= __(\x27ridemode_member_trail\x27) ?>
+                    <i class="bi bi-clock-history me-1"></i><?= __('ridemode_member_trail') ?>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end" id="trailModeMenu">
-                    <li><a class="dropdown-item" href="#" data-trail-user=""><?= __(\x27ridemode_no_trail\x27) ?></a></li>
-                    <li><a class="dropdown-item" href="#" data-trail-user="all"><?= __(\x27all\x27) ?></a></li>
+                    <li><a class="dropdown-item" href="#" data-trail-user=""><?= __('ridemode_no_trail') ?></a></li>
+                    <li><a class="dropdown-item" href="#" data-trail-user="all"><?= __('all') ?></a></li>
                     <li><hr class="dropdown-divider"></li>
-                    <li><span class="dropdown-item-text text-muted small">Φόρτωση μελών...</span></li>
+                    <li><span class="dropdown-item-text text-muted small"><?= _t('Loading members...', 'Φόρτωση μελών...') ?></span></li>
                 </ul>
             </div>
             <?php if (!empty($routePoints)): ?>
-            <button type="button" id="routeVisibilityToggle" class="btn btn-sm btn-outline-light active" title="<?= __(\x27ridemode_hide_route\x27) ?>">
+            <button type="button" id="routeVisibilityToggle" class="btn btn-sm btn-outline-light active" title="<?= __('ridemode_hide_route') ?>">
                 <i class="bi bi-eye"></i>
             </button>
             <?php endif; ?>
             <?php endif; ?>
-            <button type="button" id="rideMapFullscreenToggle" class="btn btn-sm btn-outline-light" title="<?= __(\x27ridemode_fullscreen_map\x27) ?>">
+            <button type="button" id="rideMapFullscreenToggle" class="btn btn-sm btn-outline-light" title="<?= __('ridemode_fullscreen_map') ?>">
                 <i class="bi bi-arrows-fullscreen"></i>
             </button>
             <?php if ($isController): ?>
             <div class="dropdown">
-                <button type="button" id="cardVisibilityToggle" class="btn btn-sm btn-outline-light" title="Εμφάνιση/απόκρυψη καρτών" aria-expanded="false">
+                <button type="button" id="cardVisibilityToggle" class="btn btn-sm btn-outline-light" title="<?= _t('Show/hide cards', 'Εμφάνιση/απόκρυψη καρτών') ?>" aria-expanded="false">
                     <i class="bi bi-gear-fill"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end p-2" id="cardVisibilityMenu" style="min-width:230px;">
-                    <li class="dropdown-header px-1">Εμφάνιση καρτών</li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardStatus" checked>Μετάδοση στίγματος</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="dispatchCard" checked>Σημείο Συνάντησης</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="alertsCard" checked>Ειδοποιήσεις Ride</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="partnerAssistCard" checked>Κοντινοί Συνεργάτες</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardReadiness" checked>Readiness Ride Mode</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardChecklist" checked>Checklist Εκκίνησης</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardRiderChecklistStatus" checked>Έλεγχος Αναβατών</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardEvents" checked>Συμβάντα Διαδρομής</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardParticipants" checked>Μέλη στη δράση</label></li>
-                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardTimeline" checked>Χρονοδιάγραμμα</label></li>
+                    <li class="dropdown-header px-1"><?= _t('Show cards', 'Εμφάνιση καρτών') ?></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardStatus" checked><?= _t('Location broadcast', 'Μετάδοση στίγματος') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="dispatchCard" checked><?= _t('Meeting Point', 'Σημείο Συνάντησης') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="alertsCard" checked><?= _t('Ride Alerts', 'Ειδοποιήσεις Ride') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="partnerAssistCard" checked><?= _t('Nearby Partners', 'Κοντινοί Συνεργάτες') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardReadiness" checked><?= _t('Ride Mode Readiness', 'Readiness Ride Mode') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardChecklist" checked><?= _t('Start Checklist', 'Checklist Εκκίνησης') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardRiderChecklistStatus" checked><?= _t('Rider Check', 'Έλεγχος Αναβατών') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardEvents" checked><?= _t('Route Events', 'Συμβάντα Διαδρομής') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardParticipants" checked><?= _t('Riders on Ride', 'Μέλη στη δράση') ?></label></li>
+                    <li><label class="dropdown-item px-1"><input type="checkbox" class="form-check-input me-2" data-card-toggle="rcCardTimeline" checked><?= _t('Timeline', 'Χρονοδιάγραμμα') ?></label></li>
                 </ul>
             </div>
             <?php endif; ?>
             <button type="button" id="chatToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-chat-dots me-1"></i><?= __(\x27ridemode_chat\x27) ?>
+                <i class="bi bi-chat-dots me-1"></i><?= __('ridemode_chat') ?>
             </button>
             <button type="button" id="commandsToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-megaphone me-1"></i><?= __(\x27ridemode_commands\x27) ?>
+                <i class="bi bi-megaphone me-1"></i><?= __('ridemode_commands') ?>
             </button>
             <button type="button" id="assistantToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-robot me-1"></i><?= __(\x27ridemode_assistant\x27) ?>
+                <i class="bi bi-robot me-1"></i><?= __('ridemode_assistant') ?>
             </button>
-            <button type="button" id="ttsTestBtn" class="btn btn-sm btn-outline-light" title="Δοκιμή αν το τηλέφωνο έχει ελληνική φωνή για τις ηχητικές ειδοποιήσεις">
-                <i class="bi bi-volume-up me-1"></i><?= __(\x27ridemode_voice_test\x27) ?>
+            <button type="button" id="ttsTestBtn" class="btn btn-sm btn-outline-light" title="<?= _t('Test if your device has voice support for audio alerts', 'Δοκιμή αν το τηλέφωνο έχει ελληνική φωνή για τις ηχητικές ειδοποιήσεις') ?>">
+                <i class="bi bi-volume-up me-1"></i><?= __('ridemode_voice_test') ?>
             </button>
             <?php if ($isController): ?>
             <button type="button" id="activityToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-list-columns-reverse me-1"></i><?= __(\x27ridemode_activity\x27) ?>
+                <i class="bi bi-list-columns-reverse me-1"></i><?= __('ridemode_activity') ?>
             </button>
             <?php endif; ?>
             <?php if ($isController): ?>
             <button type="button" id="safetyToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-shield-fill-exclamation me-1"></i><?= __(\x27ridemode_safety\x27) ?>
+                <i class="bi bi-shield-fill-exclamation me-1"></i><?= __('ridemode_safety') ?>
             </button>
             <?php endif; ?>
             <?php if ($isController): ?>
             <button type="button" id="annotateToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-pencil me-1"></i><?= __(\x27ridemode_notes\x27) ?>
+                <i class="bi bi-pencil me-1"></i><?= __('ridemode_notes') ?>
             </button>
             <button type="button" id="dispatchToggleBtn" class="btn btn-sm btn-outline-light">
-                <i class="bi bi-pin-map me-1"></i><?= __(\x27ridemode_regroup_point\x27) ?>
+                <i class="bi bi-pin-map me-1"></i><?= __('ridemode_regroup_point') ?>
             </button>
             <button type="button" id="rtbTriggerBtn" class="btn btn-sm btn-outline-success">
-                <i class="bi bi-flag me-1"></i><?= __(\x27ridemode_rtb\x27) ?>
+                <i class="bi bi-flag me-1"></i><?= __('ridemode_rtb') ?>
             </button>
             <button type="button" id="haltTriggerBtn" class="btn btn-danger">
-                <i class="bi bi-exclamation-octagon-fill me-1"></i><?= __(\x27ridemode_halt_convoy\x27) ?>
+                <i class="bi bi-exclamation-octagon-fill me-1"></i><?= __('ridemode_halt_convoy') ?>
             </button>
             <?php endif; ?>
         </div>
@@ -945,23 +945,23 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 
     <?php if ($isController): ?>
     <div id="annotateToolbar" class="d-none">
-        <button type="button" class="btn btn-sm btn-light active" id="annotateLineModeBtn"><i class="bi bi-pencil me-1"></i>Γραμμή</button>
-        <button type="button" class="btn btn-sm btn-light" id="annotateTextModeBtn"><i class="bi bi-fonts me-1"></i>Κείμενο</button>
-        <button type="button" class="btn btn-sm btn-success" id="annotateFinishLineBtn"><i class="bi bi-check2 me-1"></i>Τέλος γραμμής</button>
-        <button type="button" class="btn btn-sm btn-outline-danger" id="annotateClearAllBtn"><i class="bi bi-trash me-1"></i>Καθαρισμός</button>
+        <button type="button" class="btn btn-sm btn-light active" id="annotateLineModeBtn"><i class="bi bi-pencil me-1"></i><?= _t('Line', 'Γραμμή') ?></button>
+        <button type="button" class="btn btn-sm btn-light" id="annotateTextModeBtn"><i class="bi bi-fonts me-1"></i><?= _t('Text', 'Κείμενο') ?></button>
+        <button type="button" class="btn btn-sm btn-success" id="annotateFinishLineBtn"><i class="bi bi-check2 me-1"></i><?= _t('Finish line', 'Τέλος γραμμής') ?></button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="annotateClearAllBtn"><i class="bi bi-trash me-1"></i><?= _t('Clear', 'Καθαρισμός') ?></button>
         <button type="button" class="btn btn-sm btn-outline-secondary" id="annotateExitBtn"><i class="bi bi-x-lg"></i></button>
     </div>
     <?php endif; ?>
 
     <div id="chatPanel" class="d-none">
         <div class="chat-panel-header">
-            <span><i class="bi bi-chat-dots me-1"></i><?= __(\x27ridemode_chat\x27) ?> Δράσης</span>
-            <button type="button" id="chatCloseBtn" class="btn-close btn-close-white" aria-label="Κλείσιμο"></button>
+            <span><i class="bi bi-chat-dots me-1"></i><?= _t('Ride Chat', __('ridemode_chat') . ' Δράσης') ?></span>
+            <button type="button" id="chatCloseBtn" class="btn-close btn-close-white" aria-label="<?= _t('Close', 'Κλείσιμο') ?>"></button>
         </div>
         <div class="chat-panel-messages" id="chatMessages"></div>
         <div id="voiceRecordingBar" class="d-none px-2 py-1 bg-danger text-white small d-flex align-items-center justify-content-between">
-            <span>🔴 Εγγραφή... <span id="voiceRecordingTimer">0:00</span></span>
-            <button type="button" id="voiceCancelBtn" class="btn btn-sm btn-light py-0 px-2">Άκυρο</button>
+            <span>🔴 <?= _t('Recording...', 'Εγγραφή...') ?> <span id="voiceRecordingTimer">0:00</span></span>
+            <button type="button" id="voiceCancelBtn" class="btn btn-sm btn-light py-0 px-2"><?= _t('Cancel', 'Άκυρο') ?></button>
         </div>
         <?php if ($isController): ?>
         <div class="px-2 pt-2">
@@ -969,35 +969,35 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         </div>
         <?php endif; ?>
         <form id="chatForm" class="chat-panel-form">
-            <input type="text" id="chatInput" class="form-control form-control-sm" placeholder="Γράψε μήνυμα..." maxlength="2000" autocomplete="off">
-            <button type="button" id="voiceRecordBtn" class="btn btn-sm btn-outline-danger" title="Ηχητικό μήνυμα"><i class="bi bi-mic-fill"></i></button>
+            <input type="text" id="chatInput" class="form-control form-control-sm" placeholder="<?= _t('Write a message...', 'Γράψε μήνυμα...') ?>" maxlength="2000" autocomplete="off">
+            <button type="button" id="voiceRecordBtn" class="btn btn-sm btn-outline-danger" title="<?= _t('Voice message', 'Ηχητικό μήνυμα') ?>"><i class="bi bi-mic-fill"></i></button>
             <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send"></i></button>
         </form>
     </div>
-    <button type="button" id="rideMapFullscreenExit" class="btn" aria-label="Κλείσιμο πλήρους οθόνης" title="Κλείσιμο πλήρους οθόνης">
+    <button type="button" id="rideMapFullscreenExit" class="btn" aria-label="<?= _t('Exit fullscreen', 'Κλείσιμο πλήρους οθόνης') ?>" title="<?= _t('Exit fullscreen', 'Κλείσιμο πλήρους οθόνης') ?>">
         <i class="bi bi-x-lg"></i>
     </button>
 
     <div id="commandsPanel" class="d-none">
         <div class="chat-panel-header">
-            <span><i class="bi bi-megaphone me-1"></i><?= __(\x27ridemode_commands\x27) ?></span>
-            <button type="button" id="commandsCloseBtn" class="btn-close btn-close-white" aria-label="Κλείσιμο"></button>
+            <span><i class="bi bi-megaphone me-1"></i><?= __('ridemode_commands') ?></span>
+            <button type="button" id="commandsCloseBtn" class="btn-close btn-close-white" aria-label="<?= _t('Close', 'Κλείσιμο') ?>"></button>
         </div>
         <?php if ($isController): ?>
         <form id="commandCreateForm" class="p-2 border-bottom">
             <div class="d-flex gap-1 mb-2">
                 <select id="commandTypeSelect" class="form-select form-select-sm">
-                    <option value="location">📍 Θέση</option>
-                    <option value="photo">📷 Φωτογραφία</option>
-                    <option value="free">✏️ Ελεύθερη οδηγία</option>
-                    <option value="ready_check">✅ Έλεγχος Ετοιμότητας</option>
+                    <option value="location"><?= _t('📍 Location', '📍 Θέση') ?></option>
+                    <option value="photo"><?= _t('📷 Photo', '📷 Φωτογραφία') ?></option>
+                    <option value="free"><?= _t('✏️ Custom instruction', '✏️ Ελεύθερη οδηγία') ?></option>
+                    <option value="ready_check"><?= _t('✅ Ready Check', '✅ Έλεγχος Ετοιμότητας') ?></option>
                 </select>
                 <select id="commandTargetSelect" class="form-select form-select-sm">
-                    <option value="0">Όλοι</option>
+                    <option value="0"><?= _t('All', 'Όλοι') ?></option>
                 </select>
             </div>
             <div class="d-flex gap-1">
-                <input type="text" id="commandInstructionInput" class="form-control form-control-sm" placeholder="Οδηγία (προαιρετικό)" maxlength="500">
+                <input type="text" id="commandInstructionInput" class="form-control form-control-sm" placeholder="<?= _t('Instruction (optional)', 'Οδηγία (προαιρετικό)') ?>" maxlength="500">
                 <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send"></i></button>
             </div>
         </form>
@@ -1008,38 +1008,38 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 
     <div id="assistantPanel" class="d-none">
         <div class="chat-panel-header">
-            <span><i class="bi bi-robot me-1"></i><?= __(\x27ridemode_assistant\x27) ?> Ride Mode</span>
-            <button type="button" id="assistantCloseBtn" class="btn-close btn-close-white" aria-label="Κλείσιμο"></button>
+            <span><i class="bi bi-robot me-1"></i><?= __('ridemode_assistant') ?> Ride Mode</span>
+            <button type="button" id="assistantCloseBtn" class="btn-close btn-close-white" aria-label="<?= _t('Close', 'Κλείσιμο') ?>"></button>
         </div>
         <div class="chat-panel-messages" id="assistantMessages">
             <div class="ride-meta p-2">
-                Πάτα μια ερώτηση από κάτω, ή γράψε τη δική σου (π.χ. για συγκεκριμένο μέλος, "τι κάνει ο/η [όνομα];"). Απαντά μόνο σε συγκεκριμένες, προκαθορισμένες ερωτήσεις πάνω στα ζωντανά δεδομένα — δεν είναι συνομιλία ελεύθερου κειμένου.
+                <?= _t('Tap a question below, or type your own (e.g. for a specific rider, "what is [name] doing?"). Answers only predefined questions over live data — not a free-form chat.', 'Πάτα μια ερώτηση από κάτω, ή γράψε τη δική σου (π.χ. για συγκεκριμένο μέλος, "τι κάνει ο/η [όνομα];"). Απαντά μόνο σε συγκεκριμένες, προκαθορισμένες ερωτήσεις πάνω στα ζωντανά δεδομένα — δεν είναι συνομιλία ελεύθερου κειμένου.') ?>
             </div>
         </div>
         <div class="d-flex flex-wrap gap-1 p-2 border-top" id="assistantQuickQuestions">
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Έχει κάποιος πρόβλημα;">🆘 Πρόβλημα;</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος είναι αποκομμένος;">📍 Αποκομμένος;</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος είναι πιο κοντά στο περιστατικό;">📍 Κοντά σε περιστατικό</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος δεν στέλνει στίγμα;">📶 Χωρίς στίγμα;</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Πώς είναι τα buddy pairs;">🤝 Buddy pairs</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιο είναι το σκορ ασφάλειας;">🛡️ Σκορ ασφάλειας</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος είναι πιο πίσω;">🐢 Πιο πίσω;</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Πώς είναι ο καιρός;">🌦️ Καιρός</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος πάει πιο γρήγορα;">⚡ Πιο γρήγορος;</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="Ποιος πάει πιο αργά;">🐌 Πιο αργός;</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Does anyone have a problem?', 'Έχει κάποιος πρόβλημα;') ?>"><?= _t('🆘 Problem?', '🆘 Πρόβλημα;') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is separated?', 'Ποιος είναι αποκομμένος;') ?>"><?= _t('📍 Separated?', '📍 Αποκομμένος;') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is closest to the incident?', 'Ποιος είναι πιο κοντά στο περιστατικό;') ?>"><?= _t('📍 Near incident', '📍 Κοντά σε περιστατικό') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is not sending GPS?', 'Ποιος δεν στέλνει στίγμα;') ?>"><?= _t('📶 No signal?', '📶 Χωρίς στίγμα;') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('How are the buddy pairs?', 'Πώς είναι τα buddy pairs;') ?>">🤝 Buddy pairs</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('What is the safety score?', 'Ποιο είναι το σκορ ασφάλειας;') ?>"><?= _t('🛡️ Safety score', '🛡️ Σκορ ασφάλειας') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is furthest behind?', 'Ποιος είναι πιο πίσω;') ?>"><?= _t('🐢 Furthest behind?', '🐢 Πιο πίσω;') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('How is the weather?', 'Πώς είναι ο καιρός;') ?>"><?= _t('🌦️ Weather', '🌦️ Καιρός') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is going fastest?', 'Ποιος πάει πιο γρήγορα;') ?>"><?= _t('⚡ Fastest?', '⚡ Πιο γρήγορος;') ?></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-question="<?= _t('Who is going slowest?', 'Ποιος πάει πιο αργά;') ?>"><?= _t('🐌 Slowest?', '🐌 Πιο αργός;') ?></button>
         </div>
         <form id="assistantForm" class="chat-panel-form">
-            <input type="text" id="assistantInput" class="form-control form-control-sm" placeholder="π.χ. ποιος είναι πιο πίσω;" maxlength="200" autocomplete="off">
+            <input type="text" id="assistantInput" class="form-control form-control-sm" placeholder="<?= _t('e.g. who is furthest behind?', 'π.χ. ποιος είναι πιο πίσω;') ?>" maxlength="200" autocomplete="off">
             <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-send"></i></button>
         </form>
     </div>
 
     <div id="activityPanel" class="d-none">
         <div class="chat-panel-header">
-            <span><i class="bi bi-list-columns-reverse me-1"></i><?= __(\x27ridemode_activity\x27) ?></span>
+            <span><i class="bi bi-list-columns-reverse me-1"></i><?= __('ridemode_activity') ?></span>
             <div class="d-flex align-items-center gap-2">
-                <a href="export-ride-activity.php?mission_id=<?= $missionId ?>" class="btn btn-sm btn-light" title="Εξαγωγή CSV"><i class="bi bi-download"></i></a>
-                <button type="button" id="activityCloseBtn" class="btn-close btn-close-white" aria-label="Κλείσιμο"></button>
+                <a href="export-ride-activity.php?mission_id=<?= $missionId ?>" class="btn btn-sm btn-light" title="<?= _t('Export CSV', 'Εξαγωγή CSV') ?>"><i class="bi bi-download"></i></a>
+                <button type="button" id="activityCloseBtn" class="btn-close btn-close-white" aria-label="<?= _t('Close', 'Κλείσιμο') ?>"></button>
             </div>
         </div>
         <div class="chat-panel-messages" id="activityList"></div>
@@ -1047,8 +1047,8 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 
     <div id="safetyPanel" class="d-none">
         <div class="chat-panel-header">
-            <span><i class="bi bi-shield-fill-exclamation me-1"></i><?= __(\x27ridemode_safety\x27) ?></span>
-            <button type="button" id="safetyCloseBtn" class="btn-close btn-close-white" aria-label="Κλείσιμο"></button>
+            <span><i class="bi bi-shield-fill-exclamation me-1"></i><?= __('ridemode_safety') ?></span>
+            <button type="button" id="safetyCloseBtn" class="btn-close btn-close-white" aria-label="<?= _t('Close', 'Κλείσιμο') ?>"></button>
         </div>
         <div class="chat-panel-messages" id="safetyPanelBody"></div>
     </div>
@@ -1057,8 +1057,8 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         <div class="ride-card p-3 mb-3" id="rcCardStatus" data-ride-tab="status">
             <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                 <div>
-                    <div class="fw-bold"><?= __(\x27ridemode_beacon_broadcast\x27) ?></div>
-                    <div class="ride-meta"><?= __(\x27ridemode_screen_notice\x27) ?></div>
+                    <div class="fw-bold"><?= __('ridemode_beacon_broadcast') ?></div>
+                    <div class="ride-meta"><?= __('ridemode_screen_notice') ?></div>
                 </div>
                 <span class="badge <?= $isController ? 'bg-primary' : 'bg-success' ?>">
                     <?= $isController ? 'Control' : 'Rider' ?>
@@ -1067,25 +1067,25 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 
             <?php if (!$participation): ?>
                 <div class="alert alert-info py-2 mb-2">
-                    <?= __(\x27ridemode_watch_only\x27) ?>
+                    <?= __('ridemode_watch_only') ?>
                 </div>
             <?php endif; ?>
 
             <div class="alert alert-warning py-2 d-none" id="secureWarning">
-                <i class="bi bi-lock-fill me-1"></i><?= __(\x27ridemode_https_required\x27) ?>
+                <i class="bi bi-lock-fill me-1"></i><?= __('ridemode_https_required') ?>
             </div>
             <div class="alert alert-danger py-2 d-none" id="gpsError"></div>
             <div class="alert alert-warning py-2 d-none" id="startGateNotice">
                 <i class="bi bi-clipboard2-check me-1"></i><span id="startGateText"></span>
-                <button type="button" class="btn btn-sm btn-warning ms-1" id="startGateOpenBtn">Άνοιγμα</button>
+                <button type="button" class="btn btn-sm btn-warning ms-1" id="startGateOpenBtn"><?= _t('Open', 'Άνοιγμα') ?></button>
             </div>
 
             <div class="ride-primary-actions mb-2">
                 <button class="btn btn-success btn-lg" id="startBtn" type="button" <?= $participation ? '' : 'disabled' ?>>
-                    <i class="bi bi-play-fill me-1"></i><?= __(\x27start\x27) ?>
+                    <i class="bi bi-play-fill me-1"></i><?= __('start') ?>
                 </button>
                 <button class="btn btn-outline-dark btn-lg" id="stopBtn" type="button" disabled>
-                    <i class="bi bi-stop-fill me-1"></i><?= __(\x27stop\x27) ?>
+                    <i class="bi bi-stop-fill me-1"></i><?= __('stop') ?>
                 </button>
             </div>
 
@@ -1094,16 +1094,16 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
                     <i class="bi bi-exclamation-octagon-fill"></i>SOS
                 </button>
                 <button type="button" class="btn btn-outline-purple ride-status-btn" data-status="breakdown" style="border-color:#6f42c1;color:#6f42c1" <?= $participation ? '' : 'disabled' ?>>
-                    <i class="bi bi-tools"></i><?= __(\x27ridemode_status_breakdown\x27) ?>
+                    <i class="bi bi-tools"></i><?= __('ridemode_status_breakdown') ?>
                 </button>
                 <button type="button" class="btn btn-outline-info ride-status-btn" data-status="left_behind" <?= $participation ? '' : 'disabled' ?>>
-                    <i class="bi bi-person-dash-fill"></i><?= __(\x27ridemode_status_behind\x27) ?>
+                    <i class="bi bi-person-dash-fill"></i><?= __('ridemode_status_behind') ?>
                 </button>
                 <button type="button" class="btn btn-outline-success ride-status-btn" data-status="on_site" <?= $participation ? '' : 'disabled' ?>>
-                    <i class="bi bi-cup-hot-fill"></i><?= __(\x27ridemode_status_stop\x27) ?>
+                    <i class="bi bi-cup-hot-fill"></i><?= __('ridemode_status_stop') ?>
                 </button>
                 <button type="button" class="btn btn-outline-warning ride-status-btn" data-status="on_way" <?= $participation ? '' : 'disabled' ?>>
-                    <i class="bi bi-signpost-2-fill"></i><?= __(\x27ridemode_status_riding\x27) ?>
+                    <i class="bi bi-signpost-2-fill"></i><?= __('ridemode_status_riding') ?>
                 </button>
                 <button type="button" class="btn btn-outline-primary ride-status-btn" data-status="ok" <?= $participation ? '' : 'disabled' ?>>
                     <i class="bi bi-check-circle-fill"></i>OK
@@ -1114,7 +1114,7 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         <?php if ($participation): ?>
         <div class="ride-card p-3 mb-3" id="rcCardRiderChecklist" data-ride-tab="status">
             <div class="d-flex justify-content-between align-items-center ride-card-toggle mb-2">
-                <div class="fw-bold"><i class="bi bi-clipboard2-check-fill me-1 text-primary"></i><?= __(\x27ridemode_pre_ride_check\x27) ?></div>
+                <div class="fw-bold"><i class="bi bi-clipboard2-check-fill me-1 text-primary"></i><?= __('ridemode_pre_ride_check') ?></div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-light text-dark border" id="riderChecklistProgress">0/0</span>
                     <i class="bi bi-chevron-down ride-card-chevron"></i>
@@ -1122,8 +1122,8 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
             </div>
             <div class="ride-card-collapsible-body">
                 <div class="ride-meta mb-2">
-                    <?= __(\x27ridemode_tclocs_notice\x27) ?>
-                    Η «Έναρξη» ξεκλειδώνει όταν τα τσεκάρεις όλα.
+                    <?= __('ridemode_tclocs_notice') ?>
+                    <?= _t('"Start" unlocks once all items are checked.', 'Η «Έναρξη» ξεκλειδώνει όταν τα τσεκάρεις όλα.') ?>
                 </div>
                 <div id="riderChecklistItems"></div>
             </div>
@@ -1132,7 +1132,7 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 
         <div class="ride-card p-3 mb-3 d-none" id="dispatchCard" data-ride-tab="status">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="fw-bold"><i class="bi bi-pin-map-fill me-1 text-danger"></i>Σημείο Συνάντησης</div>
+                <div class="fw-bold"><i class="bi bi-pin-map-fill me-1 text-danger"></i><?= _t('Meeting Point', 'Σημείο Συνάντησης') ?></div>
                 <?php if ($isController): ?>
                 <button type="button" id="dispatchResolveBtn" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x-lg"></i></button>
                 <?php endif; ?>
@@ -1141,62 +1141,62 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
         </div>
 
         <div class="ride-card p-3 mb-3" id="alertsCard" data-ride-tab="status">
-            <div class="fw-bold mb-2"><i class="bi bi-bell-fill me-1 text-danger"></i><?= __(\x27ridemode_ride_alerts\x27) ?></div>
-            <div class="ride-meta" id="alertsList"><?= __(\x27ridemode_no_active_alerts\x27) ?></div>
+            <div class="fw-bold mb-2"><i class="bi bi-bell-fill me-1 text-danger"></i><?= __('ridemode_ride_alerts') ?></div>
+            <div class="ride-meta" id="alertsList"><?= __('ridemode_no_active_alerts') ?></div>
         </div>
 
         <div class="ride-card p-3 mb-3" id="partnerAssistCard" data-ride-tab="status">
-            <div class="fw-bold mb-2"><i class="bi bi-tools me-1 text-primary"></i><?= __(\x27ridemode_nearby_partners\x27) ?></div>
-            <div class="ride-meta" id="partnerAssistList"><?= __(\x27ridemode_no_partner_incident\x27) ?></div>
+            <div class="fw-bold mb-2"><i class="bi bi-tools me-1 text-primary"></i><?= __('ridemode_nearby_partners') ?></div>
+            <div class="ride-meta" id="partnerAssistList"><?= __('ridemode_no_partner_incident') ?></div>
         </div>
 
         <div class="ride-card p-3 mb-3" id="rcCardReadiness" data-ride-tab="team">
-            <div class="fw-bold mb-2"><i class="bi bi-speedometer2 me-1 text-success"></i><?= __(\x27ridemode_readiness\x27) ?></div>
+            <div class="fw-bold mb-2"><i class="bi bi-speedometer2 me-1 text-success"></i><?= __('ridemode_readiness') ?></div>
             <div class="ride-status-grid" id="readinessGrid">
-                <div class="metric-lite"><strong>0</strong><span><?= __(\x27approved\x27) ?></span></div>
-                <div class="metric-lite"><strong>0</strong><span><?= __(\x27ridemode_broadcasting_gps\x27) ?></span></div>
-                <div class="metric-lite"><strong>0</strong><span><?= __(\x27ridemode_not_started\x27) ?></span></div>
-                <div class="metric-lite"><strong>0</strong><span><?= __(\x27ridemode_navigating\x27) ?></span></div>
+                <div class="metric-lite"><strong>0</strong><span><?= __('approved') ?></span></div>
+                <div class="metric-lite"><strong>0</strong><span><?= __('ridemode_broadcasting_gps') ?></span></div>
+                <div class="metric-lite"><strong>0</strong><span><?= __('ridemode_not_started') ?></span></div>
+                <div class="metric-lite"><strong>0</strong><span><?= __('ridemode_navigating') ?></span></div>
                 <div class="metric-lite"><strong>0</strong><span>Stale</span></div>
                 <div class="metric-lite"><strong>0</strong><span>Status</span></div>
-                <div class="metric-lite"><strong>0%</strong><span><?= __(\x27ready\x27) ?></span></div>
+                <div class="metric-lite"><strong>0%</strong><span><?= __('ready') ?></span></div>
             </div>
         </div>
 
         <?php if ($isController): ?>
         <div class="ride-card p-3 mb-3" id="rcCardRiderChecklistStatus" data-ride-tab="team">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="fw-bold"><i class="bi bi-clipboard2-check-fill me-1 text-success"></i><?= __(\x27ridemode_rider_check\x27) ?></div>
+                <div class="fw-bold"><i class="bi bi-clipboard2-check-fill me-1 text-success"></i><?= __('ridemode_rider_check') ?></div>
                 <span class="badge bg-light text-dark border" id="riderChecklistStatusBadge">0/0</span>
             </div>
-            <div class="ride-meta" id="riderChecklistStatusList"><?= __(\x27ridemode_no_approved_participants\x27) ?></div>
+            <div class="ride-meta" id="riderChecklistStatusList"><?= __('ridemode_no_approved_participants') ?></div>
         </div>
         <?php endif; ?>
 
         <div class="ride-card p-3 mb-3 ride-card-collapsed" id="rcCardChecklist" data-ride-tab="status">
             <div class="d-flex justify-content-between align-items-center ride-card-toggle mb-2">
-                <div class="fw-bold"><i class="bi bi-ui-checks-grid me-1 text-primary"></i><?= __(\x27ridemode_start_checklist\x27) ?></div>
+                <div class="fw-bold"><i class="bi bi-ui-checks-grid me-1 text-primary"></i><?= __('ridemode_start_checklist') ?></div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-light text-dark border" id="checklistProgress">0/0</span>
                     <i class="bi bi-chevron-down ride-card-chevron"></i>
                 </div>
             </div>
             <div class="ride-card-collapsible-body">
-                <div id="rideChecklist" class="ride-meta">Φόρτωση...</div>
+                <div id="rideChecklist" class="ride-meta"><?= _t('Loading...', 'Φόρτωση...') ?></div>
             </div>
         </div>
 
         <div class="ride-card p-3 mb-3" id="rcCardEvents" data-ride-tab="team">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="fw-bold"><i class="bi bi-activity me-1"></i><?= __(\x27ridemode_route_events\x27) ?></div>
+                <div class="fw-bold"><i class="bi bi-activity me-1"></i><?= __('ridemode_route_events') ?></div>
                 <span class="badge bg-light text-dark border" id="eventCount">0</span>
             </div>
-            <div id="eventsList" class="ride-meta">Φόρτωση...</div>
+            <div id="eventsList" class="ride-meta"><?= _t('Loading...', 'Φόρτωση...') ?></div>
         </div>
 
         <div class="ride-card p-3 mb-3 ride-card-collapsed" id="rcCardParticipants" data-ride-tab="team">
             <div class="d-flex justify-content-between align-items-center ride-card-toggle mb-2">
-                <div class="fw-bold"><i class="bi bi-people-fill me-1"></i><?= __(\x27ridemode_members_on_ride\x27) ?></div>
+                <div class="fw-bold"><i class="bi bi-people-fill me-1"></i><?= __('ridemode_members_on_ride') ?></div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-light text-dark border" id="participantCount">0</span>
                     <i class="bi bi-chevron-down ride-card-chevron"></i>
@@ -1205,43 +1205,43 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
             <div class="ride-card-collapsible-body">
                 <?php if ($isController): ?>
                 <div class="d-flex align-items-center gap-2 mb-2">
-                    <label for="sweeperSelect" class="ride-meta mb-0 flex-shrink-0"><?= __(\x27ridemode_sweeper_label\x27) ?></label>
+                    <label for="sweeperSelect" class="ride-meta mb-0 flex-shrink-0"><?= __('ridemode_sweeper_label') ?></label>
                     <select class="form-select form-select-sm" id="sweeperSelect">
-                        <option value=""><?= __(\x27none\x27) ?></option>
+                        <option value=""><?= __('none') ?></option>
                     </select>
                 </div>
                 <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
                     <label class="ride-meta mb-0 flex-shrink-0"><i class="bi bi-people me-1"></i>Buddy:</label>
                     <select class="form-select form-select-sm" id="buddyRiderSelect" style="max-width:130px;">
-                        <option value="">Μέλος...</option>
+                        <option value=""><?= _t('Rider...', 'Μέλος...') ?></option>
                     </select>
                     <span class="ride-meta">↔</span>
                     <select class="form-select form-select-sm" id="buddySelect" style="max-width:130px;">
-                        <option value=""><?= __(\x27none\x27) ?></option>
+                        <option value=""><?= __('none') ?></option>
                     </select>
-                    <button type="button" class="btn btn-sm btn-outline-primary" id="buddyAssignBtn"><?= __(\x27assign\x27) ?></button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="buddyAssignBtn"><?= __('assign') ?></button>
                 </div>
                 <?php endif; ?>
-                <div id="participantsList" class="ride-meta">Φόρτωση...</div>
+                <div id="participantsList" class="ride-meta"><?= _t('Loading...', 'Φόρτωση...') ?></div>
             </div>
         </div>
 
         <div class="ride-card p-3" id="rcCardTimeline" data-ride-tab="status">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <div class="fw-bold">
-                    <i class="bi bi-clock-history me-1"></i><?= __(\x27ridemode_timeline\x27) ?>
+                    <i class="bi bi-clock-history me-1"></i><?= __('ridemode_timeline') ?>
                     <?php if ($mission['is_multiday']): ?>
                         <span class="badge bg-light text-dark border ms-1"><?= h($mission['active_day_label']) ?></span>
                     <?php endif; ?>
                 </div>
                 <?php if ($directionsUrl): ?>
                     <a href="<?= h($directionsUrl) ?>" id="navigateBtn" class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener noreferrer">
-                        <i class="bi bi-sign-turn-right me-1"></i><?= __(\x27navigation\x27) ?>
+                        <i class="bi bi-sign-turn-right me-1"></i><?= __('navigation') ?>
                     </a>
                 <?php endif; ?>
             </div>
             <?php if (empty($routePoints)): ?>
-                <div class="ride-meta"><?= __(\x27ridemode_no_route_set\x27) ?></div>
+                <div class="ride-meta"><?= __('ridemode_no_route_set') ?></div>
             <?php else: ?>
                 <div class="d-flex flex-wrap gap-2 mb-3">
                     <span class="badge bg-light text-dark border"><i class="bi bi-signpost-2 me-1"></i><?= h($routeMetrics['distance_label']) ?></span>
@@ -1253,13 +1253,13 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
                 <div class="route-step">
                     <span class="route-index"><?= $idx + 1 ?></span>
                     <div>
-                        <div class="fw-semibold"><?= h($point['title'] ?: 'Σημείο ' . ($idx + 1)) ?></div>
+                        <div class="fw-semibold"><?= h($point['title'] ?: _t('Stop ', 'Σημείο ') . ($idx + 1)) ?></div>
                         <div class="ride-meta">
                             <?php if ($point['scheduled_time']): ?>
                                 <span class="me-2"><i class="bi bi-clock me-1"></i><?= h($point['scheduled_time']) ?></span>
                             <?php endif; ?>
                             <?php if ($point['stop_minutes'] > 0): ?>
-                                <span><i class="bi bi-cup-hot me-1"></i>Στάση <?= (int)$point['stop_minutes'] ?>'</span>
+                                <span><i class="bi bi-cup-hot me-1"></i><?= _t('Stop', 'Στάση') ?> <?= (int)$point['stop_minutes'] ?>'</span>
                             <?php endif; ?>
                         </div>
                         <?php if ($point['notes']): ?>
@@ -1277,19 +1277,19 @@ if ($sunsetLat !== null && $sunsetLng !== null) {
 <?php if (!$isController): ?>
 <nav id="rideTabBar" class="ride-tabbar">
     <button type="button" class="ride-tab-btn active" data-ride-tab-target="status">
-        <i class="bi bi-person-check-fill"></i><span>Κατάσταση</span>
+        <i class="bi bi-person-check-fill"></i><span><?= _t('Status', 'Κατάσταση') ?></span>
     </button>
     <button type="button" class="ride-tab-btn" data-ride-tab-target="map">
-        <i class="bi bi-map-fill"></i><span><?= __(\x27tab_map\x27) ?></span>
+        <i class="bi bi-map-fill"></i><span><?= __('tab_map') ?></span>
     </button>
     <div class="ride-tabbar-sos">
-        <button type="button" id="tabSosBtn" class="ride-tabbar-sos-btn" data-sos-hold aria-label="Κράτα πατημένο για SOS" <?= $participation ? '' : 'disabled' ?>>SOS</button>
+        <button type="button" id="tabSosBtn" class="ride-tabbar-sos-btn" data-sos-hold aria-label="<?= _t('Hold for SOS', 'Κράτα πατημένο για SOS') ?>" <?= $participation ? '' : 'disabled' ?>>SOS</button>
     </div>
     <button type="button" class="ride-tab-btn" data-ride-tab-target="team">
-        <i class="bi bi-people-fill"></i><span><?= __(\x27tab_team\x27) ?></span>
+        <i class="bi bi-people-fill"></i><span><?= __('tab_team') ?></span>
     </button>
     <button type="button" class="ride-tab-btn" id="chatTabBtn">
-        <i class="bi bi-chat-dots-fill"></i><span>Συζήτηση</span>
+        <i class="bi bi-chat-dots-fill"></i><span><?= _t('Chat', 'Συζήτηση') ?></span>
     </button>
 </nav>
 <?php endif; ?>

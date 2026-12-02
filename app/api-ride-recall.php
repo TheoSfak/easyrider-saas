@@ -22,18 +22,18 @@ if (!isPost()) {
     $respond(['ok' => false, 'error' => 'Method not allowed'], 405);
 }
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
 }
 
 $user = getCurrentUser();
 $missionId = (int)post('mission_id');
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !isRideController($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Μόνο ο ελεγκτής μπορεί να ανακαλέσει τη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('Only the controller can recall the ride.', 'Μόνο ο ελεγκτής μπορεί να ανακαλέσει τη δράση.')], 403);
 }
 
 $note = mb_substr(trim((string)post('note', '')), 0, 300);
@@ -42,8 +42,8 @@ $eventId = recordRideEvent([
     'mission_id' => $missionId,
     'event_type' => 'return_to_base',
     'severity' => 'recall',
-    'title' => 'Ανάκληση: Επιστροφή στη Βάση',
-    'message' => ($user['name'] ?? 'Ελεγκτής') . ' ζήτησε άμεση επιστροφή όλων στη βάση.' . ($note !== '' ? ' ' . $note : ''),
+    'title' => _t('Recall: Return to Base', 'Ανάκληση: Επιστροφή στη Βάση'),
+    'message' => _t(($user['name'] ?? 'Controller') . ' requested everyone to return to base immediately.' . ($note !== '' ? ' ' . $note : ''), ($user['name'] ?? 'Ελεγκτής') . ' ζήτησε άμεση επιστροφή όλων στη βάση.' . ($note !== '' ? ' ' . $note : '')),
     'fingerprint' => 'rtb:' . $missionId,
 ]);
 

@@ -6,7 +6,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requirePermission('citizens_view');
 
-$pageTitle = 'Υποψήφια Μέλη';
+$pageTitle = _t('Candidate Members', 'Υποψήφια Μέλη');
 
 // The database column keeps its historical name for compatibility; in the UI it is a subscription type.
 try {
@@ -111,7 +111,7 @@ if (isPost()) {
                     logAudit('add_contact', 'citizen_contacts', $newId);
                     echo json_encode(['ok' => true, 'id' => $newId]);
                 } else {
-                    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρο υποψήφιο μέλος.']);
+                    echo json_encode(['ok' => false, 'error' => _t('Invalid candidate member.', 'Μη έγκυρο υποψήφιο μέλος.')]);
                 }
             } elseif ($action === 'delete_contact') {
                 $contactId = (int) post('contact_id');
@@ -120,17 +120,17 @@ if (isPost()) {
                     logAudit('delete_contact', 'citizen_contacts', $contactId);
                     echo json_encode(['ok' => true]);
                 } else {
-                    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρη εγγραφή.']);
+                    echo json_encode(['ok' => false, 'error' => _t('Invalid record.', 'Μη έγκυρη εγγραφή.')]);
                 }
             }
         } catch (Exception $e) {
-            echo json_encode(['ok' => false, 'error' => 'Σφάλμα βάσης δεδομένων.']);
+            echo json_encode(['ok' => false, 'error' => _t('Database error.', 'Σφάλμα βάσης δεδομένων.')]);
         }
         exit;
     }
 
     if (!hasPagePermission('citizens_manage')) {
-        setFlash('error', 'Δεν έχετε δικαίωμα τροποποίησης πολιτών.');
+        setFlash('error', _t('You do not have permission to modify candidate members.', 'Δεν έχετε δικαίωμα τροποποίησης πολιτών.'));
         redirect('citizens.php');
     }
 
@@ -140,7 +140,7 @@ if (isPost()) {
             $id = (int) post('citizen_id');
             $subscriptionType = trim(post('seminar_type'));
             if ($subscriptionType !== '' && !in_array($subscriptionType, $subscriptionTypeNames, true)) {
-                setFlash('error', 'Μη έγκυρος τύπος συνδρομής.');
+                setFlash('error', _t('Invalid subscription type.', 'Μη έγκυρος τύπος συνδρομής.'));
                 redirect('citizens.php');
             }
             $data = [
@@ -166,7 +166,7 @@ if (isPost()) {
             }
 
             if (empty($data[0]) || empty($data[1])) {
-                setFlash('error', 'Τα πεδία Όνομα και Επίθετο (Ελληνικά) είναι υποχρεωτικά.');
+                setFlash('error', _t('First Name and Last Name (Greek) fields are required.', 'Τα πεδία Όνομα και Επίθετο (Ελληνικά) είναι υποχρεωτικά.'));
                 redirect('citizens.php');
             }
 
@@ -192,7 +192,7 @@ if (isPost()) {
                     array_merge($data, [$id])
                 );
                 logAudit('update', 'citizens', $id);
-                setFlash('success', 'Το υποψήφιο μέλος ενημερώθηκε επιτυχώς.');
+                setFlash('success', _t('Candidate member updated successfully.', 'Το υποψήφιο μέλος ενημερώθηκε επιτυχώς.'));
             } else {
                 if ($_hasTsCols) {
                     $contactAt = $data[8] ? date('Y-m-d H:i:s') : null;
@@ -221,7 +221,7 @@ if (isPost()) {
                     );
                 }
                 logAudit('create', 'citizens', $newId);
-                setFlash('success', 'Το υποψήφιο μέλος προστέθηκε επιτυχώς.');
+                setFlash('success', _t('Candidate member added successfully.', 'Το υποψήφιο μέλος προστέθηκε επιτυχώς.'));
             }
             redirect('citizens.php');
             break;
@@ -231,7 +231,7 @@ if (isPost()) {
             if ($id > 0) {
                 dbExecute("DELETE FROM citizens WHERE id = ?", [$id]);
                 logAudit('delete', 'citizens', $id);
-                setFlash('success', 'Το υποψήφιο μέλος διαγράφηκε.');
+                setFlash('success', _t('Candidate member deleted.', 'Το υποψήφιο μέλος διαγράφηκε.'));
             }
             redirect('citizens.php');
             break;
@@ -293,7 +293,26 @@ if (get('export') === 'csv') {
     header('Content-Disposition: attachment; filename="candidate_members_' . date('Y-m-d_His') . '.csv"');
     $out = fopen('php://output', 'w');
     fprintf($out, chr(0xEF) . chr(0xBB) . chr(0xBF)); // UTF-8 BOM for Excel
-    fputcsv($out, ['#', 'Επίθετο (GR)', 'Όνομα (GR)', 'Επίθετο (LAT)', 'Όνομα (LAT)', 'Τύπος Συνδρομής', 'Ημ. Γέννησης', 'Email', 'Τηλέφωνο', 'Επικοινωνία', 'Ημ/νία Επικοινωνίας', 'Πληρωμή', 'Ημ/νία Πληρωμής', 'Ολοκλήρωση', 'Ημ/νία Ολοκλήρωσης', 'Ημ. Εγγραφής', 'Πηγή', 'Σημειώσεις'], ';', '"', '\\');
+    fputcsv($out, [
+        '#',
+        _t('Last Name (GR)', 'Επίθετο (GR)'),
+        _t('First Name (GR)', 'Όνομα (GR)'),
+        _t('Last Name (LAT)', 'Επίθετο (LAT)'),
+        _t('First Name (LAT)', 'Όνομα (LAT)'),
+        _t('Subscription Type', 'Τύπος Συνδρομής'),
+        _t('Birth Date', 'Ημ. Γέννησης'),
+        'Email',
+        _t('Phone', 'Τηλέφωνο'),
+        _t('Contact', 'Επικοινωνία'),
+        _t('Contact Date', 'Ημ/νία Επικοινωνίας'),
+        _t('Payment', 'Πληρωμή'),
+        _t('Payment Date', 'Ημ/νία Πληρωμής'),
+        _t('Completed', 'Ολοκλήρωση'),
+        _t('Completion Date', 'Ημ/νία Ολοκλήρωσης'),
+        _t('Registration Date', 'Ημ. Εγγραφής'),
+        _t('Source', 'Πηγή'),
+        _t('Notes', 'Σημειώσεις')
+    ], ';', '"', '\\');
     foreach ($rows as $i => $r) {
         fputcsv($out, [
             $i + 1,
@@ -305,11 +324,11 @@ if (get('export') === 'csv') {
             $r['birth_date'] ? formatDate($r['birth_date']) : '',
             $r['email'] ?? '',
             $r['phone'] ?? '',
-            $r['contact_done'] ? 'Ναι' : 'Όχι',
+            $r['contact_done'] ? _t('Yes', 'Ναι') : _t('No', 'Όχι'),
             ($r['contact_done_at'] ?? null) ? formatDateTime($r['contact_done_at']) : '',
-            $r['payment_done'] ? 'Ναι' : 'Όχι',
+            $r['payment_done'] ? _t('Yes', 'Ναι') : _t('No', 'Όχι'),
             ($r['payment_done_at'] ?? null) ? formatDateTime($r['payment_done_at']) : '',
-            $r['completed'] ? 'Ναι' : 'Όχι',
+            $r['completed'] ? _t('Yes', 'Ναι') : _t('No', 'Όχι'),
             ($r['completed_at'] ?? null) ? formatDateTime($r['completed_at']) : '',
             !empty($r['registered_at']) ? formatDate($r['registered_at']) : '',
             $r['referral_source'] ?? '',
@@ -382,13 +401,13 @@ include __DIR__ . '/includes/header.php';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-person-vcard"></i> Υποψήφια Μέλη</h2>
+    <h2><i class="bi bi-person-vcard"></i> <?= _t('Candidate Members', 'Υποψήφια Μέλη') ?></h2>
     <div>
         <a href="citizens.php?export=csv&search=<?= urlencode($search) ?>&contact=<?= urlencode($filterContact) ?>&payment=<?= urlencode($filterPayment) ?>&completed=<?= urlencode($filterCompleted) ?>&sort=<?= urlencode($sortCol) ?>&dir=<?= urlencode(strtolower($sortDir)) ?>" class="btn btn-success me-2">
-            <i class="bi bi-filetype-csv"></i> Εξαγωγή CSV
+            <i class="bi bi-filetype-csv"></i> <?= _t('Export CSV', 'Εξαγωγή CSV') ?>
         </a>
         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#citizenModal" onclick="resetForm()">
-            <i class="bi bi-plus-lg"></i> Νέο Υποψήφιο Μέλος
+            <i class="bi bi-plus-lg"></i> <?= _t('New Candidate Member', 'Νέο Υποψήφιο Μέλος') ?>
         </button>
     </div>
 </div>
@@ -400,35 +419,35 @@ include __DIR__ . '/includes/header.php';
             <input type="hidden" name="sort" value="<?= h($sortCol) ?>">
             <input type="hidden" name="dir" value="<?= h(strtolower($sortDir)) ?>">
             <div class="col-md-4">
-                <label class="form-label">Αναζήτηση</label>
-                <input type="text" name="search" class="form-control" placeholder="Όνομα, email, τηλέφωνο..." value="<?= h($search) ?>">
+                <label class="form-label"><?= _t('Search', 'Αναζήτηση') ?></label>
+                <input type="text" name="search" class="form-control" placeholder="<?= _t('Name, email, phone...', 'Όνομα, email, τηλέφωνο...') ?>" value="<?= h($search) ?>">
             </div>
             <div class="col-md-2">
-                <label class="form-label">Επικοινωνία</label>
+                <label class="form-label"><?= _t('Contact', 'Επικοινωνία') ?></label>
                 <select name="contact" class="form-select">
-                    <option value="">Όλα</option>
-                    <option value="1" <?= $filterContact === '1' ? 'selected' : '' ?>>Ναι</option>
-                    <option value="0" <?= $filterContact === '0' ? 'selected' : '' ?>>Όχι</option>
+                    <option value=""><?= _t('All', 'Όλα') ?></option>
+                    <option value="1" <?= $filterContact === '1' ? 'selected' : '' ?>><?= _t('Yes', 'Ναι') ?></option>
+                    <option value="0" <?= $filterContact === '0' ? 'selected' : '' ?>><?= _t('No', 'Όχι') ?></option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Πληρωμή</label>
+                <label class="form-label"><?= _t('Payment', 'Πληρωμή') ?></label>
                 <select name="payment" class="form-select">
-                    <option value="">Όλα</option>
-                    <option value="1" <?= $filterPayment === '1' ? 'selected' : '' ?>>Ναι</option>
-                    <option value="0" <?= $filterPayment === '0' ? 'selected' : '' ?>>Όχι</option>
+                    <option value=""><?= _t('All', 'Όλα') ?></option>
+                    <option value="1" <?= $filterPayment === '1' ? 'selected' : '' ?>><?= _t('Yes', 'Ναι') ?></option>
+                    <option value="0" <?= $filterPayment === '0' ? 'selected' : '' ?>><?= _t('No', 'Όχι') ?></option>
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Ολοκληρώθηκε</label>
+                <label class="form-label"><?= _t('Completed', 'Ολοκληρώθηκε') ?></label>
                 <select name="completed" class="form-select">
-                    <option value="">Όλα</option>
-                    <option value="1" <?= $filterCompleted === '1' ? 'selected' : '' ?>>Ναι</option>
-                    <option value="0" <?= $filterCompleted === '0' ? 'selected' : '' ?>>Όχι</option>
+                    <option value=""><?= _t('All', 'Όλα') ?></option>
+                    <option value="1" <?= $filterCompleted === '1' ? 'selected' : '' ?>><?= _t('Yes', 'Ναι') ?></option>
+                    <option value="0" <?= $filterCompleted === '0' ? 'selected' : '' ?>><?= _t('No', 'Όχι') ?></option>
                 </select>
             </div>
             <div class="col-md-2">
-                <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> Φίλτρο</button>
+                <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-search"></i> <?= _t('Filter', 'Φίλτρο') ?></button>
             </div>
         </form>
     </div>
@@ -437,7 +456,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Results -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list"></i> Σύνολο: <strong><?= $total ?></strong> υποψήφια μέλη</span>
+        <span><i class="bi bi-list"></i> <?= _t('Total:', 'Σύνολο:') ?> <strong><?= $total ?></strong> <?= _t('candidate members', 'υποψήφια μέλη') ?></span>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -459,21 +478,21 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
 ?>
                 <thead class="table-light">
                     <tr>
-                        <th><?= sortLink('first_name_gr',  'Όνομα',      $sortCol, $sortDir, $__f) ?></th>
-                        <th><?= sortLink('last_name_gr',   'Επίθετο',    $sortCol, $sortDir, $__f) ?></th>
-                        <th>Email / Τηλ.</th>
-                        <th><?= sortLink('seminar_type',   'Συνδρομή',  $sortCol, $sortDir, $__f) ?></th>
-                        <th>Γέννηση</th>
-                        <th class="text-center" style="white-space:nowrap">Επαφή&nbsp;/&nbsp;Πληρ.&nbsp;/&nbsp;Ολοκλ.</th>
-                        <th><?= sortLink('registered_at',  'Εγγραφή',    $sortCol, $sortDir, $__f) ?></th>
-                        <th style="font-size:.95rem;font-weight:700;letter-spacing:.04em;max-width:130px;">ΠΗΓΗ</th>
-                        <th class="text-center">Ιστορικό</th>
-                        <th class="text-center">Ενέργειες</th>
+                        <th><?= sortLink('first_name_gr',  _t('First Name', 'Όνομα'),      $sortCol, $sortDir, $__f) ?></th>
+                        <th><?= sortLink('last_name_gr',   _t('Last Name', 'Επίθετο'),    $sortCol, $sortDir, $__f) ?></th>
+                        <th>Email / <?= _t('Phone', 'Τηλ.') ?></th>
+                        <th><?= sortLink('seminar_type',   _t('Subscription', 'Συνδρομή'),  $sortCol, $sortDir, $__f) ?></th>
+                        <th><?= _t('Birth Date', 'Γέννηση') ?></th>
+                        <th class="text-center" style="white-space:nowrap"><?= _t('Contact / Pay / Done', 'Επαφή&nbsp;/&nbsp;Πληρ.&nbsp;/&nbsp;Ολοκλ.') ?></th>
+                        <th><?= sortLink('registered_at',  _t('Registered', 'Εγγραφή'),    $sortCol, $sortDir, $__f) ?></th>
+                        <th style="font-size:.95rem;font-weight:700;letter-spacing:.04em;max-width:130px;"><?= _t('SOURCE', 'ΠΗΓΗ') ?></th>
+                        <th class="text-center"><?= _t('History', 'Ιστορικό') ?></th>
+                        <th class="text-center"><?= _t('Actions', 'Ενέργειες') ?></th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($citizens)): ?>
-                    <tr><td colspan="10" class="text-center text-muted py-4">Δεν βρέθηκαν υποψήφια μέλη.</td></tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4"><?= _t('No candidate members found.', 'Δεν βρέθηκαν υποψήφια μέλη.') ?></td></tr>
                     <?php else: ?>
                     <?php foreach ($citizens as $i => $c): ?>
                     <tr>
@@ -501,7 +520,7 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
                                 <?= csrfField() ?>
                                 <input type="hidden" name="action" value="toggle_contact">
                                 <input type="hidden" name="citizen_id" value="<?= $c['id'] ?>">
-                                <button type="submit" class="btn btn-sm btn-link p-0 me-1" title="Επαφή<?= $c['contact_done'] && !empty($c['contact_done_at']) ? ': ' . formatDateTime($c['contact_done_at']) : ': Δεν έγινε' ?>">
+                                <button type="submit" class="btn btn-sm btn-link p-0 me-1" title="<?= _t('Contact', 'Επαφή') ?><?= $c['contact_done'] && !empty($c['contact_done_at']) ? ': ' . formatDateTime($c['contact_done_at']) : ': ' . _t('Not done', 'Δεν έγινε') ?>">
                                     <i class="bi <?= $c['contact_done'] ? 'bi-telephone-fill text-success' : 'bi-telephone text-secondary' ?>" style="font-size:1.05rem;"></i>
                                 </button>
                             </form>
@@ -509,12 +528,12 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
                                 <?= csrfField() ?>
                                 <input type="hidden" name="action" value="toggle_payment">
                                 <input type="hidden" name="citizen_id" value="<?= $c['id'] ?>">
-                                <button type="submit" class="btn btn-sm btn-link p-0 me-1" title="Πληρωμή<?= $c['payment_done'] && !empty($c['payment_done_at']) ? ': ' . formatDateTime($c['payment_done_at']) : ': Δεν έγινε' ?>">
+                                <button type="submit" class="btn btn-sm btn-link p-0 me-1" title="<?= _t('Payment', 'Πληρωμή') ?><?= $c['payment_done'] && !empty($c['payment_done_at']) ? ': ' . formatDateTime($c['payment_done_at']) : ': ' . _t('Not done', 'Δεν έγινε') ?>">
                                     <i class="bi <?= $c['payment_done'] ? 'bi-cash-coin text-success' : 'bi-cash-coin text-secondary' ?>" style="font-size:1.05rem;"></i>
                                 </button>
                             </form>
                             <button type="button" class="btn btn-sm btn-link p-0"
-                                title="Ολοκλήρωση<?= $c['completed'] && !empty($c['completed_at']) ? ': ' . formatDateTime($c['completed_at']) : ': Δεν έγινε' ?>"
+                                title="<?= _t('Completed', 'Ολοκλήρωση') ?><?= $c['completed'] && !empty($c['completed_at']) ? ': ' . formatDateTime($c['completed_at']) : ': ' . _t('Not done', 'Δεν έγινε') ?>"
                                 onclick="clickToggleCompleted(<?= $c['id'] ?>)">
                                 <i class="bi <?= $c['completed'] ? 'bi-award-fill text-success' : 'bi-award text-secondary' ?>" style="font-size:1.05rem;"></i>
                             </button>
@@ -533,7 +552,7 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
                                     onclick="openContactHistory(<?= $c['id'] ?>, '<?= h(addslashes($c['first_name_gr'] . ' ' . $c['last_name_gr'])) ?>')"
                                     data-citizen-id="<?= $c['id'] ?>"
                                     data-count="<?= (int)$c['contact_count'] ?>"
-                                    title="Ιστορικό Επικοινωνιών">
+                                    title="<?= h(_t('Contact History', 'Ιστορικό Επικοινωνιών')) ?>">
                                     💬 <?= $c['contact_count'] ?>
                                 </button>
                             <?php else: ?>
@@ -544,18 +563,18 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
                             <button class="btn btn-sm btn-outline-info py-0 px-1"
                                     onclick="openContactHistory(<?= $c['id'] ?>, '<?= h(addslashes($c['first_name_gr'] . ' ' . $c['last_name_gr'])) ?>')"
                                     data-citizen-id="<?= $c['id'] ?>"
-                                    title="Ιστορικό Επικοινωνιών">
+                                    title="<?= h(_t('Contact History', 'Ιστορικό Επικοινωνιών')) ?>">
                                 <i class="bi bi-chat-text"></i>
                             </button>
                             <?php if (hasPagePermission('citizens_manage')): ?>
-                            <button class="btn btn-sm btn-outline-success py-0 px-1" onclick="cloneCitizen(<?= h(json_encode($c)) ?>)" title="Κλωνοποίηση">
+                            <button class="btn btn-sm btn-outline-success py-0 px-1" onclick="cloneCitizen(<?= h(json_encode($c)) ?>)" title="<?= _t('Clone', 'Κλωνοποίηση') ?>">
                                 <i class="bi bi-copy"></i>
                             </button>
                             <?php endif; ?>
-                            <button class="btn btn-sm btn-outline-primary py-0 px-1" onclick="editCitizen(<?= h(json_encode($c)) ?>)" title="Επεξεργασία">
+                            <button class="btn btn-sm btn-outline-primary py-0 px-1" onclick="editCitizen(<?= h(json_encode($c)) ?>)" title="<?= _t('Edit', 'Επεξεργασία') ?>">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="confirmDelete(<?= $c['id'] ?>, '<?= h($c['last_name_gr'] . ' ' . $c['first_name_gr']) ?>')" title="Διαγραφή">
+                            <button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="confirmDelete(<?= $c['id'] ?>, '<?= h($c['last_name_gr'] . ' ' . $c['first_name_gr']) ?>')" title="<?= _t('Delete', 'Διαγραφή') ?>">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </td>
@@ -578,20 +597,20 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title">Διαγραφή Υποψήφιου Μέλους</h5>
+                <h5 class="modal-title"><?= _t('Delete Candidate Member', 'Διαγραφή Υποψήφιου Μέλους') ?></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                Είστε σίγουροι ότι θέλετε να διαγράψετε το υποψήφιο μέλος
-                <strong id="deleteNameLabel"></strong>;
+                <?= _t('Are you sure you want to delete candidate member', 'Είστε σίγουροι ότι θέλετε να διαγράψετε το υποψήφιο μέλος') ?>
+                <strong id="deleteNameLabel"></strong><?= _t('?', ';') ?>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                 <form method="post" class="d-inline">
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="citizen_id" id="deleteIdInput" value="0">
-                    <button type="submit" class="btn btn-danger">Διαγραφή</button>
+                    <button type="submit" class="btn btn-danger"><?= _t('Delete', 'Διαγραφή') ?></button>
                 </form>
             </div>
         </div>
@@ -614,79 +633,79 @@ $__f = ['search' => $search, 'contact' => $filterContact, 'payment' => $filterPa
                 <input type="hidden" name="action" id="formAction" value="create">
                 <input type="hidden" name="citizen_id" id="formCitizenId" value="0">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title" id="modalTitle">Νέο Υποψήφιο Μέλος</h5>
+                    <h5 class="modal-title" id="modalTitle"><?= _t('New Candidate Member', 'Νέο Υποψήφιο Μέλος') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label">Όνομα (Ελληνικά) <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= _t('First Name (Greek)', 'Όνομα (Ελληνικά)') ?> <span class="text-danger">*</span></label>
                             <input type="text" name="first_name_gr" id="first_name_gr" class="form-control" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Επίθετο (Ελληνικά) <span class="text-danger">*</span></label>
+                            <label class="form-label"><?= _t('Last Name (Greek)', 'Επίθετο (Ελληνικά)') ?> <span class="text-danger">*</span></label>
                             <input type="text" name="last_name_gr" id="last_name_gr" class="form-control" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Όνομα (Λατινικά)</label>
+                            <label class="form-label"><?= _t('First Name (Latin)', 'Όνομα (Λατινικά)') ?></label>
                             <input type="text" name="first_name_lat" id="first_name_lat" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Επίθετο (Λατινικά)</label>
+                            <label class="form-label"><?= _t('Last Name (Latin)', 'Επίθετο (Λατινικά)') ?></label>
                             <input type="text" name="last_name_lat" id="last_name_lat" class="form-control">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Συνδρομή</label>
+                            <label class="form-label"><?= _t('Subscription', 'Συνδρομή') ?></label>
                             <select name="seminar_type" id="seminar_type" class="form-select">
-                                <option value="">-- Επιλέξτε --</option>
+                                <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                                 <?php foreach ($subscriptionTypeNames as $type): ?>
                                 <option value="<?= h($type) ?>"><?= h($type) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Ημερομηνία Γέννησης</label>
-                            <input type="date" name="birth_date" id="birth_date" class="form-control" lang="el-GR">
+                            <label class="form-label"><?= _t('Birth Date', 'Ημερομηνία Γέννησης') ?></label>
+                            <input type="date" name="birth_date" id="birth_date" class="form-control" lang="<?= app_lang() === 'el' ? 'el-GR' : 'en-GB' ?>">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">Email</label>
                             <input type="email" name="email" id="citizen_email" class="form-control">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Τηλέφωνο</label>
+                            <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                             <input type="text" name="phone" id="citizen_phone" class="form-control">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Ημερομηνία Εγγραφής</label>
-                            <input type="date" name="registered_at" id="registered_at" class="form-control" lang="el-GR" value="<?= date('Y-m-d') ?>">
+                            <label class="form-label"><?= _t('Registration Date', 'Ημερομηνία Εγγραφής') ?></label>
+                            <input type="date" name="registered_at" id="registered_at" class="form-control" lang="<?= app_lang() === 'el' ? 'el-GR' : 'en-GB' ?>" value="<?= date('Y-m-d') ?>">
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label">Από πού μας έμαθες</label>
-                            <input type="text" name="referral_source" id="referral_source" class="form-control" placeholder="π.χ. Φίλος, Google, Facebook, Εκδήλωση...">
+                            <label class="form-label"><?= _t('How did you hear about us', 'Από πού μας έμαθες') ?></label>
+                            <input type="text" name="referral_source" id="referral_source" class="form-control" placeholder="<?= _t('e.g. Friend, Google, Facebook, Event...', 'π.χ. Φίλος, Google, Facebook, Εκδήλωση...') ?>">
                         </div>
                         <div class="col-md-12">
-                            <label class="form-label">Σημειώσεις</label>
+                            <label class="form-label"><?= _t('Notes', 'Σημειώσεις') ?></label>
                             <textarea name="notes" id="citizen_notes" class="form-control" rows="2"></textarea>
                         </div>
                         <div class="col-md-12">
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="contact_done" id="contact_done" value="1">
-                                <label class="form-check-label" for="contact_done">Επικοινωνία</label>
+                                <label class="form-check-label" for="contact_done"><?= _t('Contact', 'Επικοινωνία') ?></label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="payment_done" id="payment_done" value="1">
-                                <label class="form-check-label" for="payment_done">Πληρωμή</label>
+                                <label class="form-check-label" for="payment_done"><?= _t('Payment', 'Πληρωμή') ?></label>
                             </div>
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" type="checkbox" name="completed" id="completed_cb" value="1">
-                                <label class="form-check-label" for="completed_cb">Έχει ολοκληρώσει</label>
+                                <label class="form-check-label" for="completed_cb"><?= _t('Completed', 'Έχει ολοκληρώσει') ?></label>
                             </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary" id="submitBtn">Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary" id="submitBtn"><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -704,7 +723,7 @@ function confirmDelete(id, name) {
 function resetForm() {
     document.getElementById('formAction').value = 'create';
     document.getElementById('formCitizenId').value = '0';
-    document.getElementById('modalTitle').textContent = 'Νέο Υποψήφιο Μέλος';
+    document.getElementById('modalTitle').textContent = <?= json_encode(_t('New Candidate Member', 'Νέο Υποψήφιο Μέλος')) ?>;
     document.getElementById('citizenForm').reset();
     document.getElementById('registered_at').value = new Date().toISOString().split('T')[0];
 }
@@ -712,7 +731,7 @@ function resetForm() {
 function cloneCitizen(c) {
     document.getElementById('formAction').value = 'create';
     document.getElementById('formCitizenId').value = '0';
-    document.getElementById('modalTitle').textContent = 'Κλωνοποίηση Υποψήφιου Μέλους';
+    document.getElementById('modalTitle').textContent = <?= json_encode(_t('Clone Candidate Member', 'Κλωνοποίηση Υποψήφιου Μέλους')) ?>;
     document.getElementById('first_name_gr').value = c.first_name_gr || '';
     document.getElementById('last_name_gr').value = c.last_name_gr || '';
     document.getElementById('first_name_lat').value = c.first_name_lat || '';
@@ -734,7 +753,7 @@ function cloneCitizen(c) {
 function editCitizen(c) {
     document.getElementById('formAction').value = 'update';
     document.getElementById('formCitizenId').value = c.id;
-    document.getElementById('modalTitle').textContent = 'Επεξεργασία Υποψήφιου Μέλους';
+    document.getElementById('modalTitle').textContent = <?= json_encode(_t('Edit Candidate Member', 'Επεξεργασία Υποψήφιου Μέλους')) ?>;
     document.getElementById('first_name_gr').value = c.first_name_gr || '';
     document.getElementById('last_name_gr').value = c.last_name_gr || '';
     document.getElementById('first_name_lat').value = c.first_name_lat || '';
@@ -767,7 +786,7 @@ function clickToggleCompleted(citizenId) {
         <div class="modal-content">
             <div class="modal-header" style="background:#0dcaf0;color:#000;">
                 <h5 class="modal-title fw-semibold">
-                    <i class="bi bi-chat-text me-2"></i>Ιστορικό Επικοινωνιών
+                    <i class="bi bi-chat-text me-2"></i><?= _t('Contact History', 'Ιστορικό Επικοινωνιών') ?>
                     <span id="chModalName" class="ms-1 fw-normal"></span>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -775,35 +794,35 @@ function clickToggleCompleted(citizenId) {
             <div class="modal-body">
                 <!-- History list -->
                 <div id="chHistoryList" class="mb-3">
-                    <div class="text-center text-muted py-3"><i class="bi bi-hourglass-split me-1"></i>Φόρτωση...</div>
+                    <div class="text-center text-muted py-3"><i class="bi bi-hourglass-split me-1"></i><?= _t('Loading...', 'Φόρτωση...') ?></div>
                 </div>
                 <!-- Add new entry -->
                 <div class="border-top pt-3">
-                    <h6 class="mb-2"><i class="bi bi-plus-circle me-1 text-success"></i>Νέα Εγγραφή</h6>
+                    <h6 class="mb-2"><i class="bi bi-plus-circle me-1 text-success"></i><?= _t('New Entry', 'Νέα Εγγραφή') ?></h6>
                     <div class="row g-2 align-items-end">
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold mb-1">Ημερομηνία</label>
-                            <input type="date" id="chDate" class="form-control form-control-sm" lang="el-GR" value="<?= date('Y-m-d') ?>">
+                            <label class="form-label small fw-semibold mb-1"><?= _t('Date', 'Ημερομηνία') ?></label>
+                            <input type="date" id="chDate" class="form-control form-control-sm" lang="<?= app_lang() === 'el' ? 'el-GR' : 'en-GB' ?>" value="<?= date('Y-m-d') ?>">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold mb-1">Γρήγορο Σχόλιο</label>
+                            <label class="form-label small fw-semibold mb-1"><?= _t('Quick Note', 'Γρήγορο Σχόλιο') ?></label>
                             <select id="chQuickNote" class="form-select form-select-sm">
-                                <option value="">— Επιλέξτε —</option>
-                                <option value="Δεν το σήκωσε">Δεν το σήκωσε</option>
-                                <option value="Μου είπε να ξανακαλέσω">Μου είπε να ξανακαλέσω</option>
-                                <option value="Δεν επιθυμεί πλέον">Δεν επιθυμεί πλέον</option>
-                                <option value="Να τον καλέσουμε για την επόμενη συνδρομή">Να τον καλέσουμε για την επόμενη συνδρομή</option>
-                                <option value="Επιβεβαίωσε συμμετοχή">Επιβεβαίωσε συμμετοχή</option>
-                                <option value="Ζήτησε πληροφορίες">Ζήτησε πληροφορίες</option>
+                                <option value=""><?= _t('— Select —', '— Επιλέξτε —') ?></option>
+                                <option value="<?= h(_t('Did not answer', 'Δεν το σήκωσε')) ?>"><?= _t('Did not answer', 'Δεν το σήκωσε') ?></option>
+                                <option value="<?= h(_t('Asked to call back', 'Μου είπε να ξανακαλέσω')) ?>"><?= _t('Asked to call back', 'Μου είπε να ξανακαλέσω') ?></option>
+                                <option value="<?= h(_t('No longer interested', 'Δεν επιθυμεί πλέον')) ?>"><?= _t('No longer interested', 'Δεν επιθυμεί πλέον') ?></option>
+                                <option value="<?= h(_t('Call for next subscription', 'Να τον καλέσουμε για την επόμενη συνδρομή')) ?>"><?= _t('Call for next subscription', 'Να τον καλέσουμε για την επόμενη συνδρομή') ?></option>
+                                <option value="<?= h(_t('Confirmed participation', 'Επιβεβαίωσε συμμετοχή')) ?>"><?= _t('Confirmed participation', 'Επιβεβαίωσε συμμετοχή') ?></option>
+                                <option value="<?= h(_t('Requested information', 'Ζήτησε πληροφορίες')) ?>"><?= _t('Requested information', 'Ζήτησε πληροφορίες') ?></option>
                             </select>
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label small fw-semibold mb-1">Σχόλια (προαιρετικά)</label>
-                            <textarea id="chNotes" class="form-control form-control-sm" rows="2" placeholder="Λεπτομέρειες επικοινωνίας..."></textarea>
+                            <label class="form-label small fw-semibold mb-1"><?= _t('Notes (optional)', 'Σχόλια (προαιρετικά)') ?></label>
+                            <textarea id="chNotes" class="form-control form-control-sm" rows="2" placeholder="<?= _t('Contact details...', 'Λεπτομέρειες επικοινωνίας...') ?>"></textarea>
                         </div>
                     </div>
                     <button class="btn btn-sm btn-success mt-2" onclick="chAddContact()">
-                        <i class="bi bi-plus-lg me-1"></i>Αποθήκευση
+                        <i class="bi bi-plus-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
                     </button>
                 </div>
             </div>
@@ -817,7 +836,7 @@ var _chCitizenId = 0;
 function openContactHistory(citizenId, name) {
     _chCitizenId = citizenId;
     document.getElementById('chModalName').textContent = '— ' + name;
-    document.getElementById('chHistoryList').innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-hourglass-split me-1"></i>Φόρτωση...</div>';
+    document.getElementById('chHistoryList').innerHTML = '<div class="text-center text-muted py-3"><i class="bi bi-hourglass-split me-1"></i>' + <?= json_encode(_t('Loading...', 'Φόρτωση...')) ?> + '</div>';
     document.getElementById('chDate').value = new Date().toISOString().split('T')[0];
     document.getElementById('chQuickNote').value = '';
     document.getElementById('chNotes').value = '';
@@ -831,7 +850,7 @@ function chLoadHistory() {
         .then(function(data) {
             var list = document.getElementById('chHistoryList');
             if (!data || data.length === 0) {
-                list.innerHTML = '<p class="text-muted text-center py-2 mb-0"><i class="bi bi-chat-text me-1"></i>Δεν υπάρχουν εγγραφές επικοινωνίας ακόμα.</p>';
+                list.innerHTML = '<p class="text-muted text-center py-2 mb-0"><i class="bi bi-chat-text me-1"></i>' + <?= json_encode(_t('No contact entries yet.', 'Δεν υπάρχουν εγγραφές επικοινωνίας ακόμα.')) ?> + '</p>';
                 return;
             }
             var html = '<div class="list-group list-group-flush">';
@@ -846,18 +865,18 @@ function chLoadHistory() {
                     html += '<div style="font-size:.85rem;">' + chEsc(c.notes) + '</div>';
                 }
                 if (!c.quick_note && !c.notes) {
-                    html += '<span class="text-muted fst-italic" style="font-size:.82rem;">Χωρίς σχόλια</span>';
+                    html += '<span class="text-muted fst-italic" style="font-size:.82rem;">' + <?= json_encode(_t('No notes', 'Χωρίς σχόλια')) ?> + '</span>';
                 }
-                html += '<small class="text-muted d-block mt-1" style="font-size:.75rem;"><i class="bi bi-person me-1"></i>' + chEsc(c.created_by_name || 'Άγνωστος') + '</small>';
+                html += '<small class="text-muted d-block mt-1" style="font-size:.75rem;"><i class="bi bi-person me-1"></i>' + chEsc(c.created_by_name || <?= json_encode(_t('Unknown', 'Άγνωστος')) ?>) + '</small>';
                 html += '</div>';
-                html += '<button class="btn btn-sm btn-link text-danger p-0 flex-shrink-0 ms-1" onclick="chDeleteContact(' + c.id + ')" title="Διαγραφή"><i class="bi bi-trash"></i></button>';
+                html += '<button class="btn btn-sm btn-link text-danger p-0 flex-shrink-0 ms-1" onclick="chDeleteContact(' + c.id + ')" title="' + <?= json_encode(_t('Delete', 'Διαγραφή')) ?> + '"><i class="bi bi-trash"></i></button>';
                 html += '</div>';
             });
             html += '</div>';
             list.innerHTML = html;
         })
         .catch(function() {
-            document.getElementById('chHistoryList').innerHTML = '<div class="alert alert-danger py-2">Σφάλμα φόρτωσης.</div>';
+            document.getElementById('chHistoryList').innerHTML = '<div class="alert alert-danger py-2">' + <?= json_encode(_t('Loading error.', 'Σφάλμα φόρτωσης.')) ?> + '</div>';
         });
 }
 
@@ -867,8 +886,8 @@ function chAddContact() {
     var notes     = document.getElementById('chNotes').value.trim();
     var csrf      = document.getElementById('chCsrfToken').value;
 
-    if (!date) { alert('Επιλέξτε ημερομηνία.'); return; }
-    if (!quickNote && !notes) { alert('Επιλέξτε γρήγορο σχόλιο ή προσθέστε σχόλια.'); return; }
+    if (!date) { alert(<?= json_encode(_t('Please select a date.', 'Επιλέξτε ημερομηνία.')) ?>); return; }
+    if (!quickNote && !notes) { alert(<?= json_encode(_t('Please select a quick note or enter notes.', 'Επιλέξτε γρήγορο σχόλιο ή προσθέστε σχόλια.')) ?>); return; }
 
     var fd = new FormData();
     fd.append('csrf_token', csrf);
@@ -887,14 +906,14 @@ function chAddContact() {
                 chLoadHistory();
                 chUpdateRowIndicator(_chCitizenId, 1);
             } else {
-                alert(data.error || 'Σφάλμα αποθήκευσης.');
+                alert(data.error || <?= json_encode(_t('Save error.', 'Σφάλμα αποθήκευσης.')) ?>);
             }
         })
-        .catch(function() { alert('Σφάλμα σύνδεσης.'); });
+        .catch(function() { alert(<?= json_encode(_t('Connection error.', 'Σφάλμα σύνδεσης.')) ?>); });
 }
 
 function chDeleteContact(contactId) {
-    if (!confirm('Διαγραφή αυτής της εγγραφής;')) return;
+    if (!confirm(<?= json_encode(_t('Delete this entry?', 'Διαγραφή αυτής της εγγραφής;')) ?>)) return;
     var csrf = document.getElementById('chCsrfToken').value;
     var fd = new FormData();
     fd.append('csrf_token', csrf);
@@ -908,25 +927,26 @@ function chDeleteContact(contactId) {
                 chLoadHistory();
                 chUpdateRowIndicator(_chCitizenId, -1);
             } else {
-                alert(data.error || 'Σφάλμα διαγραφής.');
+                alert(data.error || <?= json_encode(_t('Delete error.', 'Σφάλμα διαγραφής.')) ?>);
             }
         })
-        .catch(function() { alert('Σφάλμα σύνδεσης.'); });
+        .catch(function() { alert(<?= json_encode(_t('Connection error.', 'Σφάλμα σύνδεσης.')) ?>); });
 }
 
 function chUpdateRowIndicator(citizenId, delta) {
-    var btn = document.querySelector('[data-citizen-id="' + citizenId + '"][title="Ιστορικό Επικοινωνιών"]');
-    // btn may be in the Ιστορικό cell or the actions cell — find the row via either
+    var chTitle = <?= json_encode(_t('Contact History', 'Ιστορικό Επικοινωνιών')) ?>;
+    var btn = document.querySelector('[data-citizen-id="' + citizenId + '"][title="' + chTitle + '"]');
+    // btn may be in the history cell or the actions cell — find the row via either
     var row = btn ? btn.closest('tr') : null;
     if (!row) return;
-    var histCell = row.cells[row.cells.length - 2]; // second-to-last (Ιστορικό)
+    var histCell = row.cells[row.cells.length - 2]; // second-to-last (History)
     var countBadge = histCell.querySelector('button[data-count]');
     var curCount = countBadge ? (parseInt(countBadge.getAttribute('data-count')) || 0) : 0;
     var newCount = curCount + delta;
     if (newCount <= 0) {
         histCell.innerHTML = '<span class="text-muted">—</span>';
     } else {
-        histCell.innerHTML = '<button class="btn btn-sm btn-info py-0 px-2" style="font-size:.8rem;" onclick="openContactHistory(' + citizenId + ', \'\')" data-citizen-id="' + citizenId + '" data-count="' + newCount + '" title="Ιστορικό Επικοινωνιών">💬 ' + newCount + '</button>';
+        histCell.innerHTML = '<button class="btn btn-sm btn-info py-0 px-2" style="font-size:.8rem;" onclick="openContactHistory(' + citizenId + ', \'\')" data-citizen-id="' + citizenId + '" data-count="' + newCount + '" title="' + chTitle + '">💬 ' + newCount + '</button>';
     }
 }
 

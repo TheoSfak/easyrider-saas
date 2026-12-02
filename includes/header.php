@@ -6,6 +6,8 @@
 
 require_once __DIR__ . '/i18n.php';
 require_once __DIR__ . '/../saas/config.php';
+require_once __DIR__ . '/../saas/module_pages_catalog.php';
+$__headerModules = saas_module_nav_entries(site_lang() === 'el');
 
 if (!isset($pageTitle)) {
     $pageTitle = 'EasyRide Clubs — The Complete Operating System for Motorcycle Clubs';
@@ -65,7 +67,27 @@ if (!isset($activeNav)) {
       <ul class="nav-links" id="navLinks">
         <li><a href="index.php" class="nav-link <?= $activeNav === 'home' ? 'active' : '' ?>"><?= __('nav_home') ?></a></li>
         <li><a href="features.php" class="nav-link <?= $activeNav === 'features' ? 'active' : '' ?>"><?= __('nav_features') ?></a></li>
-        <li><a href="modules.php" class="nav-link <?= $activeNav === 'modules' ? 'active' : '' ?>"><?= __('nav_modules') ?></a></li>
+        <li class="nav-item-dropdown" id="navModulesDropdown">
+          <a href="modules.php" class="nav-link <?= $activeNav === 'modules' ? 'active' : '' ?>"><?= __('nav_modules') ?></a>
+          <button type="button" class="nav-dropdown-caret" id="navModulesToggle" aria-label="Toggle Modules Submenu">&#9662;</button>
+          <div class="nav-dropdown-menu">
+            <?php foreach ($__headerModules as $hm): ?>
+              <a href="<?= htmlspecialchars($hm['href']) ?>" class="nav-dropdown-item">
+                <span style="font-size:1.1rem; line-height:1.2;"><?= htmlspecialchars($hm['icon']) ?></span>
+                <span>
+                  <span class="nd-title"><?= htmlspecialchars($hm['label']) ?></span>
+                  <span class="nd-sub"><?= htmlspecialchars($hm['short']) ?></span>
+                </span>
+              </a>
+            <?php endforeach; ?>
+            <a href="modules.php" class="nav-dropdown-item" style="border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:10px;">
+              <span style="font-size:1rem; line-height:1.2;">🧩</span>
+              <span>
+                <span class="nd-title" style="color:var(--accent-amber);"><?= site_lang() === 'el' ? 'Όλα τα Υποσυστήματα (Επισκόπηση)' : 'All Modules Overview' ?></span>
+              </span>
+            </a>
+          </div>
+        </li>
         <li><a href="pricing.php" class="nav-link <?= $activeNav === 'pricing' ? 'active' : '' ?>"><?= __('nav_pricing') ?></a></li>
         <li><a href="how-it-works.php" class="nav-link <?= $activeNav === 'how-it-works' ? 'active' : '' ?>"><?= __('nav_how_it_works') ?></a></li>
         <li><a href="about.php" class="nav-link <?= $activeNav === 'about' ? 'active' : '' ?>"><?= __('nav_about') ?></a></li>

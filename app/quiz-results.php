@@ -7,7 +7,7 @@ $attemptId = get('attempt_id');
 $user = getCurrentUser();
 
 if (empty($attemptId)) {
-    setFlash('error', 'Μη έγκυρη προσπάθεια.');
+    setFlash('error', _t('Invalid attempt.', 'Μη έγκυρη προσπάθεια.'));
     redirect('training-quizzes.php');
 }
 
@@ -23,13 +23,13 @@ $attempt = dbFetchOne("
 ", [$attemptId]);
 
 if (!$attempt) {
-    setFlash('error', 'Η προσπάθεια δεν βρέθηκε.');
+    setFlash('error', _t('Attempt not found.', 'Η προσπάθεια δεν βρέθηκε.'));
     redirect('training-quizzes.php');
 }
 
 // Check access: user owns attempt OR is admin
 if ($attempt['user_id'] != $user['id'] && !isAdmin()) {
-    setFlash('error', 'Δεν έχετε δικαίωμα προβολής αυτής της προσπάθειας.');
+    setFlash('error', _t('You do not have permission to view this attempt.', 'Δεν έχετε δικαίωμα προβολής αυτής της προσπάθειας.'));
     redirect('training-quizzes.php');
 }
 
@@ -56,7 +56,7 @@ $percentage = $attempt['total_questions'] > 0
     ? round(($attempt['score'] / $attempt['total_questions']) * 100, 1) 
     : 0;
 
-$pageTitle = 'Αποτελέσματα Κουίζ';
+$pageTitle = _t('Quiz Results', 'Αποτελέσματα Κουίζ');
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -68,14 +68,14 @@ include __DIR__ . '/includes/header.php';
                 <div class="mb-3">
                     <nav aria-label="breadcrumb">
                         <ol class="breadcrumb">
-                            <li class="breadcrumb-item"><a href="exam-statistics.php">Στατιστικά Εξετάσεων</a></li>
+                            <li class="breadcrumb-item"><a href="exam-statistics.php"><?= _t('Exam Statistics', 'Στατιστικά Εξετάσεων') ?></a></li>
                             <li class="breadcrumb-item"><a href="member-view.php?id=<?= $attempt['user_id'] ?>"><?= h($attempt['user_name']) ?></a></li>
-                            <li class="breadcrumb-item active">Αποτελέσματα Κουίζ</li>
+                            <li class="breadcrumb-item active"><?= _t('Quiz Results', 'Αποτελέσματα Κουίζ') ?></li>
                         </ol>
                     </nav>
                     <div class="alert alert-info">
                         <i class="bi bi-info-circle me-2"></i>
-                        Προβολή αποτελεσμάτων για: <strong><?= h($attempt['user_name']) ?></strong>
+                        <?= _t('Viewing results for:', 'Προβολή αποτελεσμάτων για:') ?> <strong><?= h($attempt['user_name']) ?></strong>
                     </div>
                 </div>
             <?php endif; ?>
@@ -84,10 +84,10 @@ include __DIR__ . '/includes/header.php';
                 <div class="card-body text-center">
                     <h2 class="mb-3"><?= h($attempt['quiz_title']) ?></h2>
                     <h1 class="display-3 mb-3"><?= $percentage ?>%</h1>
-                    <h4><?= $attempt['score'] ?> / <?= $attempt['total_questions'] ?> Σωστές Απαντήσεις</h4>
+                    <h4><?= $attempt['score'] ?> / <?= $attempt['total_questions'] ?> <?= _t('Correct Answers', 'Σωστές Απαντήσεις') ?></h4>
                     <?php if ($attempt['time_taken_seconds']): ?>
                         <p class="mb-0">
-                            <i class="bi bi-clock"></i> Χρόνος: <?= formatDuration($attempt['time_taken_seconds']) ?>
+                            <i class="bi bi-clock"></i> <?= _t('Time:', 'Χρόνος:') ?> <?= formatDuration($attempt['time_taken_seconds']) ?>
                         </p>
                     <?php endif; ?>
                 </div>
@@ -97,26 +97,26 @@ include __DIR__ . '/includes/header.php';
             <div class="card mb-4">
                 <div class="card-body text-center">
                     <a href="training-quizzes.php" class="btn btn-primary">
-                        <i class="bi bi-arrow-left"></i> Επιστροφή στα Κουίζ
+                        <i class="bi bi-arrow-left"></i> <?= _t('Back to Quizzes', 'Επιστροφή στα Κουίζ') ?>
                     </a>
                     <a href="quiz-take.php?id=<?= $attempt['quiz_id'] ?>" class="btn btn-outline-info">
-                        <i class="bi bi-arrow-repeat"></i> Νέα Προσπάθεια
+                        <i class="bi bi-arrow-repeat"></i> <?= _t('Try Again', 'Νέα Προσπάθεια') ?>
                     </a>
                 </div>
             </div>
             
             <!-- Answers Review -->
-            <h4 class="mb-3">Ανασκόπηση Απαντήσεων</h4>
+            <h4 class="mb-3"><?= _t('Answers Review', 'Ανασκόπηση Απαντήσεων') ?></h4>
             
             <?php foreach ($answers as $index => $answer): ?>
                 <div class="card mb-4 border-<?= $answer['is_correct'] ? 'success' : 'danger' ?>">
                     <div class="card-header bg-light">
                         <div class="d-flex align-items-center">
                             <span class="badge bg-<?= $answer['is_correct'] ? 'success' : 'danger' ?> me-2">
-                                <?= $answer['is_correct'] ? '✓ Σωστό' : '✗ Λάθος' ?>
+                                <?= $answer['is_correct'] ? _t('✓ Correct', '✓ Σωστό') : _t('✗ Wrong', '✗ Λάθος') ?>
                             </span>
                             <?= questionTypeBadge($answer['question_type']) ?>
-                            <span class="ms-auto text-muted">Ερώτηση <?= $index + 1 ?></span>
+                            <span class="ms-auto text-muted"><?= _t('Question ' . ($index + 1), 'Ερώτηση ' . ($index + 1)) ?></span>
                         </div>
                     </div>
                     <div class="card-body">
@@ -127,37 +127,37 @@ include __DIR__ . '/includes/header.php';
                             <div class="mb-2 p-2 rounded <?= $answer['user_answer'] === 'A' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $answer['correct_option'] === 'A' ? 'bg-success bg-opacity-10' : '' ?>">
                                 <strong>A.</strong> <?= h($answer['option_a']) ?>
                                 <?php if ($answer['user_answer'] === 'A'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($answer['correct_option'] === 'A'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="mb-2 p-2 rounded <?= $answer['user_answer'] === 'B' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $answer['correct_option'] === 'B' ? 'bg-success bg-opacity-10' : '' ?>">
                                 <strong>B.</strong> <?= h($answer['option_b']) ?>
                                 <?php if ($answer['user_answer'] === 'B'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($answer['correct_option'] === 'B'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="mb-2 p-2 rounded <?= $answer['user_answer'] === 'C' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $answer['correct_option'] === 'C' ? 'bg-success bg-opacity-10' : '' ?>">
                                 <strong>C.</strong> <?= h($answer['option_c']) ?>
                                 <?php if ($answer['user_answer'] === 'C'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($answer['correct_option'] === 'C'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="mb-2 p-2 rounded <?= $answer['user_answer'] === 'D' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $answer['correct_option'] === 'D' ? 'bg-success bg-opacity-10' : '' ?>">
                                 <strong>D.</strong> <?= h($answer['option_d']) ?>
                                 <?php if ($answer['user_answer'] === 'D'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($answer['correct_option'] === 'D'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                         
@@ -169,39 +169,39 @@ include __DIR__ . '/includes/header.php';
                             $tfCorrectOption = normalizeTfOption($answer['correct_option'] ?? '');
                             ?>
                             <div class="mb-2 p-2 rounded <?= $tfUserAnswer === 'T' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $tfCorrectOption === 'T' ? 'bg-success bg-opacity-10' : '' ?>">
-                                <strong>Σωστό</strong>
+                                <strong><?= _t('True', 'Σωστό') ?></strong>
                                 <?php if ($tfUserAnswer === 'T'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($tfCorrectOption === 'T'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                             <div class="mb-2 p-2 rounded <?= $tfUserAnswer === 'F' && !$answer['is_correct'] ? 'bg-danger bg-opacity-10' : '' ?> <?= $tfCorrectOption === 'F' ? 'bg-success bg-opacity-10' : '' ?>">
-                                <strong>Λάθος</strong>
+                                <strong><?= _t('False', 'Λάθος') ?></strong>
                                 <?php if ($tfUserAnswer === 'F'): ?>
-                                    <span class="badge bg-secondary ms-2">Η απάντησή σας</span>
+                                    <span class="badge bg-secondary ms-2"><?= _t('Your answer', 'Η απάντησή σας') ?></span>
                                 <?php endif; ?>
                                 <?php if ($tfCorrectOption === 'F'): ?>
-                                    <span class="badge bg-success ms-2">✓ Σωστή Απάντηση</span>
+                                    <span class="badge bg-success ms-2"><?= _t('✓ Correct Answer', '✓ Σωστή Απάντηση') ?></span>
                                 <?php endif; ?>
                             </div>
                         
                         <?php elseif ($answer['question_type'] === QUESTION_TYPE_OPEN): ?>
                             <!-- Open Ended Review -->
                             <div class="alert alert-info">
-                                <strong>Η απάντησή σας:</strong>
+                                <strong><?= _t('Your answer:', 'Η απάντησή σας:') ?></strong>
                                 <p class="mb-0 mt-2"><?= nl2br(h($answer['user_answer_text'])) ?></p>
                             </div>
                             <div class="alert alert-secondary">
-                                <i class="bi bi-info-circle"></i> Οι ανοιχτές ερωτήσεις απαιτούν χειροκίνητη αξιολόγηση
+                                <i class="bi bi-info-circle"></i> <?= _t('Open-ended questions require manual grading', 'Οι ανοιχτές ερωτήσεις απαιτούν χειροκίνητη αξιολόγηση') ?>
                             </div>
                         <?php endif; ?>
                         
                         <!-- Explanation -->
                         <?php if (!empty($answer['explanation'])): ?>
                             <div class="alert alert-light border mt-3">
-                                <strong><i class="bi bi-lightbulb"></i> Επεξήγηση:</strong>
+                                <strong><i class="bi bi-lightbulb"></i> <?= _t('Explanation:', 'Επεξήγηση:') ?></strong>
                                 <p class="mb-0 mt-2"><?= nl2br(h($answer['explanation'])) ?></p>
                             </div>
                         <?php endif; ?>
@@ -213,10 +213,10 @@ include __DIR__ . '/includes/header.php';
             <div class="card mb-4">
                 <div class="card-body text-center">
                     <a href="training-quizzes.php" class="btn btn-primary">
-                        <i class="bi bi-arrow-left"></i> Επιστροφή στα Κουίζ
+                        <i class="bi bi-arrow-left"></i> <?= _t('Back to Quizzes', 'Επιστροφή στα Κουίζ') ?>
                     </a>
                     <a href="quiz-take.php?id=<?= $attempt['quiz_id'] ?>" class="btn btn-outline-info">
-                        <i class="bi bi-arrow-repeat"></i> Νέα Προσπάθεια
+                        <i class="bi bi-arrow-repeat"></i> <?= _t('Try Again', 'Νέα Προσπάθεια') ?>
                     </a>
                 </div>
             </div>

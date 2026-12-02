@@ -24,21 +24,21 @@ $userId = (int)$user['id'];
 $missionId = (int)get('mission_id', post('mission_id', 0));
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση σε αυτή τη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to this ride.', 'Δεν έχετε πρόσβαση σε αυτή τη δράση.')], 403);
 }
 $isController = isRideController($mission, $user);
 
 if (isPost()) {
     if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+        $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
     }
     if (!$isController) {
-        $respond(['ok' => false, 'error' => 'Μόνο ο ελεγκτής μπορεί να ορίσει σημείο συνάντησης.'], 403);
+        $respond(['ok' => false, 'error' => _t('Only the controller can set a meeting point.', 'Μόνο ο ελεγκτής μπορεί να ορίσει σημείο συνάντησης.')], 403);
     }
 
     $action = post('action', 'create');
@@ -54,7 +54,7 @@ if (isPost()) {
     $lat = (float)post('lat');
     $lng = (float)post('lng');
     if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat == 0.0 && $lng == 0.0)) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρες συντεταγμένες.'], 422);
+        $respond(['ok' => false, 'error' => _t('Invalid coordinates.', 'Μη έγκυρες συντεταγμένες.')], 422);
     }
     $label = mb_substr(trim((string)post('label', '')), 0, 160);
 

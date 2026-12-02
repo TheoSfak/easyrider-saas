@@ -94,7 +94,7 @@ function getWeatherForMission(array $mission): ?array
     $fetchError = '';
     $data = _owmFetchForecast($lat, $lon, $startTs, $apiKey, $fetchError);
     if ($data === null) {
-        return ['status' => 'api_error', 'message' => $fetchError ?: 'Αποτυχία ανάκτησης δεδομένων καιρού'];
+        return ['status' => 'api_error', 'message' => $fetchError ?: _t('Failed to retrieve weather data', 'Αποτυχία ανάκτησης δεδομένων καιρού')];
     }
 
     // Add warnings + severity
@@ -160,9 +160,10 @@ function _owmGeocode(string $location, string $apiKey): array
 function _owmFetchForecast(float $lat, float $lon, int $targetTs, string $apiKey, ?string &$errorMessage = null): ?array
 {
     $url = sprintf(
-        'https://api.openweathermap.org/data/2.5/forecast?lat=%s&lon=%s&units=metric&lang=el&appid=%s',
+        'https://api.openweathermap.org/data/2.5/forecast?lat=%s&lon=%s&units=metric&lang=%s&appid=%s',
         $lat,
         $lon,
+        app_lang() === 'el' ? 'el' : 'en',
         urlencode($apiKey)
     );
 
@@ -171,15 +172,15 @@ function _owmFetchForecast(float $lat, float $lon, int $targetTs, string $apiKey
     $res = _owmCurlGet($url, $httpCode, $curlError);
     if ($res === null) {
         if ($httpCode === 401) {
-            $errorMessage = 'Μη έγκυρο API key (HTTP 401) — ελέγξτε τις Ρυθμίσεις';
+            $errorMessage = _t('Invalid API key (HTTP 401) — check Settings', 'Μη έγκυρο API key (HTTP 401) — ελέγξτε τις Ρυθμίσεις');
         } elseif ($httpCode === 429) {
-            $errorMessage = 'Υπέρβαση ορίου κλήσεων OpenWeatherMap (HTTP 429)';
+            $errorMessage = _t('OpenWeatherMap rate limit exceeded (HTTP 429)', 'Υπέρβαση ορίου κλήσεων OpenWeatherMap (HTTP 429)');
         } elseif ($httpCode > 0) {
-            $errorMessage = 'Σφάλμα OpenWeatherMap API (HTTP ' . $httpCode . ')';
+            $errorMessage = _t('OpenWeatherMap API error (HTTP ' . $httpCode . ')', 'Σφάλμα OpenWeatherMap API (HTTP ' . $httpCode . ')');
         } elseif (!empty($curlError)) {
-            $errorMessage = 'Σφάλμα δικτύου: ' . $curlError;
+            $errorMessage = _t('Network error: ' . $curlError, 'Σφάλμα δικτύου: ' . $curlError);
         } else {
-            $errorMessage = 'Αποτυχία σύνδεσης με OpenWeatherMap';
+            $errorMessage = _t('Failed to connect to OpenWeatherMap', 'Αποτυχία σύνδεσης με OpenWeatherMap');
         }
         return null;
     }
@@ -240,55 +241,55 @@ function _owmParseWarnings(array $w): array
 
     // Thunderstorm (2xx) → danger
     if ($id >= 200 && $id < 300) {
-        $warnings[] = 'Καταιγίδα αναμένεται κατά τη διάρκεια της αποστολής';
+        $warnings[] = _t('Thunderstorm expected during the mission', 'Καταιγίδα αναμένεται κατά τη διάρκεια της αποστολής');
         $severity   = 'danger';
 
     // Drizzle (3xx) → warning
     } elseif ($id >= 300 && $id < 400) {
-        $warnings[] = 'Ψιλόβροχο αναμένεται κατά τη διάρκεια της αποστολής';
+        $warnings[] = _t('Drizzle expected during the mission', 'Ψιλόβροχο αναμένεται κατά τη διάρκεια της αποστολής');
         $severity   = _owmMaxSeverity($severity, 'warning');
 
     // Rain (5xx)
     } elseif ($id >= 500 && $id < 600) {
         if ($id >= 502) {
-            $warnings[] = 'Ισχυρή βροχόπτωση αναμένεται κατά τη διάρκεια της αποστολής';
+            $warnings[] = _t('Heavy rainfall expected during the mission', 'Ισχυρή βροχόπτωση αναμένεται κατά τη διάρκεια της αποστολής');
             $severity   = 'danger';
         } else {
-            $warnings[] = 'Βροχόπτωση αναμένεται κατά τη διάρκεια της αποστολής';
+            $warnings[] = _t('Rainfall expected during the mission', 'Βροχόπτωση αναμένεται κατά τη διάρκεια της αποστολής');
             $severity   = _owmMaxSeverity($severity, 'warning');
         }
 
     // Snow (6xx) → warning
     } elseif ($id >= 600 && $id < 700) {
-        $warnings[] = 'Χιονόπτωση αναμένεται κατά τη διάρκεια της αποστολής';
+        $warnings[] = _t('Snowfall expected during the mission', 'Χιονόπτωση αναμένεται κατά τη διάρκεια της αποστολής');
         $severity   = _owmMaxSeverity($severity, 'warning');
 
     // Tornado (781) → danger
     } elseif ($id === 781) {
-        $warnings[] = 'ΤΥΦΩΝΑΣ — Εξαιρετικά επικίνδυνες καιρικές συνθήκες';
+        $warnings[] = _t('TORNADO — Extremely dangerous weather conditions', 'ΤΥΦΩΝΑΣ — Εξαιρετικά επικίνδυνες καιρικές συνθήκες');
         $severity   = 'danger';
 
     // Other atmosphere (7xx: fog, haze, sand, ash …) → warning
     } elseif ($id >= 700 && $id < 800) {
-        $warnings[] = 'Μειωμένη ορατότητα αναμένεται κατά τη διάρκεια της αποστολής';
+        $warnings[] = _t('Reduced visibility expected during the mission', 'Μειωμένη ορατότητα αναμένεται κατά τη διάρκεια της αποστολής');
         $severity   = _owmMaxSeverity($severity, 'warning');
     }
 
     // Wind thresholds
     if ($wind > 17) {
-        $warnings[] = 'Ισχυροί άνεμοι (' . $wind . ' m/s) — Απαιτείται ιδιαίτερη προσοχή';
+        $warnings[] = _t('Strong winds (' . $wind . ' m/s) — Extra caution required', 'Ισχυροί άνεμοι (' . $wind . ' m/s) — Απαιτείται ιδιαίτερη προσοχή');
         $severity   = 'danger';
     } elseif ($wind > 10) {
-        $warnings[] = 'Δυνατοί άνεμοι (' . $wind . ' m/s)';
+        $warnings[] = _t('High winds (' . $wind . ' m/s)', 'Δυνατοί άνεμοι (' . $wind . ' m/s)');
         $severity   = _owmMaxSeverity($severity, 'warning');
     }
 
     // Temperature extremes
     if ($temp > 35) {
-        $warnings[] = 'Υψηλή θερμοκρασία (' . $temp . '°C) — Κίνδυνος θερμοπληξίας';
+        $warnings[] = _t('High temperature (' . $temp . '°C) — Risk of heatstroke', 'Υψηλή θερμοκρασία (' . $temp . '°C) — Κίνδυνος θερμοπληξίας');
         $severity   = _owmMaxSeverity($severity, 'warning');
     } elseif ($temp < 0) {
-        $warnings[] = 'Παγετός (' . $temp . '°C) — Κίνδυνος ολισθηρών επιφανειών';
+        $warnings[] = _t('Frost (' . $temp . '°C) — Risk of slippery surfaces', 'Παγετός (' . $temp . '°C) — Κίνδυνος ολισθηρών επιφανειών');
         $severity   = _owmMaxSeverity($severity, 'warning');
     }
 

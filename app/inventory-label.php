@@ -10,12 +10,12 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
 if (!canManageInventory()) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('inventory.php');
 }
 
@@ -32,7 +32,7 @@ if ($kitId > 0) {
         $items[] = [
             'id' => 'K' . $kitObj['id'],
             'barcode' => $kitObj['barcode'],
-            'name' => 'ΣΕΤ: ' . $kitObj['name']
+            'name' => _t('KIT: ', 'ΣΕΤ: ') . $kitObj['name']
         ];
     }
 } elseif ($id > 0) {
@@ -45,17 +45,17 @@ if ($kitId > 0) {
         if ($it) $items[] = $it;
     }
 } else {
-    setFlash('error', 'Δεν επιλέχθηκε υλικό ή σετ για εκτύπωση.');
+    setFlash('error', _t('No item or kit selected for printing.', 'Δεν επιλέχθηκε υλικό ή σετ για εκτύπωση.'));
     redirect('inventory.php');
 }
 
 if (empty($items)) {
-    setFlash('error', 'Δεν βρέθηκε κανένα υλικό ή σετ.');
+    setFlash('error', _t('No item or kit found.', 'Δεν βρέθηκε κανένα υλικό ή σετ.'));
     redirect('inventory.php');
 }
 
 $appName = getSetting('app_name', 'EasyRide');
-$pageTitle = 'Εκτύπωση Ετικετών';
+$pageTitle = _t('Print Labels', 'Εκτύπωση Ετικετών');
 
 // Build JSON-safe item list for JS
 $jsItems = [];
@@ -67,7 +67,7 @@ foreach ($items as $it) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -210,15 +210,15 @@ foreach ($items as $it) {
 <div class="no-print bg-white border-bottom px-4 py-3 shadow-sm">
     <div class="d-flex align-items-center justify-content-between mb-3">
         <div>
-            <h5 class="mb-0"><i class="bi bi-printer me-2 text-primary"></i>Εκτύπωση Ετικετών</h5>
-            <small class="text-muted"><?= count($items) ?> μοναδική(ές) ετικέτα(ες) — <span id="totalCount"><?= count($items) ?></span> συνολικά προς εκτύπωση</small>
+            <h5 class="mb-0"><i class="bi bi-printer me-2 text-primary"></i><?= _t('Print Labels', 'Εκτύπωση Ετικετών') ?></h5>
+            <small class="text-muted"><?= count($items) ?> <?= _t('unique label(s)', 'μοναδική(ές) ετικέτα(ες)') ?> — <span id="totalCount"><?= count($items) ?></span> <?= _t('total to print', 'συνολικά προς εκτύπωση') ?></small>
         </div>
         <div class="d-flex gap-2">
             <button onclick="window.print()" class="btn btn-primary btn-lg">
-                <i class="bi bi-printer me-1"></i>Εκτύπωση
+                <i class="bi bi-printer me-1"></i><?= _t('Print', 'Εκτύπωση') ?>
             </button>
             <a href="javascript:history.back()" class="btn btn-outline-secondary">
-                <i class="bi bi-arrow-left me-1"></i>Πίσω
+                <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
             </a>
         </div>
     </div>
@@ -227,33 +227,33 @@ foreach ($items as $it) {
     <div class="row g-3 align-items-end">
         <!-- Label size -->
         <div class="col-auto">
-            <label class="form-label fw-semibold mb-1"><i class="bi bi-aspect-ratio me-1"></i>Μέγεθος ετικέτας</label>
+            <label class="form-label fw-semibold mb-1"><i class="bi bi-aspect-ratio me-1"></i><?= _t('Label size', 'Μέγεθος ετικέτας') ?></label>
             <select id="optSize" class="form-select form-select-sm" style="width:160px">
-                <option value="small">Μικρό (4×8)</option>
-                <option value="medium" selected>Μεσαίο (3×6)</option>
-                <option value="large">Μεγάλο (2×4)</option>
+                <option value="small"><?= _t('Small (4×8)', 'Μικρό (4×8)') ?></option>
+                <option value="medium" selected><?= _t('Medium (3×6)', 'Μεσαίο (3×6)') ?></option>
+                <option value="large"><?= _t('Large (2×4)', 'Μεγάλο (2×4)') ?></option>
             </select>
         </div>
 
         <!-- Fill A4 -->
         <div class="col-auto">
-            <label class="form-label fw-semibold mb-1"><i class="bi bi-file-earmark me-1"></i>Γέμισμα σελίδας A4</label>
+            <label class="form-label fw-semibold mb-1"><i class="bi bi-file-earmark me-1"></i><?= _t('Fill A4 page', 'Γέμισμα σελίδας A4') ?></label>
             <select id="optFill" class="form-select form-select-sm" style="width:280px">
-                <option value="none">Χωρίς επανάληψη — μόνο τα επιλεγμένα</option>
-                <option value="fill" selected>Γέμισε τη σελίδα Α4 (επανάληψη)</option>
-                <option value="x2">×2 αντίγραφα ανά ετικέτα</option>
-                <option value="x4">×4 αντίγραφα ανά ετικέτα</option>
-                <option value="x8">×8 αντίγραφα ανά ετικέτα</option>
+                <option value="none"><?= _t('No repeat — selected only', 'Χωρίς επανάληψη — μόνο τα επιλεγμένα') ?></option>
+                <option value="fill" selected><?= _t('Fill A4 page (repeat)', 'Γέμισε τη σελίδα Α4 (επανάληψη)') ?></option>
+                <option value="x2"><?= _t('×2 copies per label', '×2 αντίγραφα ανά ετικέτα') ?></option>
+                <option value="x4"><?= _t('×4 copies per label', '×4 αντίγραφα ανά ετικέτα') ?></option>
+                <option value="x8"><?= _t('×8 copies per label', '×8 αντίγραφα ανά ετικέτα') ?></option>
             </select>
         </div>
 
         <!-- Show/hide elements -->
         <div class="col-auto">
-            <label class="form-label fw-semibold mb-1"><i class="bi bi-eye me-1"></i>Εμφάνιση</label>
+            <label class="form-label fw-semibold mb-1"><i class="bi bi-eye me-1"></i><?= _t('Display', 'Εμφάνιση') ?></label>
             <div class="d-flex gap-3">
                 <div class="form-check form-check-inline mb-0">
                     <input class="form-check-input" type="checkbox" id="optShowName" checked>
-                    <label class="form-check-label small" for="optShowName">Όνομα</label>
+                    <label class="form-check-label small" for="optShowName"><?= _t('Name', 'Όνομα') ?></label>
                 </div>
                 <div class="form-check form-check-inline mb-0">
                     <input class="form-check-input" type="checkbox" id="optShowBarcode" checked>
@@ -261,7 +261,7 @@ foreach ($items as $it) {
                 </div>
                 <div class="form-check form-check-inline mb-0">
                     <input class="form-check-input" type="checkbox" id="optShowApp" checked>
-                    <label class="form-check-label small" for="optShowApp">Οργανισμός</label>
+                    <label class="form-check-label small" for="optShowApp"><?= _t('Organization', 'Οργανισμός') ?></label>
                 </div>
             </div>
         </div>
@@ -272,9 +272,8 @@ foreach ($items as $it) {
 <div class="no-print container-fluid px-4 py-2">
     <div class="alert alert-info alert-dismissible mb-2 py-2">
         <i class="bi bi-info-circle me-1"></i>
-        Το QR code κωδικοποιεί τον αριθμό barcode του κάθε υλικού. Σαρώνοντάς το με κάμερα
-        ή barcode scanner θα αναζητηθεί άμεσα το υλικό στο <strong><?= h($appName) ?></strong>.
-        <br><small class="text-muted"><i class="bi bi-lightbulb me-1"></i>Συμβουλή: Στις ρυθμίσεις εκτύπωσης του browser, απενεργοποιήστε τα «Headers and Footers» για καλύτερο αποτέλεσμα.</small>
+        <?= _t('The QR code encodes each item\'s barcode number. Scanning it with a camera or barcode scanner will immediately look up the item in', 'Το QR code κωδικοποιεί τον αριθμό barcode του κάθε υλικού. Σαρώνοντάς το με κάμερα ή barcode scanner θα αναζητηθεί άμεσα το υλικό στο') ?> <strong><?= h($appName) ?></strong>.
+        <br><small class="text-muted"><i class="bi bi-lightbulb me-1"></i><?= _t('Tip: In your browser\'s print settings, disable "Headers and Footers" for best results.', 'Συμβουλή: Στις ρυθμίσεις εκτύπωσης του browser, απενεργοποιήστε τα «Headers and Footers» για καλύτερο αποτέλεσμα.') ?></small>
         <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert"></button>
     </div>
 </div>

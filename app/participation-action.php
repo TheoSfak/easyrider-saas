@@ -9,7 +9,7 @@ require_once __DIR__ . '/bootstrap.php';
 requirePermission('members_manage');
 
 if (!isPost()) {
-    setFlash('error', 'Μη έγκυρη ενέργεια.');
+    setFlash('error', _t('Invalid action.', 'Μη έγκυρη ενέργεια.'));
     redirect('dashboard.php');
 }
 
@@ -19,7 +19,7 @@ $id = post('id');
 $action = post('action');
 
 if (!$id || !in_array($action, ['approve', 'reject'])) {
-    setFlash('error', 'Μη έγκυρη ενέργεια.');
+    setFlash('error', _t('Invalid action.', 'Μη έγκυρη ενέργεια.'));
     redirect('dashboard.php');
 }
 
@@ -35,7 +35,7 @@ $request = dbFetchOne(
 );
 
 if (!$request) {
-    setFlash('error', 'Δεν βρέθηκε η αίτηση.');
+    setFlash('error', _t('Request not found.', 'Δεν βρέθηκε η αίτηση.'));
     redirect('dashboard.php');
 }
 
@@ -43,13 +43,13 @@ if (!$request) {
 $currentUser = getCurrentUser();
 if ($currentUser['role'] === ROLE_DEPARTMENT_ADMIN && $currentUser['department_id']) {
     if ($request['department_id'] != $currentUser['department_id']) {
-        setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή την αίτηση.');
+        setFlash('error', _t('You do not have permission to access this request.', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή την αίτηση.'));
         redirect('dashboard.php');
     }
 }
 
 if ($request['status'] !== PARTICIPATION_PENDING) {
-    setFlash('error', 'Η αίτηση έχει ήδη επεξεργαστεί.');
+    setFlash('error', _t('This request has already been processed.', 'Η αίτηση έχει ήδη επεξεργαστεί.'));
     redirect('dashboard.php');
 }
 
@@ -72,7 +72,7 @@ try {
             
             if ($currentCount >= $maxMembers) {
                 db()->rollBack();
-                setFlash('error', 'Ο Κύκλος Συμμετοχών είναι πλήρης.');
+                setFlash('error', _t('Shift is full.', 'Ο Κύκλος Συμμετοχών είναι πλήρης.'));
                 redirect('dashboard.php');
             }
             
@@ -98,27 +98,30 @@ try {
                 'mission_title' => $request['mission_title'],
                 'shift_date' => formatDateTime($request['start_time'], 'd/m/Y'),
                 'shift_time' => formatDateTime($request['start_time'], 'H:i'),
-                'location' => $request['location'] ?: 'Θα ανακοινωθεί'
+                'location' => $request['location'] ?: _t('To be announced', 'Θα ανακοινωθεί')
             ]);
             
             sendNotification(
                 $request['member_id'],
-                'Η αίτησή σας εγκρίθηκε',
-                'Η αίτησή σας για τον Κύκλο Συμμετοχών "' . $request['mission_title'] . '" στις ' .
-                formatDateTime($request['start_time']) . ' εγκρίθηκε.',
+                _t('Your request was approved', 'Η αίτησή σας εγκρίθηκε'),
+                _t(
+                    'Your participation request for "' . $request['mission_title'] . '" on ' . formatDateTime($request['start_time']) . ' has been approved.',
+                    'Η αίτησή σας για τον Κύκλο Συμμετοχών "' . $request['mission_title'] . '" στις ' . formatDateTime($request['start_time']) . ' εγκρίθηκε.'
+                ),
                 'info', '', 'my-participations.php'
             );
         }
         
         logAudit('approve_participation', 'participation_requests', $id);
-        setFlash('success', 'Η αίτηση εγκρίθηκε επιτυχώς.');
+        setFlash('success', _t('Request approved successfully.', 'Η αίτηση εγκρίθηκε επιτυχώς.'));
         
     } else if ($action === 'reject') {
+        $defaultRejectReason = _t('Request was rejected by the administrator', 'Η αίτηση απορρίφθηκε από τον διαχειριστή');
         dbExecute(
             "UPDATE participation_requests 
              SET status = ?, decided_by = ?, decided_at = NOW(), rejection_reason = ? 
              WHERE id = ?",
-            [PARTICIPATION_REJECTED, getCurrentUserId(), 'Η αίτηση απορρίφθηκε από τον διαχειριστή', $id]
+            [PARTICIPATION_REJECTED, getCurrentUserId(), $defaultRejectReason, $id]
         );
         
         if (isNotificationEnabled('participation_rejected')) {
@@ -128,24 +131,26 @@ try {
                 'user_name' => $member['name'],
                 'mission_title' => $request['mission_title'],
                 'shift_date' => formatDateTime($request['start_time'], 'd/m/Y'),
-                'rejection_reason' => 'Η αίτηση απορρίφθηκε από τον διαχειριστή'
+                'rejection_reason' => $defaultRejectReason
             ]);
             
             sendNotification(
                 $request['member_id'],
-                'Η αίτησή σας απορρίφθηκε',
-                'Η αίτησή σας για τον Κύκλο Συμμετοχών "' . $request['mission_title'] . '" στις ' .
-                formatDateTime($request['start_time']) . ' απορρίφθηκε. Λόγος: Η αίτηση απορρίφθηκε από τον διαχειριστή',
+                _t('Your request was rejected', 'Η αίτησή σας απορρίφθηκε'),
+                _t(
+                    'Your participation request for "' . $request['mission_title'] . '" on ' . formatDateTime($request['start_time']) . ' was rejected. Reason: ' . $defaultRejectReason,
+                    'Η αίτησή σας για τον Κύκλο Συμμετοχών "' . $request['mission_title'] . '" στις ' . formatDateTime($request['start_time']) . ' απορρίφθηκε. Λόγος: ' . $defaultRejectReason
+                ),
                 'info', '', 'my-participations.php'
             );
         }
         
         logAudit('reject_participation', 'participation_requests', $id);
-        setFlash('warning', 'Η αίτηση απορρίφθηκε.');
+        setFlash('warning', _t('Request rejected.', 'Η αίτηση απορρίφθηκε.'));
     }
 } catch (Exception $e) {
     error_log('Participation action error: ' . $e->getMessage());
-    setFlash('error', 'Παρουσιάστηκε σφάλμα. Παρακαλώ δοκιμάστε ξανά.');
+    setFlash('error', _t('An error occurred. Please try again.', 'Παρουσιάστηκε σφάλμα. Παρακαλώ δοκιμάστε ξανά.'));
 }
 
 redirect('dashboard.php');

@@ -6,7 +6,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Κύκλοι Συμμετοχών';
+$pageTitle = _t('Participation Rounds', 'Κύκλοι Συμμετοχών');
 $canManageShifts = isAdmin() || hasPagePermission('shifts_manage');
 
 // Filters
@@ -99,11 +99,11 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-clock me-2"></i>Κύκλοι Συμμετοχών
+        <i class="bi bi-clock me-2"></i><?= _t('Participation Rounds', 'Κύκλοι Συμμετοχών') ?>
     </h1>
     <?php if ($canManageShifts): ?>
     <a href="shift-form.php" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>Νέος Κύκλος Συμμετοχών
+        <i class="bi bi-plus-lg me-1"></i><?= _t('New Participation Round', 'Νέος Κύκλος Συμμετοχών') ?>
     </a>
     <?php endif; ?>
 </div>
@@ -113,9 +113,9 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-4">
-                <label class="form-label">Αποστολή</label>
+                <label class="form-label"><?= _t('Ride', 'Αποστολή') ?></label>
                 <select name="mission_id" class="form-select">
-                    <option value="">Όλες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
                     <?php foreach ($missions as $m): ?>
                         <option value="<?= $m['id'] ?>" <?= $missionId == $m['id'] ? 'selected' : '' ?>>
                             <?= h($m['title']) ?>
@@ -124,21 +124,21 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Κατάσταση</label>
+                <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select name="status" class="form-select">
-                    <option value="">Όλες</option>
-                    <option value="upcoming" <?= $status === 'upcoming' ? 'selected' : '' ?>>Επερχόμενες</option>
-                    <option value="active" <?= $status === 'active' ? 'selected' : '' ?>>Σε εξέλιξη</option>
-                    <option value="past" <?= $status === 'past' ? 'selected' : '' ?>>Παρελθούσες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
+                    <option value="upcoming" <?= $status === 'upcoming' ? 'selected' : '' ?>><?= _t('Upcoming', 'Επερχόμενες') ?></option>
+                    <option value="active" <?= $status === 'active' ? 'selected' : '' ?>><?= _t('In progress', 'Σε εξέλιξη') ?></option>
+                    <option value="past" <?= $status === 'past' ? 'selected' : '' ?>><?= _t('Past', 'Παρελθούσες') ?></option>
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Ημερομηνία</label>
+                <label class="form-label"><?= _t('Date', 'Ημερομηνία') ?></label>
                 <input type="date" name="date" class="form-control" value="<?= h($date) ?>">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-primary w-100">
-                    <i class="bi bi-search me-1"></i>Αναζήτηση
+                    <i class="bi bi-search me-1"></i><?= _t('Search', 'Αναζήτηση') ?>
                 </button>
             </div>
         </form>
@@ -147,7 +147,7 @@ include __DIR__ . '/includes/header.php';
 
 <?php if (empty($shifts)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν βρέθηκαν Κύκλοι Συμμετοχών.
+        <i class="bi bi-info-circle me-2"></i><?= _t('No participation rounds found.', 'Δεν βρέθηκαν Κύκλοι Συμμετοχών.') ?>
     </div>
 <?php else: ?>
     <!-- Desktop/Tablet table view (hidden on portrait phones) -->
@@ -155,11 +155,11 @@ include __DIR__ . '/includes/header.php';
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Κύκλος Συμμετοχών</th>
-                    <th>Αποστολή</th>
-                    <th>Χρόνος</th>
-                    <th>Μέλη</th>
-                    <th>Κατάσταση</th>
+                    <th><?= _t('Participation Round', 'Κύκλος Συμμετοχών') ?></th>
+                    <th><?= _t('Ride', 'Αποστολή') ?></th>
+                    <th><?= _t('Time', 'Χρόνος') ?></th>
+                    <th><?= _t('Members', 'Μέλη') ?></th>
+                    <th><?= _t('Status', 'Κατάσταση') ?></th>
                     <th></th>
                 </tr>
             </thead>
@@ -175,7 +175,7 @@ include __DIR__ . '/includes/header.php';
                     ?>
                     <tr class="<?= $isPast ? 'table-secondary' : '' ?>">
                         <td>
-                            <strong><?= h(($shift['title'] ?? '') ?: 'Κύκλος Συμμετοχών #' . $shift['id']) ?></strong>
+                            <strong><?= h(($shift['title'] ?? '') ?: _t('Participation Round #' . $shift['id'], 'Κύκλος Συμμετοχών #' . $shift['id'])) ?></strong>
                             <?php if (!empty($shift['description'])): ?>
                                 <br><small class="text-muted"><?= h(mb_substr($shift['description'], 0, 50)) ?>...</small>
                             <?php endif; ?>
@@ -190,22 +190,22 @@ include __DIR__ . '/includes/header.php';
                             <i class="bi bi-calendar me-1"></i><?= formatDate($shift['start_time']) ?><br>
                             <small class="text-muted">
                                 <?= date('H:i', $start) ?> - <?= date('H:i', $end) ?>
-                                (<?= round(($end - $start) / 3600, 1) ?> ώρες)
+                                (<?= round(($end - $start) / 3600, 1) ?> <?= _t('hours', 'ώρες') ?>)
                             </small>
                         </td>
                         <td>
                             <span class="badge bg-success"><?= $shift['approved_count'] ?>/<?= $shift['max_members'] ?></span>
                             <?php if ($shift['pending_count'] > 0): ?>
-                                <span class="badge bg-warning"><?= $shift['pending_count'] ?> εκκρεμεί</span>
+                                <span class="badge bg-warning"><?= $shift['pending_count'] ?> <?= _t('pending', 'εκκρεμεί') ?></span>
                             <?php endif; ?>
                         </td>
                         <td>
                             <?php if ($isActive): ?>
-                                <span class="badge bg-success"><i class="bi bi-play-fill me-1"></i>Σε εξέλιξη</span>
+                                <span class="badge bg-success"><i class="bi bi-play-fill me-1"></i><?= _t('In progress', 'Σε εξέλιξη') ?></span>
                             <?php elseif ($isUpcoming): ?>
-                                <span class="badge bg-primary"><i class="bi bi-clock me-1"></i>Επερχόμενη</span>
+                                <span class="badge bg-primary"><i class="bi bi-clock me-1"></i><?= _t('Upcoming', 'Επερχόμενη') ?></span>
                             <?php else: ?>
-                                <span class="badge bg-secondary"><i class="bi bi-check me-1"></i>Ολοκληρώθηκε</span>
+                                <span class="badge bg-secondary"><i class="bi bi-check me-1"></i><?= _t('Completed', 'Ολοκληρώθηκε') ?></span>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -239,15 +239,15 @@ include __DIR__ . '/includes/header.php';
                 <div class="card-body <?= $isPast ? 'text-muted' : '' ?>">
                     <div class="mobile-card-header">
                         <div class="card-title">
-                            <strong><?= h(($shift['title'] ?? '') ?: 'Κύκλος Συμμετοχών #' . $shift['id']) ?></strong>
+                            <strong><?= h(($shift['title'] ?? '') ?: _t('Participation Round #' . $shift['id'], 'Κύκλος Συμμετοχών #' . $shift['id'])) ?></strong>
                         </div>
                         <div>
                             <?php if ($isActive): ?>
-                                <span class="badge bg-success"><i class="bi bi-play-fill me-1"></i>Σε εξέλιξη</span>
+                                <span class="badge bg-success"><i class="bi bi-play-fill me-1"></i><?= _t('In progress', 'Σε εξέλιξη') ?></span>
                             <?php elseif ($isUpcoming): ?>
-                                <span class="badge bg-primary"><i class="bi bi-clock me-1"></i>Επερχόμενη</span>
+                                <span class="badge bg-primary"><i class="bi bi-clock me-1"></i><?= _t('Upcoming', 'Επερχόμενη') ?></span>
                             <?php else: ?>
-                                <span class="badge bg-secondary"><i class="bi bi-check me-1"></i>Ολοκληρώθηκε</span>
+                                <span class="badge bg-secondary"><i class="bi bi-check me-1"></i><?= _t('Completed', 'Ολοκληρώθηκε') ?></span>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -259,7 +259,7 @@ include __DIR__ . '/includes/header.php';
                     <?php endif; ?>
                     
                     <div class="mobile-card-row">
-                        <div class="mobile-card-label">Αποστολή</div>
+                        <div class="mobile-card-label"><?= _t('Ride', 'Αποστολή') ?></div>
                         <a href="mission-view.php?id=<?= $shift['mission_id'] ?>">
                             <?= h($shift['mission_title']) ?>
                         </a>
@@ -267,29 +267,29 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     
                     <div class="mobile-card-row">
-                        <div class="mobile-card-label">Χρόνος</div>
+                        <div class="mobile-card-label"><?= _t('Time', 'Χρόνος') ?></div>
                         <small>
                             <i class="bi bi-calendar me-1"></i><?= formatDate($shift['start_time']) ?>
                             &nbsp;<?= date('H:i', $start) ?> - <?= date('H:i', $end) ?>
-                            <span class="text-muted">(<?= round(($end - $start) / 3600, 1) ?> ώρες)</span>
+                            <span class="text-muted">(<?= round(($end - $start) / 3600, 1) ?> <?= _t('hours', 'ώρες') ?>)</span>
                         </small>
                     </div>
                     
                     <div class="mobile-card-row">
-                        <div class="mobile-card-label">Μέλη</div>
+                        <div class="mobile-card-label"><?= _t('Members', 'Μέλη') ?></div>
                         <span class="badge bg-success"><?= $shift['approved_count'] ?>/<?= $shift['max_members'] ?></span>
                         <?php if ($shift['pending_count'] > 0): ?>
-                            <span class="badge bg-warning ms-1"><?= $shift['pending_count'] ?> εκκρεμεί</span>
+                            <span class="badge bg-warning ms-1"><?= $shift['pending_count'] ?> <?= _t('pending', 'εκκρεμεί') ?></span>
                         <?php endif; ?>
                     </div>
                     
                     <div class="mobile-card-actions">
                         <a href="shift-view.php?id=<?= $shift['id'] ?>" class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-eye me-1"></i>Προβολή
+                            <i class="bi bi-eye me-1"></i><?= _t('View', 'Προβολή') ?>
                         </a>
                         <?php if ($canManageShifts): ?>
                             <a href="shift-form.php?id=<?= $shift['id'] ?>" class="btn btn-sm btn-outline-secondary">
-                                <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                                <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
                             </a>
                         <?php endif; ?>
                     </div>

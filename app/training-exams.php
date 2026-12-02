@@ -6,11 +6,11 @@ requireModuleEnabled('training_nav_enabled');
 // Exams are only for trainee rescuers and admins
 $user = getCurrentUser();
 if (!isAdmin() && !isTraineeRescuer($user)) {
-    setFlash('error', 'Τα διαγωνίσματα είναι διαθέσιμα μόνο για Δόκιμους Διασώστες.');
+    setFlash('error', _t('Exams are only available for Trainee Rescuers.', 'Τα διαγωνίσματα είναι διαθέσιμα μόνο για Δόκιμους Διασώστες.'));
     redirect('training.php');
 }
 
-$pageTitle = 'Διαγωνίσματα Εκπαίδευσης';
+$pageTitle = _t('Training Exams', 'Διαγωνίσματα Εκπαίδευσης');
 $userId = $user['id'];
 
 // Get filter
@@ -76,17 +76,17 @@ include __DIR__ . '/includes/header.php';
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-award me-2"></i>Επίσημα Διαγωνίσματα
+            <i class="bi bi-award me-2"></i><?= _t('Official Exams', 'Επίσημα Διαγωνίσματα') ?>
         </h1>
         <a href="training.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Επιστροφή
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
     
     <!-- Info Alert -->
     <div class="alert alert-warning">
         <i class="bi bi-exclamation-triangle me-2"></i>
-        <strong>Σημαντικό:</strong> Τα διαγωνίσματα είναι επίσημα τεστ και τα αποτελέσματα καταγράφονται στο ιστορικό σας. Ο αριθμός των επιτρεπόμενων προσπαθειών ορίζεται από τον διαχειριστή.
+        <strong><?= _t('Important:', 'Σημαντικό:') ?></strong> <?= _t('Exams are official tests and results are recorded in your history. The number of allowed attempts is set by the administrator.', 'Τα διαγωνίσματα είναι επίσημα τεστ και τα αποτελέσματα καταγράφονται στο ιστορικό σας. Ο αριθμός των επιτρεπόμενων προσπαθειών ορίζεται από τον διαχειριστή.') ?>
     </div>
     
     <!-- Filters -->
@@ -95,9 +95,9 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <form method="get" class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Κατηγορία</label>
+                        <label class="form-label"><?= _t('Category', 'Κατηγορία') ?></label>
                         <select name="category" class="form-select">
-                            <option value="">Όλες οι Κατηγορίες</option>
+                            <option value=""><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $categoryFilter == $cat['id'] ? 'selected' : '' ?>>
                                     <?= h($cat['icon']) ?> <?= h($cat['name']) ?>
@@ -107,10 +107,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="col-md-6 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary me-2">
-                            <i class="bi bi-funnel"></i> Φιλτράρισμα
+                            <i class="bi bi-funnel"></i> <?= _t('Filter', 'Φιλτράρισμα') ?>
                         </button>
                         <a href="training-exams.php" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> Καθαρισμός
+                            <i class="bi bi-x-circle"></i> <?= _t('Clear', 'Καθαρισμός') ?>
                         </a>
                     </div>
                 </form>
@@ -122,7 +122,7 @@ include __DIR__ . '/includes/header.php';
     <?php if (empty($exams)): ?>
         <div class="alert alert-info">
             <i class="bi bi-info-circle me-2"></i>
-            Δεν βρέθηκαν διαθέσιμα διαγωνίσματα <?= $categoryFilter ? 'για την επιλεγμένη κατηγορία' : '' ?>.
+            <?= $categoryFilter ? _t('No available exams found for the selected category.', 'Δεν βρέθηκαν διαθέσιμα διαγωνίσματα για την επιλεγμένη κατηγορία.') : _t('No available exams found.', 'Δεν βρέθηκαν διαθέσιμα διαγωνίσματα.') ?>
         </div>
     <?php else: ?>
         <div class="row">
@@ -148,16 +148,16 @@ include __DIR__ . '/includes/header.php';
                                 <div class="d-flex gap-1 align-items-center">
                                     <?php if ($maxAttempts > 1): ?>
                                         <span class="badge bg-light text-dark border">
-                                            <?= $attemptsUsed ?>/<?= $maxAttempts ?> προσπάθειες
+                                            <?= _t($attemptsUsed . '/' . $maxAttempts . ' attempts', $attemptsUsed . '/' . $maxAttempts . ' προσπάθειες') ?>
                                         </span>
                                     <?php endif; ?>
                                     <?php if ($hasAttempt && $allAttemptsUsed): ?>
                                         <span class="badge <?= $userAttempt['passed'] ? 'bg-success' : 'bg-danger' ?>">
-                                            Ολοκληρωμένο
+                                            <?= _t('Completed', 'Ολοκληρωμένο') ?>
                                         </span>
                                     <?php elseif ($hasAttempt): ?>
                                         <span class="badge bg-info">
-                                            Έγινε <?= $attemptsUsed ?>x
+                                            <?= _t('Taken ' . $attemptsUsed . 'x', 'Έγινε ' . $attemptsUsed . 'x') ?>
                                         </span>
                                     <?php else: ?>
                                         <?= examAvailabilityBadge($exam) ?>
@@ -176,14 +176,14 @@ include __DIR__ . '/includes/header.php';
                             <!-- Info -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between text-sm mb-1">
-                                    <span><i class="bi bi-question-circle"></i> <?= $exam['questions_per_attempt'] ?> τυχαίες ερωτήσεις από <?= $exam['question_count'] ?></span>
+                                    <span><i class="bi bi-question-circle"></i> <?= _t($exam['questions_per_attempt'] . ' random questions from ' . $exam['question_count'], $exam['questions_per_attempt'] . ' τυχαίες ερωτήσεις από ' . $exam['question_count']) ?></span>
                                 </div>
                                 <div class="d-flex justify-content-between text-sm mb-1">
-                                    <span><i class="bi bi-check-circle"></i> Όριο επιτυχίας: <?= $exam['passing_percentage'] ?>%</span>
+                                    <span><i class="bi bi-check-circle"></i> <?= _t('Passing score:', 'Όριο επιτυχίας:') ?> <?= $exam['passing_percentage'] ?>%</span>
                                 </div>
                                 <?php if ($exam['time_limit_minutes']): ?>
                                     <div class="d-flex justify-content-between text-sm mb-1">
-                                        <span><i class="bi bi-clock"></i> Χρόνος: <?= $exam['time_limit_minutes'] ?> λεπτά</span>
+                                        <span><i class="bi bi-clock"></i> <?= _t('Time: ' . $exam['time_limit_minutes'] . ' minutes', 'Χρόνος: ' . $exam['time_limit_minutes'] . ' λεπτά') ?></span>
                                     </div>
                                 <?php endif; ?>
                             </div>
@@ -192,17 +192,17 @@ include __DIR__ . '/includes/header.php';
                             <?php if ($hasAttempt): ?>
                                 <div class="alert alert-<?= $userAttempt['passed'] ? 'success' : 'danger' ?> mb-3">
                                     <div class="d-flex justify-content-between">
-                                        <span><strong>Βαθμός:</strong> <?= $userAttempt['score'] ?> / <?= $userAttempt['total_questions'] ?></span>
+                                        <span><strong><?= _t('Score:', 'Βαθμός:') ?></strong> <?= $userAttempt['score'] ?> / <?= $userAttempt['total_questions'] ?></span>
                                         <span><strong><?= round(($userAttempt['score'] / $userAttempt['total_questions']) * 100, 1) ?>%</strong></span>
                                     </div>
-                                    <div><strong>Αποτέλεσμα:</strong> <?= $userAttempt['passed'] ? 'ΕΠΙΤΥΧΙΑ' : 'ΑΠΟΤΥΧΙΑ' ?></div>
+                                    <div><strong><?= _t('Result:', 'Αποτέλεσμα:') ?></strong> <?= $userAttempt['passed'] ? _t('PASSED', 'ΕΠΙΤΥΧΙΑ') : _t('FAILED', 'ΑΠΟΤΥΧΙΑ') ?></div>
                                 </div>
                                 <a href="exam-results.php?attempt_id=<?= $userAttempt['id'] ?>" class="btn btn-outline-primary w-100 mb-2">
-                                    <i class="bi bi-eye"></i> Προβολή Ανασκόπησης
+                                    <i class="bi bi-eye"></i> <?= _t('View Review', 'Προβολή Ανασκόπησης') ?>
                                 </a>
                                 <?php if (!$allAttemptsUsed && $isAvailable): ?>
                                     <a href="exam-take.php?id=<?= $exam['id'] ?>" class="btn btn-warning w-100 text-white">
-                                        <i class="bi bi-arrow-repeat"></i> Ξαναπροσπάθεια (<?= $attemptsRemaining ?> ακόμα)
+                                        <i class="bi bi-arrow-repeat"></i> <?= _t('Retry (' . $attemptsRemaining . ' left)', 'Ξαναπροσπάθεια (' . $attemptsRemaining . ' ακόμα)') ?>
                                     </a>
                                 <?php endif; ?>
                             <?php else: ?>
@@ -211,23 +211,23 @@ include __DIR__ . '/includes/header.php';
                                         <i class="bi bi-clock-history"></i> <?= h($availability['message']) ?>
                                     </div>
                                     <button class="btn btn-secondary w-100" disabled>
-                                        <i class="bi bi-lock"></i> Μη Διαθέσιμο
+                                        <i class="bi bi-lock"></i> <?= _t('Unavailable', 'Μη Διαθέσιμο') ?>
                                     </button>
                                 <?php elseif ($exam['question_count'] < $exam['questions_per_attempt']): ?>
                                     <div class="alert alert-warning small mb-3">
-                                        <i class="bi bi-exclamation-triangle"></i> Μη διαθέσιμο: Δεν υπάρχουν αρκετές ερωτήσεις
+                                        <i class="bi bi-exclamation-triangle"></i> <?= _t('Unavailable: Not enough questions', 'Μη διαθέσιμο: Δεν υπάρχουν αρκετές ερωτήσεις') ?>
                                     </div>
                                     <button class="btn btn-secondary w-100" disabled>
-                                        <i class="bi bi-lock"></i> Μη Διαθέσιμο
+                                        <i class="bi bi-lock"></i> <?= _t('Unavailable', 'Μη Διαθέσιμο') ?>
                                     </button>
                                 <?php else: ?>
                                     <?php if (!empty($exam['available_until'])): ?>
                                         <div class="alert alert-warning small mb-2">
-                                            <i class="bi bi-hourglass-split"></i> Οριακή ημερομηνία: <?= formatDateTime($exam['available_until']) ?>
+                                            <i class="bi bi-hourglass-split"></i> <?= _t('Deadline:', 'Οριακή ημερομηνία:') ?> <?= formatDateTime($exam['available_until']) ?>
                                         </div>
                                     <?php endif; ?>
                                     <a href="exam-take.php?id=<?= $exam['id'] ?>" class="btn btn-warning w-100 text-white">
-                                        <i class="bi bi-play-fill"></i> Έναρξη Διαγωνίσματος
+                                        <i class="bi bi-play-fill"></i> <?= _t('Start Exam', 'Έναρξη Διαγωνίσματος') ?>
                                     </a>
                                 <?php endif; ?>
                             <?php endif; ?>

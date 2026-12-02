@@ -10,13 +10,13 @@ requireRole([ROLE_SYSTEM_ADMIN]);
 header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['ok' => false, 'message' => 'Μη έγκυρη μέθοδος']);
+    echo json_encode(['ok' => false, 'message' => _t('Invalid method', 'Μη έγκυρη μέθοδος')]);
     exit;
 }
 
 $apiKey = trim(getSetting('openweathermap_api_key', ''));
 if (empty($apiKey)) {
-    echo json_encode(['ok' => false, 'message' => 'Δεν έχει οριστεί API key']);
+    echo json_encode(['ok' => false, 'message' => _t('API key is not configured', 'Δεν έχει οριστεί API key')]);
     exit;
 }
 
@@ -24,7 +24,7 @@ if (empty($apiKey)) {
 $url = 'https://api.openweathermap.org/geo/1.0/direct?q=Heraklion,GR&limit=1&appid=' . urlencode($apiKey);
 
 if (!function_exists('curl_init')) {
-    echo json_encode(['ok' => false, 'message' => 'Η επέκταση cURL δεν είναι διαθέσιμη στον server']);
+    echo json_encode(['ok' => false, 'message' => _t('cURL extension is not available on the server', 'Η επέκταση cURL δεν είναι διαθέσιμη στον server')]);
     exit;
 }
 
@@ -42,12 +42,12 @@ $curlError = curl_error($ch);
 curl_close($ch);
 
 if ($response === false) {
-    echo json_encode(['ok' => false, 'message' => 'Σφάλμα δικτύου: ' . ($curlError ?: 'άγνωστο σφάλμα')]);
+    echo json_encode(['ok' => false, 'message' => _t('Network error: ' . ($curlError ?: 'unknown error'), 'Σφάλμα δικτύου: ' . ($curlError ?: 'άγνωστο σφάλμα'))]);
     exit;
 }
 
 if ($curlError) {
-    echo json_encode(['ok' => false, 'message' => 'Σφάλμα cURL: ' . $curlError]);
+    echo json_encode(['ok' => false, 'message' => _t('cURL error: ' . $curlError, 'Σφάλμα cURL: ' . $curlError)]);
     exit;
 }
 
@@ -61,26 +61,28 @@ if ($httpCode === 401) {
     $detail = $owmMsg ? ' (' . $owmMsg . ')' : '';
     echo json_encode([
         'ok'      => false,
-        'message' => 'HTTP 401 — Μη έγκυρο ή ανενεργό API key' . $detail
-                   . '. Νέα keys χρειάζονται έως 2 ώρες για να ενεργοποιηθούν από το OpenWeatherMap.',
+        'message' => _t(
+            'HTTP 401 — Invalid or inactive API key' . $detail . '. New keys take up to 2 hours to activate on OpenWeatherMap.',
+            'HTTP 401 — Μη έγκυρο ή ανενεργό API key' . $detail . '. Νέα keys χρειάζονται έως 2 ώρες για να ενεργοποιηθούν από το OpenWeatherMap.'
+        ),
     ]);
     exit;
 }
 
 if ($httpCode === 429) {
-    echo json_encode(['ok' => false, 'message' => 'Υπέρβαση ορίου κλήσεων OpenWeatherMap (HTTP 429)']);
+    echo json_encode(['ok' => false, 'message' => _t('OpenWeatherMap rate limit exceeded (HTTP 429)', 'Υπέρβαση ορίου κλήσεων OpenWeatherMap (HTTP 429)')]);
     exit;
 }
 
 if ($httpCode !== 200) {
-    echo json_encode(['ok' => false, 'message' => 'Σφάλμα OpenWeatherMap API (HTTP ' . $httpCode . ')']);
+    echo json_encode(['ok' => false, 'message' => _t('OpenWeatherMap API error (HTTP ' . $httpCode . ')', 'Σφάλμα OpenWeatherMap API (HTTP ' . $httpCode . ')')]);
     exit;
 }
 
 $data = json_decode($response, true);
 if (!is_array($data)) {
-    echo json_encode(['ok' => false, 'message' => 'Μη αναγνώσιμη απόκριση από OpenWeatherMap']);
+    echo json_encode(['ok' => false, 'message' => _t('Unreadable response from OpenWeatherMap', 'Μη αναγνώσιμη απόκριση από OpenWeatherMap')]);
     exit;
 }
 
-echo json_encode(['ok' => true, 'message' => 'Το API key λειτουργεί κανονικά ✓']);
+echo json_encode(['ok' => true, 'message' => _t('API key is working properly ✓', 'Το API key λειτουργεί κανονικά ✓')]);

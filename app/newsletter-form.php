@@ -12,17 +12,17 @@ $nl     = null;
 if ($isEdit) {
     $nl = dbFetchOne("SELECT * FROM newsletters WHERE id = ? AND status = 'draft'", [$id]);
     if (!$nl) {
-        setFlash('error', 'Το πρόχειρο δεν βρέθηκε.');
+        setFlash('error', _t('Draft not found.', 'Το πρόχειρο δεν βρέθηκε.'));
         redirect('newsletters.php');
     }
 }
-$pageTitle = $isEdit ? 'Επεξεργασία Δελτίου' : 'Νέο Ενημερωτικό Δελτίο';
+$pageTitle = $isEdit ? _t('Edit Newsletter', 'Επεξεργασία Δελτίου') : _t('New Newsletter', 'Νέο Ενημερωτικό Δελτίο');
 
 // Data
 $allRoles     = [
-    ROLE_MEMBER          => 'Μέλη',
+    ROLE_MEMBER          => _t('Members', 'Μέλη'),
     ROLE_SHIFT_LEADER       => 'Road Captains',
-    ROLE_SYSTEM_ADMIN       => 'Διαχειριστές Συστήματος',
+    ROLE_SYSTEM_ADMIN       => _t('System Administrators', 'Διαχειριστές Συστήματος'),
 ];
 $nlTemplates = dbFetchAll("SELECT id, name, is_default FROM newsletter_templates ORDER BY is_default DESC, id ASC, name ASC");
 $defaultTemplateId = getDefaultNewsletterTemplateId();
@@ -55,9 +55,9 @@ if (isPost()) {
     $templateId = (int)post('template_id') ?: null;
 
     $errors = [];
-    if (empty($title))   $errors[] = 'Ο τίτλος είναι υποχρεωτικός.';
-    if (empty($subject)) $errors[] = 'Το θέμα email είναι υποχρεωτικό.';
-    if (empty($body))    $errors[] = 'Το σώμα του email είναι υποχρεωτικό.';
+    if (empty($title))   $errors[] = _t('Title is required.', 'Ο τίτλος είναι υποχρεωτικός.');
+    if (empty($subject)) $errors[] = _t('Email subject is required.', 'Το θέμα email είναι υποχρεωτικό.');
+    if (empty($body))    $errors[] = _t('Email body is required.', 'Το σώμα του email είναι υποχρεωτικό.');
 
     if (empty($errors)) {
         $rolesJson = !empty($roles) ? json_encode(array_values($roles)) : null;
@@ -68,13 +68,13 @@ if (isPost()) {
             dbExecute("UPDATE newsletters SET title=?, subject=?, body_html=?, filter_roles=?, filter_dept_id=?, extra_emails=?, template_id=?, updated_at=NOW() WHERE id=?",
                 [$title, $subject, $body, $rolesJson, $deptStore, $extraStore, $templateId, $id]);
             logAudit('newsletter_update', 'newsletters', $id);
-            setFlash('success', 'То πρόχειρο αποθηκεύτηκε.');
+            setFlash('success', _t('Draft saved.', 'Το πρόχειρο αποθηκεύτηκε.'));
             redirect("newsletter-view.php?id={$id}");
         } else {
             $newId = dbInsert("INSERT INTO newsletters (title, subject, body_html, filter_roles, filter_dept_id, extra_emails, template_id, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,NOW(),NOW())",
                 [$title, $subject, $body, $rolesJson, $deptStore, $extraStore, $templateId, getCurrentUserId()]);
             logAudit('newsletter_create', 'newsletters', $newId);
-            setFlash('success', 'Το πρόχειρο δημιουργήθηκε. Ελέγξτε και αποστείλετε.');
+            setFlash('success', _t('Draft created. Review and send.', 'Το πρόχειρο δημιουργήθηκε. Ελέγξτε και αποστείλετε.'));
             redirect("newsletter-view.php?id={$newId}");
         }
     } else {
@@ -109,7 +109,7 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="bi bi-envelope-paper-fill me-2 text-primary"></i><?= h($pageTitle) ?></h1>
-    <a href="newsletters.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Πίσω</a>
+    <a href="newsletters.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?></a>
 </div>
 
 <?= displayFlash() ?>
@@ -128,13 +128,13 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Τίτλος εκστρατείας <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="title" value="<?= h($nl['title'] ?? '') ?>" placeholder="π.χ. Ανακοίνωση Μαΐου 2026" required>
-                        <small class="text-muted">Μόνο για εσωτερική χρήση, δεν φαίνεται στον παραλήπτη.</small>
+                        <label class="form-label fw-semibold"><?= _t('Campaign title', 'Τίτλος εκστρατείας') ?> <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="title" value="<?= h($nl['title'] ?? '') ?>" placeholder="<?= h(_t('e.g. May 2026 Announcement', 'π.χ. Ανακοίνωση Μαΐου 2026')) ?>" required>
+                        <small class="text-muted"><?= _t('For internal use only, not visible to recipients.', 'Μόνο για εσωτερική χρήση, δεν φαίνεται στον παραλήπτη.') ?></small>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Θέμα email <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="subject" id="subjectField" value="<?= h($nl['subject'] ?? '') ?>" placeholder="π.χ. Νέες βόλτες και εκδηλώσεις - {month}" required>
+                        <label class="form-label fw-semibold"><?= _t('Email subject', 'Θέμα email') ?> <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="subject" id="subjectField" value="<?= h($nl['subject'] ?? '') ?>" placeholder="<?= h(_t('e.g. New rides and events - {month}', 'π.χ. Νέες βόλτες και εκδηλώσεις - {month}')) ?>" required>
                     </div>
                 </div>
             </div>
@@ -142,18 +142,18 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
             <!-- Tag helper -->
             <div class="card shadow-sm mb-3 border-info">
                 <div class="card-header bg-info bg-opacity-10 py-2">
-                    <strong class="small"><i class="bi bi-braces me-1"></i>Διαθέσιμες ετικέτες</strong>
-                    <small class="text-muted ms-2">Κλικ για εισαγωγή στο σώμα</small>
+                    <strong class="small"><i class="bi bi-braces me-1"></i><?= _t('Available tags', 'Διαθέσιμες ετικέτες') ?></strong>
+                    <small class="text-muted ms-2"><?= _t('Click to insert into body', 'Κλικ για εισαγωγή στο σώμα') ?></small>
                 </div>
                 <div class="card-body py-2 d-flex flex-wrap gap-2">
                     <?php
                     $tags = [
-                        '{name}'             => 'Όνομα παραλήπτη',
-                        '{email}'            => 'Email παραλήπτη',
-                        '{role}'             => 'Ρόλος',
-                        '{department}'       => 'Λέσχη',
-                        '{points}'           => 'Σύνολο πόντων',
-                        '{unsubscribe_link}' => 'Σύνδεσμος διαγραφής',
+                        '{name}'             => _t('Recipient name', 'Όνομα παραλήπτη'),
+                        '{email}'            => _t('Recipient email', 'Email παραλήπτη'),
+                        '{role}'             => _t('Role', 'Ρόλος'),
+                        '{department}'       => _t('Club', 'Λέσχη'),
+                        '{points}'           => _t('Total points', 'Σύνολο πόντων'),
+                        '{unsubscribe_link}' => _t('Unsubscribe link', 'Σύνδεσμος διαγραφής'),
                     ];
                     foreach ($tags as $tag => $desc): ?>
                     <button type="button" class="btn btn-sm btn-outline-info tag-insert" data-tag="<?= $tag ?>">
@@ -166,7 +166,7 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
             <!-- Body editor -->
             <div class="card shadow-sm">
                 <div class="card-body">
-                    <label class="form-label fw-semibold">Περιεχόμενο email <span class="text-danger">*</span></label>
+                    <label class="form-label fw-semibold"><?= _t('Email content', 'Περιεχόμενο email') ?> <span class="text-danger">*</span></label>
                     <textarea id="bodyHtml" name="body_html" class="form-control" rows="18"><?= h($nl['body_html'] ?? '') ?></textarea>
                 </div>
             </div>
@@ -178,23 +178,23 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
             <!-- Content Preset -->
             <?php if (!empty($nlPresets)): ?>
             <div class="card shadow-sm mb-3 border-success">
-                <div class="card-header bg-success bg-opacity-10"><strong><i class="bi bi-file-earmark-text me-1"></i>Πρότυπο Περιεχομένου</strong></div>
+                <div class="card-header bg-success bg-opacity-10"><strong><i class="bi bi-file-earmark-text me-1"></i><?= _t('Content Preset', 'Πρότυπο Περιεχομένου') ?></strong></div>
                 <div class="card-body">
                     <select class="form-select" id="presetSelect">
-                        <option value="">— Επιλέξτε πρότυπο —</option>
+                        <option value=""><?= _t('— Select preset —', '— Επιλέξτε πρότυπο —') ?></option>
                         <?php foreach ($nlPresets as $p): ?>
                         <option value="<?= $p['id'] ?>" data-desc="<?= h($p['description'] ?? '') ?>"><?= h($p['name']) ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <small class="text-muted">Φορτώνει έτοιμο κείμενο στον editor.</small>
-                    <div class="mt-2"><a href="newsletter-presets.php" class="small"><i class="bi bi-gear me-1"></i>Διαχείριση προτύπων</a></div>
+                    <small class="text-muted"><?= _t('Loads ready-made text into the editor.', 'Φορτώνει έτοιμο κείμενο στον editor.') ?></small>
+                    <div class="mt-2"><a href="newsletter-presets.php" class="small"><i class="bi bi-gear me-1"></i><?= _t('Manage presets', 'Διαχείριση προτύπων') ?></a></div>
                 </div>
             </div>
             <?php endif; ?>
 
             <!-- Newsletter Template -->
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong><i class="bi bi-palette me-1"></i>Πρότυπο Email</strong></div>
+                <div class="card-header"><strong><i class="bi bi-palette me-1"></i><?= _t('Email Template', 'Πρότυπο Email') ?></strong></div>
                 <div class="card-body">
                     <select class="form-select" name="template_id" id="templateSelect">
                         <?php
@@ -206,16 +206,16 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
                         <option value="<?= $t['id'] ?>" <?= $selected ?>><?= h($t['name']) ?><?= $t['is_default'] ? ' ★' : '' ?></option>
                         <?php endforeach; ?>
                     </select>
-                    <small class="text-muted">Περιτύλιγμα header/footer γύρω από το σώμα.</small>
-                    <div class="mt-2"><a href="newsletter-templates.php" class="small"><i class="bi bi-gear me-1"></i>Διαχείριση προτύπων</a></div>
+                    <small class="text-muted"><?= _t('Header/footer wrapper around the body.', 'Περιτύλιγμα header/footer γύρω από το σώμα.') ?></small>
+                    <div class="mt-2"><a href="newsletter-templates.php" class="small"><i class="bi bi-gear me-1"></i><?= _t('Manage templates', 'Διαχείριση προτύπων') ?></a></div>
                 </div>
             </div>
 
             <!-- Recipient filter -->
             <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong><i class="bi bi-people me-1"></i>Αποδέκτες</strong></div>
+                <div class="card-header"><strong><i class="bi bi-people me-1"></i><?= _t('Recipients', 'Αποδέκτες') ?></strong></div>
                 <div class="card-body">
-                    <label class="form-label fw-semibold small text-uppercase text-muted">Ρόλοι</label>
+                    <label class="form-label fw-semibold small text-uppercase text-muted"><?= _t('Roles', 'Ρόλοι') ?></label>
                     <?php foreach ($allRoles as $roleKey => $roleLabel): ?>
                     <div class="form-check mb-1">
                         <input class="form-check-input role-check" type="checkbox" name="filter_roles[]"
@@ -229,16 +229,16 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
                     <!-- Live recipient count -->
                     <div class="alert alert-light border mb-0 text-center">
                         <div class="fs-4 fw-bold text-primary" id="recipientCount">…</div>
-                        <small class="text-muted">εκτιμώμενοι αποδέκτες</small>
-                        <span id="extraEmailsCount" class="d-none"><br><small class="text-info fw-semibold">+ <span id="extraCount">0</span> χειροκίνητα</small></span>
-                        <br><small class="text-muted">(εξαιρούνται unsubscribed)</small>
+                        <small class="text-muted"><?= _t('estimated recipients', 'εκτιμώμενοι αποδέκτες') ?></small>
+                        <span id="extraEmailsCount" class="d-none"><br><small class="text-info fw-semibold">+ <span id="extraCount">0</span> <?= _t('manual', 'χειροκίνητα') ?></small></span>
+                        <br><small class="text-muted"><?= _t('(unsubscribed excluded)', '(εξαιρούνται unsubscribed)') ?></small>
                     </div>
 
                     <hr class="my-3">
-                    <label class="form-label fw-semibold small text-uppercase text-muted">Επιπλέον email (χειροκίνητα)</label>
+                    <label class="form-label fw-semibold small text-uppercase text-muted"><?= _t('Additional emails (manual)', 'Επιπλέον email (χειροκίνητα)') ?></label>
                     <textarea class="form-control form-control-sm font-monospace" name="extra_emails" id="extraEmails"
-                              rows="4" placeholder="Ένα email ανά γραμμή&#10;example@mail.com&#10;another@mail.com"><?= h($nl['extra_emails'] ?? '') ?></textarea>
-                    <small class="text-muted">Αυτά τα email λαμβάνουν το δελτίο ανεξάρτητα από τα φίλτρα ρόλων.</small>
+                              rows="4" placeholder="<?= h(_t("One email per line\nexample@mail.com\nanother@mail.com", "Ένα email ανά γραμμή\nexample@mail.com\nanother@mail.com")) ?>"><?= h($nl['extra_emails'] ?? '') ?></textarea>
+                    <small class="text-muted"><?= _t('These emails receive the newsletter regardless of role filters.', 'Αυτά τα email λαμβάνουν το δελτίο ανεξάρτητα από τα φίλτρα ρόλων.') ?></small>
                 </div>
             </div>
 
@@ -247,9 +247,9 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
                 <div class="card-body d-grid gap-2">
                     <button type="submit" class="btn btn-success">
                         <i class="bi bi-floppy me-1"></i>
-                        <?= $isEdit ? 'Αποθήκευση αλλαγών' : 'Αποθήκευση ως πρόχειρο' ?>
+                        <?= $isEdit ? _t('Save changes', 'Αποθήκευση αλλαγών') : _t('Save as draft', 'Αποθήκευση ως πρόχειρο') ?>
                     </button>
-                    <a href="newsletters.php" class="btn btn-outline-secondary">Ακύρωση</a>
+                    <a href="newsletters.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
                 </div>
             </div>
         </div>
@@ -263,13 +263,15 @@ $countUrl = 'newsletter-form.php?action=count_recipients';
 
 <!-- Summernote JS — loaded AFTER footer.php so jQuery is available -->
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
+<?php if (app_lang() === 'el'): ?>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-el-GR.min.js"></script>
+<?php endif; ?>
 
 <script>
 $(function() {
     // Summernote init
     $('#bodyHtml').summernote({
-        lang: 'el-GR',
+        lang: '<?= app_lang() === 'el' ? 'el-GR' : 'en-US' ?>',
         height: 420,
         dialogsInBody: true,
         toolbar: [
@@ -354,14 +356,14 @@ $(function() {
                     }
                 })
                 .catch(function() {
-                    alert('Σφάλμα κατά τη φόρτωση του προτύπου.');
+                    alert(<?= json_encode(_t('Error loading preset.', 'Σφάλμα κατά τη φόρτωση του προτύπου.')) ?>);
                 });
         }
 
         if (isEmpty) {
             loadPreset();
         } else {
-            if (confirm('Ο editor έχει ήδη περιεχόμενο. Θέλετε να το αντικαταστήσετε;')) {
+            if (confirm(<?= json_encode(_t('The editor already has content. Do you want to replace it?', 'Ο editor έχει ήδη περιεχόμενο. Θέλετε να το αντικαταστήσετε;')) ?>)) {
                 loadPreset();
             } else {
                 $(this).val('');

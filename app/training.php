@@ -3,7 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Εκπαίδευση';
+$pageTitle = _t('Training', 'Εκπαίδευση');
 $user = getCurrentUser();
 $userId = $user['id'];
 
@@ -47,7 +47,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-book me-2"></i>Εκπαίδευση
+            <i class="bi bi-book me-2"></i><?= _t('Training', 'Εκπαίδευση') ?>
         </h1>
     </div>
     
@@ -58,7 +58,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="card-body">
                     <i class="bi bi-file-earmark-pdf text-primary" style="font-size: 2rem;"></i>
                     <h3 class="mt-2"><?= $overallStats['materials_viewed'] ?></h3>
-                    <p class="text-muted mb-0">Υλικά που Διαβάσατε</p>
+                    <p class="text-muted mb-0"><?= _t('Materials Viewed', 'Υλικά που Διαβάσατε') ?></p>
                 </div>
             </div>
         </div>
@@ -67,7 +67,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="card-body">
                     <i class="bi bi-puzzle text-info" style="font-size: 2rem;"></i>
                     <h3 class="mt-2"><?= $overallStats['quizzes_completed'] ?></h3>
-                    <p class="text-muted mb-0">Κουίζ που Ολοκληρώσατε</p>
+                    <p class="text-muted mb-0"><?= _t('Quizzes Completed', 'Κουίζ που Ολοκληρώσατε') ?></p>
                 </div>
             </div>
         </div>
@@ -76,7 +76,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="card-body">
                     <i class="bi bi-award text-success" style="font-size: 2rem;"></i>
                     <h3 class="mt-2"><?= $overallStats['exams_passed'] ?> / <?= $overallStats['exams_total'] ?></h3>
-                    <p class="text-muted mb-0">Διαγωνίσματα που Περάσατε</p>
+                    <p class="text-muted mb-0"><?= _t('Exams Passed', 'Διαγωνίσματα που Περάσατε') ?></p>
                 </div>
             </div>
         </div>
@@ -87,19 +87,19 @@ include __DIR__ . '/includes/header.php';
                     <h3 class="mt-2">
                         <?= $overallStats['exams_total'] > 0 ? round(($overallStats['exams_passed'] / $overallStats['exams_total']) * 100) : 0 ?>%
                     </h3>
-                    <p class="text-muted mb-0">Ποσοστό Επιτυχίας</p>
+                    <p class="text-muted mb-0"><?= _t('Success Rate', 'Ποσοστό Επιτυχίας') ?></p>
                 </div>
             </div>
         </div>
     </div>
     
     <!-- Categories -->
-    <h4 class="mb-3">Κατηγορίες Εκπαίδευσης</h4>
+    <h4 class="mb-3"><?= _t('Training Categories', 'Κατηγορίες Εκπαίδευσης') ?></h4>
     
     <?php if (empty($categories)): ?>
         <div class="alert alert-info">
             <i class="bi bi-info-circle me-2"></i>
-            Δεν υπάρχουν διαθέσιμες κατηγορίες εκπαίδευσης αυτή τη στιγμή.
+            <?= _t('No training categories available at the moment.', 'Δεν υπάρχουν διαθέσιμες κατηγορίες εκπαίδευσης αυτή τη στιγμή.') ?>
         </div>
     <?php else: ?>
         <div class="row">
@@ -130,7 +130,7 @@ include __DIR__ . '/includes/header.php';
                             <?php if ($category['exams_count'] > 0): ?>
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between text-sm mb-1">
-                                        <span class="text-muted">Πρόοδος</span>
+                                        <span class="text-muted"><?= _t('Progress', 'Πρόοδος') ?></span>
                                         <span class="fw-bold"><?= $completionRate ?>%</span>
                                     </div>
                                     <div class="progress" style="height: 8px;">
@@ -141,21 +141,21 @@ include __DIR__ . '/includes/header.php';
                             
                             <!-- Stats -->
                             <div class="d-flex justify-content-between text-sm mb-3">
-                                <span><i class="bi bi-file-earmark-pdf text-primary"></i> <?= $category['materials_count'] ?> Υλικά</span>
-                                <span><i class="bi bi-puzzle text-info"></i> <?= $category['quizzes_count'] ?> Κουίζ</span>
-                                <span><i class="bi bi-award text-warning"></i> <?= $category['exams_count'] ?> Διαγωνίσματα</span>
+                                <span><i class="bi bi-file-earmark-pdf text-primary"></i> <?= _t($category['materials_count'] . ' Materials', $category['materials_count'] . ' Υλικά') ?></span>
+                                <span><i class="bi bi-puzzle text-info"></i> <?= _t($category['quizzes_count'] . ' Quizzes', $category['quizzes_count'] . ' Κουίζ') ?></span>
+                                <span><i class="bi bi-award text-warning"></i> <?= _t($category['exams_count'] . ' Exams', $category['exams_count'] . ' Διαγωνίσματα') ?></span>
                             </div>
                             
                             <!-- Action buttons -->
                             <div class="d-flex gap-2">
                                 <a href="training-materials.php?category=<?= $category['id'] ?>" class="btn btn-sm btn-outline-primary flex-grow-1">
-                                    <i class="bi bi-file-earmark-pdf"></i> Υλικά
+                                    <i class="bi bi-file-earmark-pdf"></i> <?= _t('Materials', 'Υλικά') ?>
                                 </a>
                                 <a href="training-quizzes.php?category=<?= $category['id'] ?>" class="btn btn-sm btn-outline-info flex-grow-1">
-                                    <i class="bi bi-puzzle"></i> Κουίζ
+                                    <i class="bi bi-puzzle"></i> <?= _t('Quizzes', 'Κουίζ') ?>
                                 </a>
                                 <a href="training-exams.php?category=<?= $category['id'] ?>" class="btn btn-sm btn-outline-warning flex-grow-1">
-                                    <i class="bi bi-award"></i> Διαγωνίσματα
+                                    <i class="bi bi-award"></i> <?= _t('Exams', 'Διαγωνίσματα') ?>
                                 </a>
                             </div>
                         </div>

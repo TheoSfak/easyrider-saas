@@ -8,11 +8,11 @@ requireLogin();
 requireModuleEnabled('gamification_nav_enabled');
 
 if (getSetting('points_enabled', '1') !== '1') {
-    setFlash('warning', 'Το σύστημα πόντων είναι απενεργοποιημένο.');
+    setFlash('warning', _t('The points system is disabled.', 'Το σύστημα πόντων είναι απενεργοποιημένο.'));
     redirect('dashboard.php');
 }
 
-$pageTitle = 'Κατάταξη';
+$pageTitle = _t('Leaderboard', 'Κατάταξη');
 $achievementsEnabled = getSetting('achievements_enabled', '1') === '1';
 
 // Time period filter
@@ -122,7 +122,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-trophy me-2"></i>Κατάταξη Μελών
+        <i class="bi bi-trophy me-2"></i><?= _t('Member Leaderboard', 'Κατάταξη Μελών') ?>
     </h1>
 </div>
 
@@ -136,7 +136,7 @@ include __DIR__ . '/includes/header.php';
         <div>
             <h5 class="mb-0"><?= h($currentUser['name']) ?></h5>
             <p class="mb-0 text-muted">
-                <strong class="text-warning"><?= number_format($currentUser['total_points']) ?></strong> πόντοι
+                <strong class="text-warning"><?= number_format($currentUser['total_points']) ?></strong> <?= _t('points', 'πόντοι') ?>
             </p>
         </div>
     </div>
@@ -148,17 +148,17 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-4">
-                <label class="form-label">Περίοδος</label>
+                <label class="form-label"><?= _t('Period', 'Περίοδος') ?></label>
                 <select name="period" class="form-select">
-                    <option value="all" <?= $period === 'all' ? 'selected' : '' ?>>Όλος ο χρόνος</option>
-                    <option value="year" <?= $period === 'year' ? 'selected' : '' ?>>Τελευταίος χρόνος</option>
-                    <option value="month" <?= $period === 'month' ? 'selected' : '' ?>>Τελευταίος μήνας</option>
+                    <option value="all" <?= $period === 'all' ? 'selected' : '' ?>><?= _t('All time', 'Όλος ο χρόνος') ?></option>
+                    <option value="year" <?= $period === 'year' ? 'selected' : '' ?>><?= _t('Last year', 'Τελευταίος χρόνος') ?></option>
+                    <option value="month" <?= $period === 'month' ? 'selected' : '' ?>><?= _t('Last month', 'Τελευταίος μήνας') ?></option>
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label">Τμήμα</label>
+                <label class="form-label"><?= _t('Department', 'Τμήμα') ?></label>
                 <select name="department_id" class="form-select">
-                    <option value="">Όλα</option>
+                    <option value=""><?= _t('All', 'Όλα') ?></option>
                     <?php foreach ($departments as $d): ?>
                         <option value="<?= $d['id'] ?>" <?= $departmentId == $d['id'] ? 'selected' : '' ?>>
                             <?= h($d['name']) ?>
@@ -168,7 +168,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="col-md-4 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-primary w-100">
-                    <i class="bi bi-funnel me-1"></i>Φιλτράρισμα
+                    <i class="bi bi-funnel me-1"></i><?= _t('Filter', 'Φιλτράρισμα') ?>
                 </button>
             </div>
         </form>
@@ -177,7 +177,7 @@ include __DIR__ . '/includes/header.php';
 
 <?php if (empty($leaderboard)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν δεδομένα για αυτή την περίοδο.
+        <i class="bi bi-info-circle me-2"></i><?= _t('No data available for this period.', 'Δεν υπάρχουν δεδομένα για αυτή την περίοδο.') ?>
     </div>
 <?php else: ?>
     <div class="card">
@@ -186,13 +186,13 @@ include __DIR__ . '/includes/header.php';
                 <thead class="table-light">
                     <tr>
                         <th class="text-center" style="width: 60px;">#</th>
-                        <th>Μέλος</th>
-                        <th>Τμήμα</th>
-                        <th class="text-center">Κύκλοι Συμμετοχών</th>
+                        <th><?= _t('Member', 'Μέλος') ?></th>
+                        <th><?= _t('Department', 'Τμήμα') ?></th>
+                        <th class="text-center"><?= _t('Shifts', 'Κύκλοι Συμμετοχών') ?></th>
                         <?php if ($achievementsEnabled): ?>
-                        <th class="text-center">Επιτεύγματα</th>
+                        <th class="text-center"><?= _t('Achievements', 'Επιτεύγματα') ?></th>
                         <?php endif; ?>
-                        <th class="text-end">Πόντοι</th>
+                        <th class="text-end"><?= _t('Points', 'Πόντοι') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -216,7 +216,7 @@ include __DIR__ . '/includes/header.php';
                             <td>
                                 <strong><?= h($entry['name']) ?></strong>
                                 <?php if ($isMe): ?>
-                                    <span class="badge bg-primary">εσείς</span>
+                                    <span class="badge bg-primary"><?= _t('you', 'εσείς') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td><?= h($entry['department_name'] ?? '-') ?></td>

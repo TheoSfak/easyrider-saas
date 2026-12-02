@@ -61,7 +61,7 @@ foreach ($shifts as $shift) {
                 'mission_title' => $shift['mission_title'],
                 'shift_time' => formatDateTime($shift['start_time']) . ' - ' . date('H:i', strtotime($shift['end_time'])),
                 'shift_date' => formatDate($shift['start_time']),
-                'mission_description' => $shift['mission_description'] ?: 'Χωρίς περιγραφή'
+                'mission_description' => $shift['mission_description'] ?: _t('No description', 'Χωρίς περιγραφή')
             ]);
             
             if ($result['success']) {
@@ -72,8 +72,11 @@ foreach ($shifts as $shift) {
         // In-app notification
         sendNotification(
             $user['id'],
-            'Υπενθύμιση Κύκλου Συμμετοχών',
-            "Σε {$reminderHours} ώρες έχετε Κύκλο Συμμετοχών στην αποστολή '{$shift['mission_title']}' στις " . date('H:i', strtotime($shift['start_time'])),
+            _t('Shift Reminder', 'Υπενθύμιση Κύκλου Συμμετοχών'),
+            _t(
+                "In {$reminderHours} hours you have a shift in mission '{$shift['mission_title']}' at " . date('H:i', strtotime($shift['start_time'])),
+                "Σε {$reminderHours} ώρες έχετε Κύκλο Συμμετοχών στην αποστολή '{$shift['mission_title']}' στις " . date('H:i', strtotime($shift['start_time']))
+            ),
             'info', '', 'my-participations.php'
         );
     }

@@ -66,21 +66,21 @@ function buildRecipientQuery(array $roles, int $deptId, bool $countOnly = false)
  */
 function replaceNewsletterTags(string $text, array $user, string $unsubscribeToken): string {
     $roleLabels = [
-        ROLE_SYSTEM_ADMIN      => 'Διαχειριστής Συστήματος',
-        ROLE_DEPARTMENT_ADMIN  => 'Διαχειριστής Τμήματος',
-        ROLE_SHIFT_LEADER      => 'Αρχηγός Κύκλου Συμμετοχών',
-        ROLE_MEMBER         => 'Μέλος',
+        ROLE_SYSTEM_ADMIN      => _t('System Administrator', 'Διαχειριστής Συστήματος'),
+        ROLE_DEPARTMENT_ADMIN  => _t('Department Admin', 'Διαχειριστής Τμήματος'),
+        ROLE_SHIFT_LEADER      => _t('Road Captain', 'Αρχηγός Κύκλου Συμμετοχών'),
+        ROLE_MEMBER            => _t('Member', 'Μέλος'),
     ];
 
     $baseUrl       = defined('BASE_URL') ? rtrim(BASE_URL, '/') : '';
     $unsubscribeUrl = $baseUrl . '/newsletter-unsubscribe.php?token=' . urlencode($unsubscribeToken);
-    $unsubscribeLink = '<a href="' . $unsubscribeUrl . '" style="color:#888;font-size:12px;">Διαγραφή από λίστα αλληλογραφίας</a>';
+    $unsubscribeLink = '<a href="' . $unsubscribeUrl . '" style="color:#888;font-size:12px;">' . _t('Unsubscribe from mailing list', 'Διαγραφή από λίστα αλληλογραφίας') . '</a>';
 
     $replacements = [
         '{name}'             => h($user['name'] ?? ''),
         '{email}'            => h($user['email'] ?? ''),
         '{role}'             => h($roleLabels[$user['role'] ?? ''] ?? ($user['role'] ?? '')),
-        '{department}'       => h($user['dept_name'] ?? 'Χωρίς τμήμα'),
+        '{department}'       => h($user['dept_name'] ?? _t('No club', 'Χωρίς τμήμα')),
         '{points}'           => (string)(int)($user['total_points'] ?? 0),
         '{unsubscribe_link}' => $unsubscribeLink,
     ];

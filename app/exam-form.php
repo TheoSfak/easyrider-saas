@@ -10,7 +10,7 @@ $exam = null;
 if ($isEdit) {
     $exam = dbFetchOne("SELECT * FROM training_exams WHERE id = ?", [$id]);
     if (!$exam) {
-        setFlash('error', 'Το διαγώνισμα δεν βρέθηκε.');
+        setFlash('error', _t('Exam not found.', 'Το διαγώνισμα δεν βρέθηκε.'));
         redirect('exam-admin.php');
     }
 }
@@ -30,10 +30,10 @@ if (isPost()) {
     $isActive = isset($_POST['is_active']) ? 1 : 0;
     
     $errors = [];
-    if (empty($title)) $errors[] = 'Το πεδίο τίτλος είναι υποχρεωτικό.';
-    if (empty($categoryId)) $errors[] = 'Επιλέξτε κατηγορία.';
-    if ($questionsPerAttempt < 1) $errors[] = 'Ο αριθμός ερωτήσεων πρέπει να είναι τουλάχιστον 1.';
-    if ($passingPercentage < 0 || $passingPercentage > 100) $errors[] = 'Το όριο επιτυχίας πρέπει να είναι 0-100%.';
+    if (empty($title)) $errors[] = _t('Title is required.', 'Το πεδίο τίτλος είναι υποχρεωτικό.');
+    if (empty($categoryId)) $errors[] = _t('Please select a category.', 'Επιλέξτε κατηγορία.');
+    if ($questionsPerAttempt < 1) $errors[] = _t('Number of questions must be at least 1.', 'Ο αριθμός ερωτήσεων πρέπει να είναι τουλάχιστον 1.');
+    if ($passingPercentage < 0 || $passingPercentage > 100) $errors[] = _t('Passing percentage must be 0-100%.', 'Το όριο επιτυχίας πρέπει να είναι 0-100%.');
     
     if (empty($errors)) {
         if ($isEdit) {
@@ -45,7 +45,7 @@ if (isPost()) {
                 WHERE id = ?
             ", [$title, $description, $categoryId, $questionsPerAttempt, $passingPercentage, $timeLimit, $maxAttempts, $useRandomPool, $isActive, $id]);
             logAudit('update', 'training_exams', $id);
-            setFlash('success', 'Το διαγώνισμα ενημερώθηκε.');
+            setFlash('success', _t('Exam updated.', 'Το διαγώνισμα ενημερώθηκε.'));
         } else {
             $newId = dbInsert("
                 INSERT INTO training_exams (title, description, category_id, questions_per_attempt, 
@@ -54,10 +54,10 @@ if (isPost()) {
             ", [$title, $description, $categoryId, $questionsPerAttempt, $passingPercentage, $timeLimit, $maxAttempts, $useRandomPool, $isActive, getCurrentUserId()]);
             logAudit('create', 'training_exams', $newId);
             if ($useRandomPool) {
-                setFlash('success', 'Το διαγώνισμα δημιουργήθηκε. Ο τυχαίος επιλογέας ερωτήσεων από pool είναι ενεργός — δεν χρειάζεται χειροκίνητη προσθήκη ερωτήσεων.');
+                setFlash('success', _t('Exam created. Random pool selection is enabled — no manual question additions needed.', 'Το διαγώνισμα δημιουργήθηκε. Ο τυχαίος επιλογέας ερωτήσεων από pool είναι ενεργός — δεν χρειάζεται χειροκίνητη προσθήκη ερωτήσεων.'));
                 redirect('exam-admin.php');
             } else {
-                setFlash('success', 'Το διαγώνισμα δημιουργήθηκε.');
+                setFlash('success', _t('Exam created.', 'Το διαγώνισμα δημιουργήθηκε.'));
                 redirect('exam-questions-admin.php?exam_id=' . $newId);
             }
         }
@@ -71,7 +71,7 @@ if (isPost()) {
 
 $categories = dbFetchAll("SELECT * FROM training_categories WHERE is_active = 1 ORDER BY display_order, name");
 
-$pageTitle = $isEdit ? 'Επεξεργασία Διαγωνίσματος' : 'Νέο Διαγώνισμα';
+$pageTitle = $isEdit ? _t('Edit Exam', 'Επεξεργασία Διαγωνίσματος') : _t('New Exam', 'Νέο Διαγώνισμα');
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -83,7 +83,7 @@ include __DIR__ . '/includes/header.php';
             <i class="bi bi-award me-2"></i><?= $pageTitle ?>
         </h1>
         <a href="exam-admin.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Επιστροφή
+            <i class="bi bi-arrow-left"></i> <?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
     
@@ -95,20 +95,20 @@ include __DIR__ . '/includes/header.php';
                         <?= csrfField() ?>
                         
                         <div class="mb-3">
-                            <label class="form-label">Τίτλος *</label>
+                            <label class="form-label"><?= _t('Title *', 'Τίτλος *') ?></label>
                             <input type="text" name="title" class="form-control" 
                                    value="<?= h($exam['title'] ?? '') ?>" required>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">Περιγραφή</label>
+                            <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                             <textarea name="description" class="form-control" rows="4"><?= h($exam['description'] ?? '') ?></textarea>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">Κατηγορία *</label>
+                            <label class="form-label"><?= _t('Category *', 'Κατηγορία *') ?></label>
                             <select name="category_id" class="form-select" required>
-                                <option value="">-- Επιλέξτε --</option>
+                                <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                                 <?php foreach ($categories as $cat): ?>
                                     <option value="<?= $cat['id'] ?>" <?= (($exam['category_id'] ?? '') == $cat['id']) ? 'selected' : '' ?>>
                                         <?= h($cat['icon']) ?> <?= h($cat['name']) ?>
@@ -119,40 +119,40 @@ include __DIR__ . '/includes/header.php';
                         
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Ερωτήσεις ανά Προσπάθεια *</label>
+                                <label class="form-label"><?= _t('Questions per Attempt *', 'Ερωτήσεις ανά Προσπάθεια *') ?></label>
                                 <input type="number" name="questions_per_attempt" class="form-control" min="1" 
                                        value="<?= h($exam['questions_per_attempt'] ?? 10) ?>" required>
-                                <small class="text-muted">Τυχαίες ερωτήσεις από το pool</small>
+                                <small class="text-muted"><?= _t('Random questions from the pool', 'Τυχαίες ερωτήσεις από το pool') ?></small>
                             </div>
                             
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Όριο Επιτυχίας (%) *</label>
+                                <label class="form-label"><?= _t('Passing Score (%) *', 'Όριο Επιτυχίας (%) *') ?></label>
                                 <input type="number" name="passing_percentage" class="form-control" min="0" max="100" 
                                        value="<?= h($exam['passing_percentage'] ?? 70) ?>" required>
-                                <small class="text-muted">Ελάχιστο % για επιτυχία</small>
+                                <small class="text-muted"><?= _t('Minimum % to pass', 'Ελάχιστο % για επιτυχία') ?></small>
                             </div>
                         </div>
                         
                         <div class="mb-3">
-                            <label class="form-label">Χρονικό Όριο (λεπτά) <small class="text-muted">— Διάρκεια countdown κατά την εκκίνηση</small></label>
+                            <label class="form-label"><?= _t('Time Limit (minutes)', 'Χρονικό Όριο (λεπτά)') ?> <small class="text-muted"><?= _t('— Countdown duration on launch', '— Διάρκεια countdown κατά την εκκίνηση') ?></small></label>
                             <input type="number" name="time_limit_minutes" class="form-control" min="1" 
-                                   value="<?= h($exam['time_limit_minutes'] ?? '') ?>" placeholder="π.χ. 30">
-                            <small class="text-muted">Απαιτείται για να ξεκινήσετε διαγώνισμα με Countdown. Αφήστε κενό για απεριόριστο.</small>
+                                   value="<?= h($exam['time_limit_minutes'] ?? '') ?>" placeholder="<?= h(_t('e.g. 30', 'π.χ. 30')) ?>">
+                            <small class="text-muted"><?= _t('Required to launch an exam with a countdown. Leave blank for unlimited.', 'Απαιτείται για να ξεκινήσετε διαγώνισμα με Countdown. Αφήστε κενό για απεριόριστο.') ?></small>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">Μέγιστος Αριθμός Προσπαθειών *</label>
+                            <label class="form-label"><?= _t('Maximum Attempts *', 'Μέγιστος Αριθμός Προσπαθειών *') ?></label>
                             <input type="number" name="max_attempts" class="form-control" min="1" max="10"
                                    value="<?= h($exam['max_attempts'] ?? 1) ?>" required>
-                            <small class="text-muted">Πόσες φορές μπορεί να δώσει το μέλος αυτό το διαγώνισμα (1 = μία μόνο φορά)</small>
+                            <small class="text-muted"><?= _t('How many times a member can take this exam (1 = once only)', 'Πόσες φορές μπορεί να δώσει το μέλος αυτό το διαγώνισμα (1 = μία μόνο φορά)') ?></small>
                         </div>
                         
                         <div class="form-check mb-3">
                             <input class="form-check-input" type="checkbox" name="use_random_pool" id="use_random_pool" 
                                    <?= ($exam['use_random_pool'] ?? 0) ? 'checked' : '' ?>>
                             <label class="form-check-label" for="use_random_pool">
-                                <strong>Τυχαία επιλογή από pool κατηγορίας</strong>
-                                <div class="text-muted small mt-1">Το σύστημα επιλέγει αυτόματα τυχαίες ερωτήσεις από <em>όλη</em> την κατηγορία κατά την έναρξη. Δεν χρειάζεται χειροκίνητη προσθήκη ερωτήσεων στο διαγώνισμα.</div>
+                                <strong><?= _t('Random selection from category pool', 'Τυχαία επιλογή από pool κατηγορίας') ?></strong>
+                                <div class="text-muted small mt-1"><?= _t('The system automatically selects random questions from the <em>entire</em> category on start. No manual question additions needed.', 'Το σύστημα επιλέγει αυτόματα τυχαίες ερωτήσεις από <em>όλη</em> την κατηγορία κατά την έναρξη. Δεν χρειάζεται χειροκίνητη προσθήκη ερωτήσεων στο διαγώνισμα.') ?></div>
                             </label>
                         </div>
 
@@ -160,16 +160,16 @@ include __DIR__ . '/includes/header.php';
                             <input class="form-check-input" type="checkbox" name="is_active" id="is_active" 
                                    <?= ($exam['is_active'] ?? 1) ? 'checked' : '' ?>>
                             <label class="form-check-label" for="is_active">
-                                Ενεργό (ορατό σε μέλη)
+                                <?= _t('Active (visible to members)', 'Ενεργό (ορατό σε μέλη)') ?>
                             </label>
                         </div>
                         
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-save"></i> Αποθήκευση
+                                <i class="bi bi-save"></i> <?= _t('Save', 'Αποθήκευση') ?>
                             </button>
                             <a href="exam-admin.php" class="btn btn-secondary">
-                                Ακύρωση
+                                <?= _t('Cancel', 'Ακύρωση') ?>
                             </a>
                         </div>
                     </form>
@@ -181,12 +181,12 @@ include __DIR__ . '/includes/header.php';
             <div class="col-lg-4">
                 <div class="card">
                     <div class="card-header">
-                        <h6 class="mb-0">Επόμενα Βήματα</h6>
+                        <h6 class="mb-0"><?= _t('Next Steps', 'Επόμενα Βήματα') ?></h6>
                     </div>
                     <div class="card-body">
-                        <p>Αφού αποθηκεύσετε τις ρυθμίσεις:</p>
+                        <p><?= _t('After saving settings:', 'Αφού αποθηκεύσετε τις ρυθμίσεις:') ?></p>
                         <a href="exam-questions-admin.php?exam_id=<?= $id ?>" class="btn btn-info w-100 mb-2">
-                            <i class="bi bi-question-circle"></i> Διαχείριση Ερωτήσεων
+                            <i class="bi bi-question-circle"></i> <?= _t('Manage Questions', 'Διαχείριση Ερωτήσεων') ?>
                         </a>
                     </div>
                 </div>

@@ -40,7 +40,7 @@ if ($token !== '') {
     );
     if (!$cert) {
         http_response_code(404);
-        exit('Το πιστοποιητικό δεν βρέθηκε.');
+        exit(_t('Certificate not found.', 'Το πιστοποιητικό δεν βρέθηκε.'));
     }
 } elseif ($certId) {
     requireLogin();
@@ -58,7 +58,7 @@ if ($token !== '') {
     );
     if (!$cert) {
         http_response_code(404);
-        exit('Το πιστοποιητικό δεν βρέθηκε.');
+        exit(_t('Certificate not found.', 'Το πιστοποιητικό δεν βρέθηκε.'));
     }
 
     $isRecipient = (int) $userId === (int) $cert['recipient_user_id'];
@@ -66,11 +66,11 @@ if ($token !== '') {
     $isResponsible = !empty($cert['responsible_user_id']) && (int) $cert['responsible_user_id'] === (int) $userId;
     if (!$isRecipient && !$canManageMissions && !$isResponsible) {
         http_response_code(403);
-        exit('Δεν έχετε δικαίωμα πρόσβασης σε αυτό το πιστοποιητικό.');
+        exit(_t('You do not have permission to access this certificate.', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτό το πιστοποιητικό.'));
     }
 } else {
     http_response_code(404);
-    exit('Το πιστοποιητικό δεν βρέθηκε.');
+    exit(_t('Certificate not found.', 'Το πιστοποιητικό δεν βρέθηκε.'));
 }
 
 $orgName = getSetting('org_name', 'EasyRide');

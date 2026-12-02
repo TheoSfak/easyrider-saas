@@ -20,12 +20,12 @@ $userId = (int)$user['id'];
 $missionId = (int)get('mission_id');
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to Ride Mode for this ride.', 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.')], 403);
 }
 
 $isController = isRideController($mission, $user);
@@ -203,7 +203,7 @@ if (!empty($shiftIds)) {
                 'severity' => $status === 'needs_help' ? 'danger' : 'warning',
                 'name' => $row['name'],
                 'user_id' => $participant['user_id'],
-                'message' => ($statusOptions[$status]['label'] ?? 'Ειδοποίηση') . ': ' . $row['name'],
+                'message' => ($statusOptions[$status]['label'] ?? _t('Alert', 'Ειδοποίηση')) . ': ' . $row['name'],
                 'lat' => $participant['lat'],
                 'lng' => $participant['lng'],
             ];
@@ -214,7 +214,10 @@ if (!empty($shiftIds)) {
                 'severity' => 'warning',
                 'name' => $row['name'],
                 'user_id' => $participant['user_id'],
-                'message' => 'Εκτός διαδρομής: ' . $row['name'] . ' (' . rideFormatDistance($distanceFromRoute) . ' από τη διαδρομή)',
+                'message' => _t(
+                    'Off route: ' . $row['name'] . ' (' . rideFormatDistance($distanceFromRoute) . ' from route)',
+                    'Εκτός διαδρομής: ' . $row['name'] . ' (' . rideFormatDistance($distanceFromRoute) . ' από τη διαδρομή)'
+                ),
                 'lat' => $participant['lat'],
                 'lng' => $participant['lng'],
             ];
@@ -225,7 +228,10 @@ if (!empty($shiftIds)) {
                 'severity' => 'warning',
                 'name' => $row['name'],
                 'user_id' => $participant['user_id'],
-                'message' => 'Ακίνητος περίπου ' . $stationaryWindowMinutes . ' λεπτά: ' . $row['name'],
+                'message' => _t(
+                    'Stationary for ~' . $stationaryWindowMinutes . ' min: ' . $row['name'],
+                    'Ακίνητος περίπου ' . $stationaryWindowMinutes . ' λεπτά: ' . $row['name']
+                ),
                 'lat' => $participant['lat'],
                 'lng' => $participant['lng'],
             ];
@@ -236,7 +242,10 @@ if (!empty($shiftIds)) {
                 'severity' => 'secondary',
                 'name' => $row['name'],
                 'user_id' => $participant['user_id'],
-                'message' => 'Χωρίς πρόσφατο στίγμα: ' . $row['name'] . ' (' . round($ageSeconds / 60) . ' λεπτά)',
+                'message' => _t(
+                    'No recent ping: ' . $row['name'] . ' (' . round($ageSeconds / 60) . ' min)',
+                    'Χωρίς πρόσφατο στίγμα: ' . $row['name'] . ' (' . round($ageSeconds / 60) . ' λεπτά)'
+                ),
                 'lat' => $participant['lat'],
                 'lng' => $participant['lng'],
             ];
@@ -253,7 +262,10 @@ if (!empty($shiftIds)) {
                 'severity' => 'info',
                 'name' => $row['name'],
                 'user_id' => $participant['user_id'],
-                'message' => $row['name'] . ': ήταν χωρίς σήμα ' . round($offlineGapSeconds / 60) . ' λεπτά, μόλις επανασυνδέθηκε',
+                'message' => _t(
+                    $row['name'] . ': no signal for ' . round($offlineGapSeconds / 60) . ' min, just reconnected',
+                    $row['name'] . ': ήταν χωρίς σήμα ' . round($offlineGapSeconds / 60) . ' λεπτά, μόλις επανασυνδέθηκε'
+                ),
                 'lat' => $participant['lat'],
                 'lng' => $participant['lng'],
             ];

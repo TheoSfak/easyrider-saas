@@ -73,14 +73,14 @@ function updateLog($message, $type = 'info') {
 }
 
 function runMigrations() {
-    updateLog('Εκτέλεση database migrations...');
+    updateLog(function_exists('_t') ? _t('Running database migrations...', 'Εκτέλεση database migrations...') : 'Running database migrations...');
 
     $migrationsDir = EASYRIDE_APP_ROOT . '/sql/migrations';
     $executed = 0;
     $errors = [];
 
     if (!is_dir($migrationsDir)) {
-        updateLog('Δεν βρέθηκε φάκελος migrations');
+        updateLog(function_exists('_t') ? _t('Migrations folder not found', 'Δεν βρέθηκε φάκελος migrations') : 'Migrations folder not found');
         return ['executed' => 0, 'errors' => []];
     }
 
@@ -110,7 +110,7 @@ function runMigrations() {
             continue;
         }
 
-        updateLog("Εκτέλεση migration: {$migrationName}");
+        updateLog((function_exists('_t') ? _t('Running migration: ', 'Εκτέλεση migration: ') : 'Running migration: ') . $migrationName);
 
         try {
             $sql = file_get_contents($file);
@@ -120,12 +120,13 @@ function runMigrations() {
             foreach (explode("\n", $sql) as $line) {
                 if (preg_match('/^--\s*mkdir:\s*(.+)$/i', trim($line), $m)) {
                     $dirPath = EASYRIDE_APP_ROOT . '/' . trim($m[1], '/\\ ');
+                    $trimmedDir = trim($m[1]);
                     if (!is_dir($dirPath)) {
                         mkdir($dirPath, 0755, true)
-                            ? updateLog("  Δημιουργήθηκε φάκελος: " . trim($m[1]))
-                            : updateLog("  Αποτυχία δημιουργίας φακέλου: " . trim($m[1]), 'error');
+                            ? updateLog((function_exists('_t') ? _t('  Created folder: ', '  Δημιουργήθηκε φάκελος: ') : '  Created folder: ') . $trimmedDir)
+                            : updateLog((function_exists('_t') ? _t('  Failed to create folder: ', '  Αποτυχία δημιουργίας φακέλου: ') : '  Failed to create folder: ') . $trimmedDir, 'error');
                     } else {
-                        updateLog("  Φάκελος ήδη υπάρχει: " . trim($m[1]));
+                        updateLog((function_exists('_t') ? _t('  Folder already exists: ', '  Φάκελος ήδη υπάρχει: ') : '  Folder already exists: ') . $trimmedDir);
                     }
                 }
             }
@@ -193,10 +194,10 @@ function runMigrations() {
                         // Ignore "already exists" type errors (column/index/table already present)
                         if (stripos($errMsg, 'Duplicate') !== false ||
                             stripos($errMsg, 'already exists') !== false) {
-                            updateLog("  Παράλειψη (ήδη υπάρχει): " . substr($stmt, 0, 80));
+                            updateLog((function_exists('_t') ? _t('  Skipped (already exists): ', '  Παράλειψη (ήδη υπάρχει): ') : '  Skipped (already exists): ') . substr($stmt, 0, 80));
                         } else {
                             $errors[] = "{$migrationName}: {$errMsg}";
-                            updateLog("  Σφάλμα statement: {$errMsg}", 'error');
+                            updateLog((function_exists('_t') ? _t('  Statement error: ', '  Σφάλμα statement: ') : '  Statement error: ') . $errMsg, 'error');
                         }
                     }
                 }
@@ -208,11 +209,11 @@ function runMigrations() {
 
         } catch (Exception $e) {
             $errors[] = "{$migrationName}: " . $e->getMessage();
-            updateLog("Σφάλμα migration {$migrationName}: " . $e->getMessage(), 'error');
+            updateLog((function_exists('_t') ? _t("Migration error {$migrationName}: ", "Σφάλμα migration {$migrationName}: ") : "Migration error {$migrationName}: ") . $e->getMessage(), 'error');
         }
     }
 
-    updateLog("Migrations ολοκληρώθηκαν: {$executed} εκτελέστηκαν");
+    updateLog(function_exists('_t') ? _t("Migrations completed: {$executed} executed", "Migrations ολοκληρώθηκαν: {$executed} εκτελέστηκαν") : "Migrations completed: {$executed} executed");
 
     return ['executed' => $executed, 'errors' => $errors];
 }
@@ -263,13 +264,17 @@ function runPendingMigrationsIfNeeded(bool $showFlash = true): void {
     $lockAcquired = ((int) dbFetchValue('SELECT GET_LOCK(?, 0)', [$lockName])) === 1;
     if (!$lockAcquired) {
         if ($showFlash) {
-            setFlash('warning', 'Τα database migrations εκτελούνται ήδη από άλλη διεργασία. Ανανεώστε τη σελίδα σε λίγο.');
+            setFlash('warning', function_exists('_t')
+                ? _t('Database migrations are already running in another process. Refresh the page shortly.', 'Τα database migrations εκτελούνται ήδη από άλλη διεργασία. Ανανεώστε τη σελίδα σε λίγο.')
+                : 'Database migrations are already running in another process. Refresh the page shortly.');
         }
         return;
     }
 
     try {
-        updateLog('=== ΑΥΤΟΜΑΤΗ ΕΚΤΕΛΕΣΗ MIGRATIONS (schema ' . $storedVersion . ' → ' . DB_SCHEMA_VERSION . ') ===');
+        updateLog(function_exists('_t')
+            ? _t('=== AUTO-RUNNING MIGRATIONS (schema ' . $storedVersion . ' → ' . DB_SCHEMA_VERSION . ') ===', '=== ΑΥΤΟΜΑΤΗ ΕΚΤΕΛΕΣΗ MIGRATIONS (schema ' . $storedVersion . ' → ' . DB_SCHEMA_VERSION . ') ===')
+            : '=== AUTO-RUNNING MIGRATIONS (schema ' . $storedVersion . ' → ' . DB_SCHEMA_VERSION . ') ===');
 
         // 1) SQL-file migrations (sql/migrations/*.sql)
         runMigrations();
@@ -282,24 +287,34 @@ function runPendingMigrationsIfNeeded(bool $showFlash = true): void {
             "SELECT setting_value FROM settings WHERE setting_key = 'db_schema_version'"
         );
         if ($after >= DB_SCHEMA_VERSION) {
-            updateLog("Migrations ολοκληρώθηκαν αυτόματα: schema version {$after}");
+            updateLog(function_exists('_t')
+                ? _t("Migrations completed automatically: schema version {$after}", "Migrations ολοκληρώθηκαν αυτόματα: schema version {$after}")
+                : "Migrations completed automatically: schema version {$after}");
             markSchemaVersionVerified();
             if ($showFlash) {
-                setFlash('info', "Τα database migrations εκτελέστηκαν αυτόματα (schema v{$after}).");
+                setFlash('info', function_exists('_t')
+                    ? _t("Database migrations ran automatically (schema v{$after}).", "Τα database migrations εκτελέστηκαν αυτόματα (schema v{$after}).")
+                    : "Database migrations ran automatically (schema v{$after}).");
             }
         } else {
-            updateLog('Migrations δεν έφτασαν τον στόχο: ' . $after . '/' . DB_SCHEMA_VERSION, 'error');
+            updateLog(function_exists('_t')
+                ? _t('Migrations did not reach target: ' . $after . '/' . DB_SCHEMA_VERSION, 'Migrations δεν έφτασαν τον στόχο: ' . $after . '/' . DB_SCHEMA_VERSION)
+                : 'Migrations did not reach target: ' . $after . '/' . DB_SCHEMA_VERSION, 'error');
             // Deliberately NOT marking verified — the mismatch stays visible
             // so the next request retries (subject to migrations.php's own
             // 5-minute failure cooldown).
             if ($showFlash) {
-                setFlash('warning', 'Τα migrations έφτασαν μέχρι schema v' . $after . ' (στόχος v' . DB_SCHEMA_VERSION . '). Δείτε το update log — θα επαναληφθούν αυτόματα στην επόμενη επίσκεψη της σελίδας.');
+                setFlash('warning', function_exists('_t')
+                    ? _t('Migrations reached schema v' . $after . ' (target v' . DB_SCHEMA_VERSION . '). Check the update log — they will retry automatically on the next page visit.', 'Τα migrations έφτασαν μέχρι schema v' . $after . ' (στόχος v' . DB_SCHEMA_VERSION . '). Δείτε το update log — θα επαναληφθούν αυτόματα στην επόμενη επίσκεψη της σελίδας.')
+                    : 'Migrations reached schema v' . $after . ' (target v' . DB_SCHEMA_VERSION . '). Check the update log — they will retry automatically on the next page visit.');
             }
         }
     } catch (Throwable $e) {
-        updateLog('Αυτόματα migrations απέτυχαν: ' . $e->getMessage(), 'error');
+        updateLog((function_exists('_t') ? _t('Auto-migrations failed: ', 'Αυτόματα migrations απέτυχαν: ') : 'Auto-migrations failed: ') . $e->getMessage(), 'error');
         if ($showFlash) {
-            setFlash('error', 'Η αυτόματη εκτέλεση migrations απέτυχε: ' . $e->getMessage() . ' — θα επαναληφθεί αυτόματα στην επόμενη επίσκεψη.');
+            setFlash('error', function_exists('_t')
+                ? _t('Automatic migration execution failed: ' . $e->getMessage() . ' — it will retry automatically on the next visit.', 'Η αυτόματη εκτέλεση migrations απέτυχε: ' . $e->getMessage() . ' — θα επαναληφθεί αυτόματα στην επόμενη επίσκεψη.')
+                : 'Automatic migration execution failed: ' . $e->getMessage() . ' — it will retry automatically on the next visit.');
         }
     } finally {
         dbFetchValue('SELECT RELEASE_LOCK(?)', [$lockName]);

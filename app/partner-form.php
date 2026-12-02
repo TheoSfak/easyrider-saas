@@ -7,17 +7,17 @@ require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
 $partnerTypes = [
-    'workshop' => 'Συνεργείο',
-    'parts' => 'Κατάστημα Ανταλλακτικών',
-    'tires' => 'Ελαστικά',
-    'roadside' => 'Οδική Βοήθεια',
+    'workshop' => _t('Workshop', 'Συνεργείο'),
+    'parts' => _t('Parts Store', 'Κατάστημα Ανταλλακτικών'),
+    'tires' => _t('Tires', 'Ελαστικά'),
+    'roadside' => _t('Roadside Assistance', 'Οδική Βοήθεια'),
 ];
 
 $subscriptionStatuses = [
-    'none' => 'Δεν ζητήθηκε',
-    'requested' => 'Ζητήθηκε συνδρομή',
-    'active' => 'Ενεργός συνδρομητής',
-    'declined' => 'Δεν ενδιαφέρεται',
+    'none' => _t('Not requested', 'Δεν ζητήθηκε'),
+    'requested' => _t('Subscription requested', 'Ζητήθηκε συνδρομή'),
+    'active' => _t('Active subscriber', 'Ενεργός συνδρομητής'),
+    'declined' => _t('Not interested', 'Δεν ενδιαφέρεται'),
 ];
 
 $id = (int)get('id');
@@ -27,12 +27,12 @@ $partner = null;
 if ($isEdit) {
     $partner = dbFetchOne("SELECT * FROM partner_locations WHERE id = ?", [$id]);
     if (!$partner) {
-        setFlash('error', 'Ο συνεργάτης δεν βρέθηκε.');
+        setFlash('error', _t('Partner not found.', 'Ο συνεργάτης δεν βρέθηκε.'));
         redirect('partners.php');
     }
 }
 
-$pageTitle = $isEdit ? 'Επεξεργασία Συνεργάτη' : 'Νέος Συνεργάτης';
+$pageTitle = $isEdit ? _t('Edit Partner', 'Επεξεργασία Συνεργάτη') : _t('New Partner', 'Νέος Συνεργάτης');
 $errors = [];
 
 $form = [
@@ -63,19 +63,19 @@ if (isPost()) {
     }
 
     if (!isset($partnerTypes[$form['type']])) {
-        $errors[] = 'Επιλέξτε έγκυρο τύπο συνεργάτη.';
+        $errors[] = _t('Please select a valid partner type.', 'Επιλέξτε έγκυρο τύπο συνεργάτη.');
     }
     if ($form['name'] === '') {
-        $errors[] = 'Το όνομα είναι υποχρεωτικό.';
+        $errors[] = _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.');
     }
     if ($form['email'] !== '' && !filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Το email δεν είναι έγκυρο.';
+        $errors[] = _t('The email is not valid.', 'Το email δεν είναι έγκυρο.');
     }
     if ($form['website'] !== '' && !filter_var($form['website'], FILTER_VALIDATE_URL)) {
-        $errors[] = 'Το website δεν είναι έγκυρο URL.';
+        $errors[] = _t('The website is not a valid URL.', 'Το website δεν είναι έγκυρο URL.');
     }
     if ($form['maps_link'] !== '' && !filter_var($form['maps_link'], FILTER_VALIDATE_URL)) {
-        $errors[] = 'Ο σύνδεσμος Google Maps δεν είναι έγκυρος.';
+        $errors[] = _t('The Google Maps link is not valid.', 'Ο σύνδεσμος Google Maps δεν είναι έγκυρος.');
     }
     if (!isset($subscriptionStatuses[$form['subscription_status']])) {
         $form['subscription_status'] = 'none';
@@ -84,10 +84,10 @@ if (isPost()) {
     $lat = $form['latitude'] !== '' ? (float)$form['latitude'] : null;
     $lng = $form['longitude'] !== '' ? (float)$form['longitude'] : null;
     if ($lat !== null && ($lat < -90 || $lat > 90)) {
-        $errors[] = 'Το γεωγραφικό πλάτος δεν είναι έγκυρο.';
+        $errors[] = _t('Latitude is not valid.', 'Το γεωγραφικό πλάτος δεν είναι έγκυρο.');
     }
     if ($lng !== null && ($lng < -180 || $lng > 180)) {
-        $errors[] = 'Το γεωγραφικό μήκος δεν είναι έγκυρο.';
+        $errors[] = _t('Longitude is not valid.', 'Το γεωγραφικό μήκος δεν είναι έγκυρο.');
     }
 
     if (empty($errors)) {
@@ -127,7 +127,7 @@ if (isPost()) {
                 $params
             );
             logAudit('update_partner_location', 'partner_locations', $id);
-            setFlash('success', 'Ο συνεργάτης ενημερώθηκε.');
+            setFlash('success', _t('Partner updated.', 'Ο συνεργάτης ενημερώθηκε.'));
         } else {
             $params[] = getCurrentUserId();
             $newId = dbInsert(
@@ -138,7 +138,7 @@ if (isPost()) {
                 $params
             );
             logAudit('create_partner_location', 'partner_locations', $newId);
-            setFlash('success', 'Ο συνεργάτης δημιουργήθηκε.');
+            setFlash('success', _t('Partner created.', 'Ο συνεργάτης δημιουργήθηκε.'));
         }
         redirect('partners.php');
     }
@@ -161,11 +161,11 @@ include __DIR__ . '/includes/header.php';
     <div class="row g-4">
         <div class="col-lg-8">
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent fw-semibold">Στοιχεία Συνεργάτη</div>
+                <div class="card-header bg-transparent fw-semibold"><?= _t('Partner Details', 'Στοιχεία Συνεργάτη') ?></div>
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-5">
-                            <label class="form-label">Τύπος</label>
+                            <label class="form-label"><?= _t('Type', 'Τύπος') ?></label>
                             <select class="form-select" name="type" required>
                                 <?php foreach ($partnerTypes as $key => $label): ?>
                                     <option value="<?= h($key) ?>" <?= $form['type'] === $key ? 'selected' : '' ?>><?= h($label) ?></option>
@@ -173,19 +173,19 @@ include __DIR__ . '/includes/header.php';
                             </select>
                         </div>
                         <div class="col-md-7">
-                            <label class="form-label">Όνομα *</label>
+                            <label class="form-label"><?= _t('Name *', 'Όνομα *') ?></label>
                             <input type="text" class="form-control" name="name" value="<?= h($form['name']) ?>" required maxlength="160">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Περιοχή</label>
+                            <label class="form-label"><?= _t('Area', 'Περιοχή') ?></label>
                             <input type="text" class="form-control" name="area" value="<?= h($form['area']) ?>" maxlength="120">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">Διεύθυνση</label>
+                            <label class="form-label"><?= _t('Address', 'Διεύθυνση') ?></label>
                             <input type="text" class="form-control" name="address" value="<?= h($form['address']) ?>" maxlength="255">
                         </div>
                         <div class="col-12">
-                            <label class="form-label">Περιγραφή</label>
+                            <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                             <textarea class="form-control" name="description" rows="3"><?= h($form['description']) ?></textarea>
                         </div>
                     </div>
@@ -193,9 +193,9 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent fw-semibold">Χάρτης</div>
+                <div class="card-header bg-transparent fw-semibold"><?= _t('Map', 'Χάρτης') ?></div>
                 <div class="card-body">
-                    <label class="form-label">Σύνδεσμος Google Maps</label>
+                    <label class="form-label"><?= _t('Google Maps Link', 'Σύνδεσμος Google Maps') ?></label>
                     <div class="input-group">
                         <input type="url" class="form-control" id="maps_link" name="maps_link" value="<?= h($form['maps_link']) ?>" placeholder="https://maps.app.goo.gl/...">
                         <button type="button" class="btn btn-outline-secondary" id="parseMapsBtn"><i class="bi bi-crosshair"></i></button>
@@ -209,10 +209,10 @@ include __DIR__ . '/includes/header.php';
 
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent fw-semibold">Επικοινωνία</div>
+                <div class="card-header bg-transparent fw-semibold"><?= _t('Contact', 'Επικοινωνία') ?></div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Τηλέφωνο</label>
+                        <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                         <input type="text" class="form-control" name="phone" value="<?= h($form['phone']) ?>" maxlength="60">
                     </div>
                     <div class="mb-3">
@@ -227,10 +227,10 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-transparent fw-semibold">Συνδρομή</div>
+                <div class="card-header bg-transparent fw-semibold"><?= _t('Subscription', 'Συνδρομή') ?></div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Κατάσταση</label>
+                        <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                         <select class="form-select" name="subscription_status">
                             <?php foreach ($subscriptionStatuses as $key => $label): ?>
                                 <option value="<?= h($key) ?>" <?= $form['subscription_status'] === $key ? 'selected' : '' ?>><?= h($label) ?></option>
@@ -238,17 +238,17 @@ include __DIR__ . '/includes/header.php';
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Σημειώσεις συνδρομής</label>
+                        <label class="form-label"><?= _t('Subscription notes', 'Σημειώσεις συνδρομής') ?></label>
                         <textarea class="form-control" name="subscription_notes" rows="3"><?= h($form['subscription_notes']) ?></textarea>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="is_active" id="is_active" <?= $form['is_active'] ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="is_active">Εμφάνιση στα μέλη</label>
+                        <label class="form-check-label" for="is_active"><?= _t('Visible to members', 'Εμφάνιση στα μέλη') ?></label>
                     </div>
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100 btn-lg"><i class="bi bi-check-lg me-1"></i>Αποθήκευση</button>
+            <button type="submit" class="btn btn-primary w-100 btn-lg"><i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?></button>
         </div>
     </div>
 </form>
@@ -271,7 +271,7 @@ include __DIR__ . '/includes/header.php';
         document.getElementById('latitude').value = coords.lat;
         document.getElementById('longitude').value = coords.lng;
         document.getElementById('mapsParseStatus').innerHTML =
-            '<small class="text-success"><i class="bi bi-check-circle me-1"></i>Η τοποθεσία εντοπίστηκε.</small>';
+            '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + <?= json_encode(_t('Location detected.', 'Η τοποθεσία εντοπίστηκε.')) ?> + '</small>';
     }
     function handleMapsInput(url) {
         url = url.trim();
@@ -283,7 +283,7 @@ include __DIR__ . '/includes/header.php';
         }
         if (/goo\.gl|maps\.app\.goo\.gl/.test(url)) {
             var status = document.getElementById('mapsParseStatus');
-            status.innerHTML = '<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>Επεξεργασία συνδέσμου...</small>';
+            status.innerHTML = '<small class="text-muted"><i class="bi bi-hourglass-split me-1"></i>' + <?= json_encode(_t('Processing link...', 'Επεξεργασία συνδέσμου...')) ?> + '</small>';
             fetch('api-resolve-maps.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
@@ -292,10 +292,10 @@ include __DIR__ . '/includes/header.php';
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (data.lat && data.lng) applyCoords({ lat: data.lat, lng: data.lng });
-                else status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' + (data.error || 'Δεν βρέθηκε τοποθεσία.') + '</small>';
+                else status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' + (data.error || <?= json_encode(_t('Location not found.', 'Δεν βρέθηκε τοποθεσία.')) ?>) + '</small>';
             })
             .catch(function() {
-                status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>Αποτυχία επεξεργασίας συνδέσμου.</small>';
+                status.innerHTML = '<small class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>' + <?= json_encode(_t('Failed to process link.', 'Αποτυχία επεξεργασίας συνδέσμου.')) ?> + '</small>';
             });
         }
     }
@@ -304,7 +304,7 @@ include __DIR__ . '/includes/header.php';
         document.getElementById('parseMapsBtn').addEventListener('click', function() { handleMapsInput(input.value); });
         input.addEventListener('paste', function() { setTimeout(function() { handleMapsInput(input.value); }, 50); });
         <?php if (!empty($form['latitude']) && !empty($form['longitude'])): ?>
-        document.getElementById('mapsParseStatus').innerHTML = '<small class="text-success"><i class="bi bi-check-circle me-1"></i>Η τοποθεσία έχει εντοπιστεί.</small>';
+        document.getElementById('mapsParseStatus').innerHTML = '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + <?= json_encode(_t('Location has been detected.', 'Η τοποθεσία έχει εντοπιστεί.')) ?> + '</small>';
         <?php endif; ?>
     });
 })();

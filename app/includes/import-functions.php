@@ -17,7 +17,7 @@ function parseCsvFile($filePath) {
     $handle = fopen($filePath, 'r');
 
     if ($handle === false) {
-        return ['success' => false, 'error' => 'Αδυναμία ανάγνωσης αρχείου.'];
+        return ['success' => false, 'error' => _t('Unable to read file.', 'Αδυναμία ανάγνωσης αρχείου.')];
     }
 
     // Strip UTF-8 BOM
@@ -30,7 +30,7 @@ function parseCsvFile($filePath) {
     $firstLine = fgets($handle);
     if ($firstLine === false) {
         fclose($handle);
-        return ['success' => false, 'error' => 'Το αρχείο δεν περιέχει headers.'];
+        return ['success' => false, 'error' => _t('The file does not contain headers.', 'Το αρχείο δεν περιέχει headers.')];
     }
     $delimiter = substr_count($firstLine, "\t") >= substr_count($firstLine, ',') ? "\t" : ',';
     // Rewind to re-parse headers properly through fgetcsv
@@ -41,7 +41,7 @@ function parseCsvFile($filePath) {
     $headers = fgetcsv($handle, 0, $delimiter);
     if ($headers === false) {
         fclose($handle);
-        return ['success' => false, 'error' => 'Το αρχείο δεν περιέχει headers.'];
+        return ['success' => false, 'error' => _t('The file does not contain headers.', 'Το αρχείο δεν περιέχει headers.')];
     }
 
     // Strip stray quotes and whitespace from header names
@@ -63,68 +63,113 @@ function _csvBool($v): int {
     return in_array($v, ['ναι', 'yes', '1', 'true']) ? 1 : 0;
 }
 
-/** Get optional column value from import row, returns trimmed string or null */
-function _col(array $row, string $key): ?string {
-    if (!isset($row[$key]) || trim($row[$key]) === '') return null;
-    return trim($row[$key]);
+/** Get optional column value from import row (supports single key or alias list), returns trimmed string or null */
+function _col(array $row, string|array $keys): ?string {
+    foreach ((array)$keys as $key) {
+        if (isset($row[$key]) && trim((string)$row[$key]) !== '') {
+            return trim((string)$row[$key]);
+        }
+    }
+    return null;
+}
+
+/** Get boolean column value from import row using alias list */
+function _colBool(array $row, array $keys, int $default = 0): int {
+    foreach ($keys as $key) {
+        if (isset($row[$key])) {
+            return _csvBool($row[$key]);
+        }
+    }
+    return $default;
+}
+
+/** Get preview field from CSV row regardless of English or Greek headers */
+function importPreviewField(array $row, string $field): string {
+    $map = [
+        'name'          => ['Name', 'Όνομα'],
+        'email'         => ['Email'],
+        'phone'         => ['Phone', 'Τηλέφωνο'],
+        'department_id' => ['Department ID', 'Chapter ID', 'Τμήμα ID'],
+        'role'          => ['Role', 'Ρόλος'],
+        'member_type'   => ['Member Type', 'Τύπος Μέλους', 'Τύπος Εθελοντή'],
+        'id_card'       => ['ID Card', 'Ταυτότητα'],
+        'city'          => ['City', 'Πόλη'],
+    ];
+    return _col($row, $map[$field] ?? [$field]) ?? '';
 }
 
 /**
  * Validate one CSV row.
- * Required columns: Όνομα, Email, Τμήμα ID, Ρόλος
+ * Required columns: Name/Όνομα, Email, Department ID/Τμήμα ID, Role/Ρόλος
  */
 function validateMemberData(array $row, int $rowNumber): array {
     $errors = [];
     $validRoles = [ROLE_MEMBER, ROLE_SYSTEM_ADMIN];
     $validTypes = ['VOLUNTEER', 'TRAINEE_RESCUER', 'RESCUER'];
 
-    if (empty($row['Όνομα'])) {
-        $errors[] = "Γραμμή $rowNumber: Το όνομα είναι υποχρεωτικό.";
+    $name = _col($row, ['Name', 'Όνομα']);
+    if (empty($name)) {
+        $errors[] = _t("Row $rowNumber: Name is required.", "Γραμμή $rowNumber: Το όνομα είναι υποχρεωτικό.");
     }
 
-    $email = trim($row['Email'] ?? '');
+    $email = _col($row, ['Email']) ?? '';
     if (empty($email)) {
-        $errors[] = "Γραμμή $rowNumber: Το email είναι υποχρεωτικό.";
+        $errors[] = _t("Row $rowNumber: Email is required.", "Γραμμή $rowNumber: Το email είναι υποχρεωτικό.");
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Γραμμή $rowNumber: Μη έγκυρο email ($email).";
+        $errors[] = _t("Row $rowNumber: Invalid email ($email).", "Γραμμή $rowNumber: Μη έγκυρο email ($email).");
     }
 
-    $phone = _col($row, 'Τηλέφωνο');
+    $phone = _col($row, ['Phone', 'Τηλέφωνο']);
     if ($phone !== null) {
         $phoneClean = preg_replace('/[\s\-\.]+/', '', $phone);
         if (!preg_match('/^\d{10}$/', $phoneClean)) {
-            $errors[] = "Γραμμή $rowNumber: Πεδίο 'Τηλέφωνο' — μη έγκυρη τιμή '$phone' (πρέπει να είναι 10 ψηφία, με ή χωρίς κενά).";
+            $errors[] = _t(
+                "Row $rowNumber: Field 'Phone' — invalid value '$phone' (must be 10 digits, with or without spaces).",
+                "Γραμμή $rowNumber: Πεδίο 'Τηλέφωνο' — μη έγκυρη τιμή '$phone' (πρέπει να είναι 10 ψηφία, με ή χωρίς κενά)."
+            );
         }
     }
 
-    $deptId = trim($row['Τμήμα ID'] ?? '');
+    $deptId = _col($row, ['Department ID', 'Chapter ID', 'Τμήμα ID']) ?? '';
     if (empty($deptId) || !is_numeric($deptId)) {
-        $errors[] = "Γραμμή $rowNumber: Πεδίο 'Τμήμα ID' — απαιτείται αριθμητικό ID τμήματος (τιμή: '$deptId').";
+        $errors[] = _t(
+            "Row $rowNumber: Field 'Department ID' — numeric department ID required (value: '$deptId').",
+            "Γραμμή $rowNumber: Πεδίο 'Τμήμα ID' — απαιτείται αριθμητικό ID τμήματος (τιμή: '$deptId')."
+        );
     } else {
         $dept = dbFetchOne("SELECT id FROM departments WHERE id = ?", [(int)$deptId]);
         if (!$dept) {
-            $errors[] = "Γραμμή $rowNumber: Πεδίο 'Τμήμα ID' — δεν βρέθηκε τμήμα με ID $deptId.";
+            $errors[] = _t(
+                "Row $rowNumber: Field 'Department ID' — department with ID $deptId not found.",
+                "Γραμμή $rowNumber: Πεδίο 'Τμήμα ID' — δεν βρέθηκε τμήμα με ID $deptId."
+            );
         }
     }
 
-    $role = trim($row['Ρόλος'] ?? '');
+    $role = _col($row, ['Role', 'Ρόλος']) ?? '';
     // CSVs expose the current product label, while existing databases retain
     // the legacy enum value behind ROLE_MEMBER for compatibility.
     if ($role === 'MEMBER') {
         $role = ROLE_MEMBER;
     }
     if (empty($role)) {
-        $errors[] = "Γραμμή $rowNumber: Πεδίο 'Ρόλος' — υποχρεωτικό.";
+        $errors[] = _t("Row $rowNumber: Field 'Role' — required.", "Γραμμή $rowNumber: Πεδίο 'Ρόλος' — υποχρεωτικό.");
     } elseif (!in_array($role, $validRoles)) {
-        $errors[] = "Γραμμή $rowNumber: Πεδίο 'Ρόλος' — μη έγκυρη τιμή '$role'. Επιτρεπτοί: " . implode(', ', $validRoles);
+        $errors[] = _t(
+            "Row $rowNumber: Field 'Role' — invalid value '$role'. Allowed: " . implode(', ', $validRoles),
+            "Γραμμή $rowNumber: Πεδίο 'Ρόλος' — μη έγκυρη τιμή '$role'. Επιτρεπτοί: " . implode(', ', $validRoles)
+        );
     }
 
-    $vtype = _col($row, 'Τύπος Μέλους');
+    $vtype = _col($row, ['Member Type', 'Τύπος Μέλους', 'Τύπος Εθελοντή']);
     if ($vtype === 'MEMBER') {
         $vtype = ROLE_MEMBER;
     }
     if ($vtype !== null && $vtype !== '0' && !in_array($vtype, $validTypes)) {
-        $errors[] = "Γραμμή $rowNumber: Πεδίο 'Τύπος Μέλους' — μη έγκυρη τιμή '$vtype'. Επιτρεπτοί: " . implode(', ', $validTypes);
+        $errors[] = _t(
+            "Row $rowNumber: Field 'Member Type' — invalid value '$vtype'. Allowed: " . implode(', ', $validTypes),
+            "Γραμμή $rowNumber: Πεδίο 'Τύπος Μέλους' — μη έγκυρη τιμή '$vtype'. Επιτρεπτοί: " . implode(', ', $validTypes)
+        );
     }
 
     return $errors;
@@ -153,7 +198,7 @@ function importMembersFromCsv(array $rows, bool $dryRun = false): array {
         }
 
         // Skip silently if email already exists
-        $email = trim($row['Email']);
+        $email = _col($row, ['Email']) ?? '';
         $existing = dbFetchOne("SELECT id FROM users WHERE email = ?", [$email]);
         if ($existing) {
             $results['skipped']++;
@@ -164,37 +209,36 @@ function importMembersFromCsv(array $rows, bool $dryRun = false): array {
         $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
         // ── users row ──
-        $name             = trim($row['Όνομα']);
-        $email            = trim($row['Email']); // already checked above
-        $phone            = _col($row, 'Τηλέφωνο');
+        $name             = _col($row, ['Name', 'Όνομα']) ?? '';
+        $phone            = _col($row, ['Phone', 'Τηλέφωνο']);
         if ($phone !== null) $phone = preg_replace('/[\s\-\.]+/', '', $phone);
-        $deptId           = (int) trim($row['Τμήμα ID']);
-        $role             = trim($row['Ρόλος']);
+        $deptId           = (int) (_col($row, ['Department ID', 'Chapter ID', 'Τμήμα ID']) ?? 0);
+        $role             = _col($row, ['Role', 'Ρόλος']) ?? '';
         if ($role === 'MEMBER') $role = ROLE_MEMBER;
-        $rawType          = _col($row, 'Τύπος Μέλους');
+        $rawType          = _col($row, ['Member Type', 'Τύπος Μέλους', 'Τύπος Εθελοντή']);
         if ($rawType === 'MEMBER') $rawType = ROLE_MEMBER;
         $memberType    = ($rawType && $rawType !== '0') ? $rawType : 'VOLUNTEER';
-        $idCard           = _col($row, 'Ταυτότητα');
-        $afm              = _col($row, 'ΑΦΜ');
-        $amka             = _col($row, 'ΑΜΚΑ');
-        $drivingLicense   = _col($row, 'Δίπλωμα Οδήγησης');
-        $vehiclePlate     = _col($row, 'Πινακίδα Οχήματος');
-        $clubRegistryNumber = _col($row, 'Αρ. Μητρώου Λέσχης');
+        $idCard           = _col($row, ['ID Card', 'Ταυτότητα']);
+        $afm              = _col($row, ['Tax ID', 'AFM', 'ΑΦΜ']);
+        $amka             = _col($row, ['AMKA', 'ΑΜΚΑ']);
+        $drivingLicense   = _col($row, ['Driving License', 'Δίπλωμα Οδήγησης']);
+        $vehiclePlate     = _col($row, ['Vehicle Plate', 'Πινακίδα Οχήματος']);
+        $clubRegistryNumber = _col($row, ['Club Registry No.', 'Αρ. Μητρώου Λέσχης']);
 
         // ── member_profiles row ──
-        $address              = _col($row, 'Διεύθυνση');
-        $city                 = _col($row, 'Πόλη');
-        $postalCode           = _col($row, 'ΤΚ');
-        $emergencyName        = _col($row, 'Επαφή Έκτακτης Ανάγκης');
-        $emergencyPhone       = _col($row, 'Τηλ. Επαφής Έκτακτης');
-        $bloodType            = _col($row, 'Ομάδα Αίματος');
-        $bio                  = _col($row, 'Βιογραφικό');
-        $medicalNotes         = _col($row, 'Ιατρικές Σημειώσεις');
-        $availWeekdays        = isset($row['Διαθ. Καθημερινές'])  ? _csvBool($row['Διαθ. Καθημερινές'])  : 1;
-        $availWeekends        = isset($row['Διαθ. Σαββ/κα'])      ? _csvBool($row['Διαθ. Σαββ/κα'])      : 1;
-        $availNights          = isset($row['Διαθ. Βράδια'])        ? _csvBool($row['Διαθ. Βράδια'])        : 0;
-        $hasDrivingLicense    = isset($row['Έχει Δίπλωμα Οδήγησης']) ? _csvBool($row['Έχει Δίπλωμα Οδήγησης']) : 0;
-        $hasFirstAid          = isset($row['Έχει Πρώτες Βοήθειες'])  ? _csvBool($row['Έχει Πρώτες Βοήθειες'])  : 0;
+        $address              = _col($row, ['Address', 'Διεύθυνση']);
+        $city                 = _col($row, ['City', 'Πόλη']);
+        $postalCode           = _col($row, ['Postal Code', 'ZIP', 'ΤΚ']);
+        $emergencyName        = _col($row, ['Emergency Contact', 'Επαφή Έκτακτης Ανάγκης']);
+        $emergencyPhone       = _col($row, ['Emergency Phone', 'Τηλ. Επαφής Έκτακτης']);
+        $bloodType            = _col($row, ['Blood Type', 'Ομάδα Αίματος']);
+        $bio                  = _col($row, ['Bio', 'Βιογραφικό']);
+        $medicalNotes         = _col($row, ['Medical Notes', 'Ιατρικές Σημειώσεις']);
+        $availWeekdays        = _colBool($row, ['Avail. Weekdays', 'Διαθ. Καθημερινές'], 1);
+        $availWeekends        = _colBool($row, ['Avail. Weekends', 'Διαθ. Σαββ/κα'], 1);
+        $availNights          = _colBool($row, ['Avail. Nights', 'Διαθ. Βράδια'], 0);
+        $hasDrivingLicense    = _colBool($row, ['Has Driving License', 'Έχει Δίπλωμα Οδήγησης'], 0);
+        $hasFirstAid          = _colBool($row, ['Has First Aid', 'Έχει Πρώτες Βοήθειες'], 0);
 
         try {
             $userId = dbInsert(
@@ -235,11 +279,11 @@ function importMembersFromCsv(array $rows, bool $dryRun = false): array {
                 $results['passwords'][] = ['email' => $email, 'password' => $password];
             } else {
                 $results['failed']++;
-                $results['errors'][] = "Γραμμή $rowNumber: Αποτυχία εισαγωγής.";
+                $results['errors'][] = _t("Row $rowNumber: Import failed.", "Γραμμή $rowNumber: Αποτυχία εισαγωγής.");
             }
         } catch (Exception $e) {
             $results['failed']++;
-            $results['errors'][] = "Γραμμή $rowNumber: " . $e->getMessage();
+            $results['errors'][] = _t("Row $rowNumber: ", "Γραμμή $rowNumber: ") . $e->getMessage();
         }
     }
 

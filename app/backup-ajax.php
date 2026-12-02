@@ -24,7 +24,7 @@ $postToken    = $_POST['csrf_token'] ?? '';
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 if (empty($postToken) || !hash_equals($sessionToken, $postToken)) {
     http_response_code(403);
-    echo json_encode(['success' => false, 'message' => 'Άκυρο CSRF token']);
+    echo json_encode(['success' => false, 'message' => _t('Invalid CSRF token', 'Άκυρο CSRF token')]);
     exit;
 }
 
@@ -46,10 +46,10 @@ try {
         case 'copy_batch': handleCopyBatch();  break;
         case 'finalize':   handleFinalize();   break;
         case 'cancel':     handleCancel();     break;
-        default:           respond(false, 'Άγνωστη ενέργεια');
+        default:           respond(false, _t('Unknown action', 'Άγνωστη ενέργεια'));
     }
 } catch (Throwable $e) {
-    respond(false, 'Σφάλμα: ' . $e->getMessage());
+    respond(false, _t('Error: ', 'Σφάλμα: ') . $e->getMessage());
 }
 
 // ---------------------------------------------------------------------------
@@ -69,7 +69,7 @@ function respond(bool $success, string $message, array $extra = []): void
 function backupPath(string $backupId): string
 {
     if (!preg_match('/^backup_[\d_-]+$/', $backupId)) {
-        throw new \InvalidArgumentException('Άκυρο backup ID');
+        throw new \InvalidArgumentException(_t('Invalid backup ID', 'Άκυρο backup ID'));
     }
     return BACKUP_DIR . '/' . $backupId;
 }
@@ -174,7 +174,7 @@ function handleInit(): void
     ];
     file_put_contents($dir . '/state.json', json_encode($state, JSON_PRETTY_PRINT));
 
-    respond(true, 'Αρχικοποίηση backup', [
+    respond(true, _t('Backup initialized', 'Αρχικοποίηση backup'), [
         'backup_id'   => $backupId,
         'tables'      => $tables,
         'total_files' => count($fileList),
@@ -192,19 +192,19 @@ function handleDumpTable(): void
     $batchSize = 500;
 
     if (!preg_match('/^[a-zA-Z0-9_]+$/', $tableName)) {
-        respond(false, 'Άκυρο όνομα πίνακα');
+        respond(false, _t('Invalid table name', 'Άκυρο όνομα πίνακα'));
     }
 
     $dir     = backupPath($backupId);
     $sqlFile = $dir . '/database.sql';
     if (!is_dir($dir) || !file_exists($sqlFile)) {
-        respond(false, 'Δεν βρέθηκε το backup');
+        respond(false, _t('Backup not found', 'Δεν βρέθηκε το backup'));
     }
 
     // Open for append — write directly to disk, no large strings in RAM
     $fh = fopen($sqlFile, 'a');
     if (!$fh) {
-        respond(false, 'Αδυναμία εγγραφής στο database.sql');
+        respond(false, _t('Unable to write to database.sql', 'Αδυναμία εγγραφής στο database.sql'));
     }
 
     // On first chunk write the CREATE TABLE statement
@@ -246,7 +246,7 @@ function handleDumpTable(): void
 
     fclose($fh);
 
-    respond(true, "Πίνακας {$tableName}: {$rowsWritten} εγγραφές (offset {$offset})", [
+    respond(true, _t("Table {$tableName}: {$rowsWritten} rows (offset {$offset})", "Πίνακας {$tableName}: {$rowsWritten} εγγραφές (offset {$offset})"), [
         'done'         => $done,
         'next_offset'  => $offset + $rowsWritten,
         'rows_written' => $rowsWritten,
@@ -264,12 +264,12 @@ function handleCopyBatch(): void
 
     $dir = backupPath($backupId);
     if (!is_dir($dir)) {
-        respond(false, 'Δεν βρέθηκε το backup');
+        respond(false, _t('Backup not found', 'Δεν βρέθηκε το backup'));
     }
 
     $stateFile = $dir . '/state.json';
     if (!file_exists($stateFile)) {
-        respond(false, 'Δεν βρέθηκε το state.json');
+        respond(false, _t('state.json not found', 'Δεν βρέθηκε το state.json'));
     }
 
     $state    = json_decode(file_get_contents($stateFile), true);
@@ -294,7 +294,7 @@ function handleCopyBatch(): void
     $totalFiles = count($fileList);
     $done       = ($totalDone >= $totalFiles);
 
-    respond(true, "Αρχεία: {$totalDone} / {$totalFiles}", [
+    respond(true, _t("Files: {$totalDone} / {$totalFiles}", "Αρχεία: {$totalDone} / {$totalFiles}"), [
         'done'        => $done,
         'next_offset' => $totalDone,
         'copied'      => $copied,
@@ -311,7 +311,7 @@ function handleFinalize(): void
     $dir      = backupPath($backupId);
 
     if (!is_dir($dir)) {
-        respond(false, 'Δεν βρέθηκε το backup');
+        respond(false, _t('Backup not found', 'Δεν βρέθηκε το backup'));
     }
 
     // Close the SQL file
@@ -341,7 +341,7 @@ function handleFinalize(): void
     // Auto-prune: keep only the latest 5 complete backups
     pruneOldBackups(5);
 
-    respond(true, 'Backup ολοκληρώθηκε: ' . $backupId, [
+    respond(true, _t('Backup completed: ' . $backupId, 'Backup ολοκληρώθηκε: ' . $backupId), [
         'backup_name' => $backupId,
     ]);
 }
@@ -439,9 +439,9 @@ function handleCancel(): void
     // Only delete if it's genuinely incomplete (state.json present)
     if (is_dir($dir) && file_exists($dir . '/state.json')) {
         deleteDirectoryRecursive($dir);
-        respond(true, 'Backup ακυρώθηκε');
+        respond(true, _t('Backup cancelled', 'Backup ακυρώθηκε'));
     } else {
-        respond(false, 'Δεν βρέθηκε ατελές backup για ακύρωση');
+        respond(false, _t('No incomplete backup found to cancel', 'Δεν βρέθηκε ατελές backup για ακύρωση'));
     }
 }
 

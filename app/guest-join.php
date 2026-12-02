@@ -19,7 +19,7 @@ if (isLoggedIn()) {
     if (isGuest()) {
         redirect('ride-mode.php?mission_id=' . (int) (getCurrentUser()['guest_mission_id'] ?? 0));
     }
-    setFlash('info', 'Είστε ήδη συνδεδεμένοι.');
+    setFlash('info', _t('You are already logged in.', 'Είστε ήδη συνδεδεμένοι.'));
     redirect('dashboard.php');
 }
 
@@ -52,15 +52,15 @@ if ($linkValid && isPost()) {
             establishGuestSession((int) $guestUser['id'], $guestUser['name']);
             redirect('ride-mode.php?mission_id=' . $mission['id']);
         }
-        $errors[] = 'Δεν βρέθηκε συμμετοχή με αυτό το τηλέφωνο σε αυτή τη δράση.';
+        $errors[] = _t('No participation found with this phone number for this ride.', 'Δεν βρέθηκε συμμετοχή με αυτό το τηλέφωνο σε αυτή τη δράση.');
     } elseif ($action === 'join') {
         $name  = trim(post('name'));
         $phone = trim(post('phone'));
         $waiverAccepted = post('waiver_accepted') === '1';
 
-        if ($name === '') $errors[] = 'Το όνομα είναι υποχρεωτικό.';
-        if ($phone === '') $errors[] = 'Το τηλέφωνο είναι υποχρεωτικό.';
-        if (!$waiverAccepted) $errors[] = 'Πρέπει να αποδεχτείτε την αποποίηση ευθύνης για να συνεχίσετε.';
+        if ($name === '') $errors[] = _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.');
+        if ($phone === '') $errors[] = _t('Phone number is required.', 'Το τηλέφωνο είναι υποχρεωτικό.');
+        if (!$waiverAccepted) $errors[] = _t('You must accept the liability waiver to continue.', 'Πρέπει να αποδεχτείτε την αποποίηση ευθύνης για να συνεχίσετε.');
 
         if (empty($errors)) {
             $shiftId = dbFetchValue(
@@ -68,7 +68,7 @@ if ($linkValid && isPost()) {
                 [$mission['id']]
             );
             if (!$shiftId) {
-                $errors[] = 'Η δράση δεν έχει διαθέσιμο πρόγραμμα ακόμα. Δοκιμάστε αργότερα.';
+                $errors[] = _t('This ride does not have an available schedule yet. Please try again later.', 'Η δράση δεν έχει διαθέσιμο πρόγραμμα ακόμα. Δοκιμάστε αργότερα.');
             } else {
                 $email = 'guest-' . $mission['id'] . '-' . bin2hex(random_bytes(16)) . '@guest.invalid';
                 $passwordHash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
@@ -96,11 +96,11 @@ if ($linkValid && isPost()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Συμμετοχή Φίλου - <?= h($appName) ?></title>
+    <title><?= _t('Guest Join', 'Συμμετοχή Φίλου') ?> - <?= h($appName) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION ?>" rel="stylesheet">
@@ -154,7 +154,7 @@ if ($linkValid && isPost()) {
         <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
             <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height: 60px; margin-bottom: 10px;">
         <?php endif; ?>
-        <h2><i class="bi bi-signpost-2 me-2"></i>Συμμετοχή Φίλου</h2>
+        <h2><i class="bi bi-signpost-2 me-2"></i><?= _t('Guest Join', 'Συμμετοχή Φίλου') ?></h2>
         <?php if ($linkValid): ?>
             <p class="mb-0 opacity-75"><?= h($mission['title']) ?></p>
         <?php endif; ?>
@@ -170,12 +170,12 @@ if ($linkValid && isPost()) {
 
         <?php if ($ended): ?>
             <div class="alert alert-info">
-                <i class="bi bi-info-circle me-1"></i>Η πρόσβασή σας έληξε — η δράση δεν είναι πια ενεργή. Ευχαριστούμε που ήρθατε μαζί μας!
+                <i class="bi bi-info-circle me-1"></i><?= _t('Your access has expired — this ride is no longer active. Thank you for riding with us!', 'Η πρόσβασή σας έληξε — η δράση δεν είναι πια ενεργή. Ευχαριστούμε που ήρθατε μαζί μας!') ?>
             </div>
 
         <?php elseif (!$linkValid): ?>
             <div class="alert alert-warning">
-                <i class="bi bi-exclamation-triangle me-1"></i>Αυτός ο σύνδεσμος δεν είναι πια ενεργός. Ζητήστε νέο σύνδεσμο από τον υπεύθυνο της δράσης.
+                <i class="bi bi-exclamation-triangle me-1"></i><?= _t('This link is no longer active. Ask the ride coordinator for a new link.', 'Αυτός ο σύνδεσμος δεν είναι πια ενεργός. Ζητήστε νέο σύνδεσμο από τον υπεύθυνο της δράσης.') ?>
             </div>
 
         <?php else: ?>
@@ -184,39 +184,39 @@ if ($linkValid && isPost()) {
                 <input type="hidden" name="action" value="join">
 
                 <div class="mb-3">
-                    <label for="name" class="form-label">Όνομα *</label>
+                    <label for="name" class="form-label"><?= _t('Name *', 'Όνομα *') ?></label>
                     <input type="text" class="form-control" id="name" name="name" value="<?= h(post('name')) ?>" required autofocus>
                 </div>
                 <div class="mb-3">
-                    <label for="phone" class="form-label">Τηλέφωνο *</label>
+                    <label for="phone" class="form-label"><?= _t('Phone *', 'Τηλέφωνο *') ?></label>
                     <input type="tel" class="form-control" id="phone" name="phone" value="<?= h(post('phone')) ?>" required>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label mb-1">Αποποίηση Ευθύνης</label>
+                    <label class="form-label mb-1"><?= _t('Liability Waiver', 'Αποποίηση Ευθύνης') ?></label>
                     <div class="waiver-box"><?= nl2br(h(getSetting('guest_waiver_text', ''))) ?></div>
                     <div class="form-check mt-2">
                         <input class="form-check-input" type="checkbox" name="waiver_accepted" value="1" id="waiverAccepted" required>
                         <label class="form-check-label small" for="waiverAccepted">
-                            Αποδέχομαι την παραπάνω αποποίηση ευθύνης.
+                            <?= _t('I accept the liability waiver above.', 'Αποδέχομαι την παραπάνω αποποίηση ευθύνης.') ?>
                         </label>
                     </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-join w-100">
-                    <i class="bi bi-signpost-2 me-2"></i>Συμμετοχή στη Δράση
+                    <i class="bi bi-signpost-2 me-2"></i><?= _t('Join Ride', 'Συμμετοχή στη Δράση') ?>
                 </button>
             </form>
 
             <hr>
             <details>
-                <summary class="text-muted small" style="cursor:pointer">Ήδη γραφτήκατε; Συνεχίστε</summary>
+                <summary class="text-muted small" style="cursor:pointer"><?= _t('Already registered? Resume', 'Ήδη γραφτήκατε; Συνεχίστε') ?></summary>
                 <form method="post" action="?token=<?= h($token) ?>" class="mt-3">
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="resume">
                     <div class="input-group">
-                        <input type="tel" class="form-control" name="resume_phone" placeholder="Τηλέφωνο" required>
-                        <button type="submit" class="btn btn-outline-secondary">Συνέχεια</button>
+                        <input type="tel" class="form-control" name="resume_phone" placeholder="<?= _t('Phone', 'Τηλέφωνο') ?>" required>
+                        <button type="submit" class="btn btn-outline-secondary"><?= _t('Resume', 'Συνέχεια') ?></button>
                     </div>
                 </form>
             </details>
@@ -228,7 +228,7 @@ if ($linkValid && isPost()) {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
 <footer class="text-center mt-4 pb-3" style="color:rgba(255,255,255,0.7);font-size:0.82rem">
-    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. Με επιφύλαξη παντός δικαιώματος.</div>
+    <div>&copy; <?= date('Y') ?> <?= h($appName) ?>. <?= _t('All rights reserved.', 'Με επιφύλαξη παντός δικαιώματος.') ?></div>
 </footer>
 </body>
 </html>

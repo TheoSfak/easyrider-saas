@@ -303,5 +303,14 @@ function render_lang_switcher(string $extraClass = ''): string {
     return EasyRideI18n::renderSwitcher($extraClass);
 }
 
+if (!function_exists('_t')) {
+    /**
+     * Inline bilingual helper: returns English by default or Greek when active language is 'el'.
+     */
+    function _t(string $en, string $el): string {
+        return app_lang() === 'el' ? $el : $en;
+    }
+}
+
 // Auto-initialize when file is included
 EasyRideI18n::init();

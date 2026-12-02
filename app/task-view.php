@@ -2,19 +2,19 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Προβολή Εργασίας';
+$pageTitle = _t('View Task', 'Προβολή Εργασίας');
 $user = getCurrentUser();
 $id = (int) get('id');
 
 if (!$id) {
-    setFlash('error', 'Δεν καθορίστηκε εργασία.');
+    setFlash('error', _t('No task specified.', 'Δεν καθορίστηκε εργασία.'));
     redirect('tasks.php');
 }
 
 $task = dbFetchOne("SELECT t.*, u.name as creator_name, r.name as responsible_name FROM tasks t LEFT JOIN users u ON t.created_by = u.id LEFT JOIN users r ON t.responsible_user_id = r.id WHERE t.id = ?", [$id]);
 
 if (!$task) {
-    setFlash('error', 'Η εργασία δεν βρέθηκε.');
+    setFlash('error', _t('Task not found.', 'Η εργασία δεν βρέθηκε.'));
     redirect('tasks.php');
 }
 
@@ -24,7 +24,7 @@ $isAssigned = dbFetchValue("SELECT COUNT(*) FROM task_assignments WHERE task_id 
 $hasAccess = $canManageTasks || $isAssigned;
 
 if (!$hasAccess) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή την εργασία.');
+    setFlash('error', _t('You do not have permission to access this task.', 'Δεν έχετε δικαίωμα πρόσβασης σε αυτή την εργασία.'));
     redirect('tasks.php');
 }
 
@@ -48,7 +48,7 @@ if (isPost()) {
                 $subtaskTitle = post('subtask_title');
                 if (!empty($subtaskTitle)) {
                     dbInsert("INSERT INTO subtasks (task_id, title) VALUES (?, ?)", [$id, $subtaskTitle]);
-                    setFlash('success', 'Η υποεργασία προστέθηκε.');
+                    setFlash('success', _t('Subtask added.', 'Η υποεργασία προστέθηκε.'));
                 }
             }
             break;
@@ -75,7 +75,7 @@ if (isPost()) {
                                 'subtask_title' => $subtask['title'],
                                 'completed_by' => $user['name']
                             ]);
-                            sendNotification($responsible['id'], 'Υποεργασία Ολοκληρώθηκε', "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'", 'info', '', 'task-view.php?id=' . $id);
+                            sendNotification($responsible['id'], _t('Subtask Completed', 'Υποεργασία Ολοκληρώθηκε'), _t("Subtask '{$subtask['title']}' was completed in task '{$task['title']}'", "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'"), 'info', '', 'task-view.php?id=' . $id);
                         }
                     }
                     
@@ -93,7 +93,7 @@ if (isPost()) {
                                 'completed_by' => $user['name']
                             ]);
                         }
-                        sendNotification($assignedUser['id'], 'Υποεργασία Ολοκληρώθηκε', "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'", 'info', '', 'task-view.php?id=' . $id);
+                        sendNotification($assignedUser['id'], _t('Subtask Completed', 'Υποεργασία Ολοκληρώθηκε'), _t("Subtask '{$subtask['title']}' was completed in task '{$task['title']}'", "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'"), 'info', '', 'task-view.php?id=' . $id);
                     }
                     
                     // Notify creator if not already notified
@@ -109,11 +109,11 @@ if (isPost()) {
                                 'completed_by' => $user['name']
                             ]);
                         }
-                        sendNotification($creator['id'], 'Υποεργασία Ολοκληρώθηκε', "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'", 'info', '', 'task-view.php?id=' . $id);
+                        sendNotification($creator['id'], _t('Subtask Completed', 'Υποεργασία Ολοκληρώθηκε'), _t("Subtask '{$subtask['title']}' was completed in task '{$task['title']}'", "Ολοκληρώθηκε η υποεργασία '{$subtask['title']}' στην εργασία '{$task['title']}'"), 'info', '', 'task-view.php?id=' . $id);
                     }
                 }
                 
-                setFlash('success', 'Η υποεργασία ενημερώθηκε.');
+                setFlash('success', _t('Subtask updated.', 'Η υποεργασία ενημερώθηκε.'));
             }
             break;
             
@@ -121,7 +121,7 @@ if (isPost()) {
             if ($canManageTasks) {
                 $subtaskId = post('subtask_id');
                 dbExecute("DELETE FROM subtasks WHERE id = ? AND task_id = ?", [$subtaskId, $id]);
-                setFlash('success', 'Η υποεργασία διαγράφηκε.');
+                setFlash('success', _t('Subtask deleted.', 'Η υποεργασία διαγράφηκε.'));
             }
             break;
             
@@ -145,7 +145,7 @@ if (isPost()) {
                                 'commented_by' => $user['name']
                             ]);
                         }
-                        sendNotification($assignedUser['id'], 'Νέο Σχόλιο', "Νέο σχόλιο στην εργασία: {$task['title']}", 'info', '', 'task-view.php?id=' . $id);
+                        sendNotification($assignedUser['id'], _t('New Comment', 'Νέο Σχόλιο'), _t("New comment on task: {$task['title']}", "Νέο σχόλιο στην εργασία: {$task['title']}"), 'info', '', 'task-view.php?id=' . $id);
                     }
                     
                     // Also notify responsible user if exists
@@ -158,7 +158,7 @@ if (isPost()) {
                                 'comment' => $comment,
                                 'commented_by' => $user['name']
                             ]);
-                            sendNotification($responsible['id'], 'Νέο Σχόλιο', "Νέο σχόλιο στην εργασία: {$task['title']}", 'info', '', 'task-view.php?id=' . $id);
+                            sendNotification($responsible['id'], _t('New Comment', 'Νέο Σχόλιο'), _t("New comment on task: {$task['title']}", "Νέο σχόλιο στην εργασία: {$task['title']}"), 'info', '', 'task-view.php?id=' . $id);
                         }
                     }
                     
@@ -175,11 +175,11 @@ if (isPost()) {
                                 'commented_by' => $user['name']
                             ]);
                         }
-                        sendNotification($creator['id'], 'Νέο Σχόλιο', "Νέο σχόλιο στην εργασία: {$task['title']}", 'info', '', 'task-view.php?id=' . $id);
+                        sendNotification($creator['id'], _t('New Comment', 'Νέο Σχόλιο'), _t("New comment on task: {$task['title']}", "Νέο σχόλιο στην εργασία: {$task['title']}"), 'info', '', 'task-view.php?id=' . $id);
                     }
                 }
                 
-                setFlash('success', 'Το σχόλιο προστέθηκε.');
+                setFlash('success', _t('Comment added.', 'Το σχόλιο προστέθηκε.'));
             }
             break;
             
@@ -187,7 +187,7 @@ if (isPost()) {
             if ($canManageTasks) {
                 dbExecute("DELETE FROM tasks WHERE id = ?", [$id]);
                 logAudit('delete_task', 'tasks', $id);
-                setFlash('success', 'Η εργασία διαγράφηκε.');
+                setFlash('success', _t('Task deleted.', 'Η εργασία διαγράφηκε.'));
                 redirect('tasks.php');
             }
             break;
@@ -196,8 +196,8 @@ if (isPost()) {
     redirect('task-view.php?id=' . $id);
 }
 
-$statusLabels = ['TODO' => 'Προς Εκτέλεση', 'IN_PROGRESS' => 'Σε Εξέλιξη', 'COMPLETED' => 'Ολοκληρωμένη', 'CANCELED' => 'Ακυρωμένη'];
-$priorityLabels = ['LOW' => 'Χαμηλή', 'MEDIUM' => 'Μεσαία', 'HIGH' => 'Υψηλή', 'URGENT' => 'Επείγον'];
+$statusLabels = ['TODO' => _t('To Do', 'Προς Εκτέλεση'), 'IN_PROGRESS' => _t('In Progress', 'Σε Εξέλιξη'), 'COMPLETED' => _t('Completed', 'Ολοκληρωμένη'), 'CANCELED' => _t('Canceled', 'Ακυρωμένη')];
+$priorityLabels = ['LOW' => _t('Low', 'Χαμηλή'), 'MEDIUM' => _t('Medium', 'Μεσαία'), 'HIGH' => _t('High', 'Υψηλή'), 'URGENT' => _t('Urgent', 'Επείγον')];
 $priorityColors = ['LOW' => 'secondary', 'MEDIUM' => 'info', 'HIGH' => 'warning', 'URGENT' => 'danger'];
 $statusColors = ['TODO' => 'secondary', 'IN_PROGRESS' => 'primary', 'COMPLETED' => 'success', 'CANCELED' => 'dark'];
 
@@ -210,14 +210,14 @@ include __DIR__ . '/includes/header.php';
     </h1>
     <div class="d-flex gap-2">
         <a href="tasks.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Πίσω
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
         </a>
         <?php if ($canManageTasks): ?>
             <a href="task-form.php?id=<?= $id ?>" class="btn btn-primary">
-                <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
             </a>
             <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
-                <i class="bi bi-trash me-1"></i>Διαγραφή
+                <i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?>
             </button>
         <?php endif; ?>
     </div>
@@ -248,7 +248,7 @@ include __DIR__ . '/includes/header.php';
                 ?>
                 <div class="mb-3">
                     <div class="d-flex justify-content-between mb-1">
-                        <small class="text-muted">Πρόοδος</small>
+                        <small class="text-muted"><?= _t('Progress', 'Πρόοδος') ?></small>
                         <small class="text-muted"><strong><?= $task['progress'] ?>%</strong></small>
                     </div>
                     <div class="progress" style="height: 10px;">
@@ -261,20 +261,20 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 
                 <?php if ($task['description']): ?>
-                    <h6 class="text-muted">Περιγραφή</h6>
+                    <h6 class="text-muted"><?= _t('Description', 'Περιγραφή') ?></h6>
                     <p class="mb-3"><?= nl2br(h($task['description'])) ?></p>
                 <?php endif; ?>
                 
                 <div class="row text-muted small">
                     <div class="col-md-6">
-                        <i class="bi bi-person me-1"></i><strong>Δημιουργήθηκε από:</strong> <?= h($task['creator_name']) ?>
+                        <i class="bi bi-person me-1"></i><strong><?= _t('Created by:', 'Δημιουργήθηκε από:') ?></strong> <?= h($task['creator_name']) ?>
                     </div>
                     <div class="col-md-6">
-                        <i class="bi bi-calendar me-1"></i><strong>Ημ/νία:</strong> <?= formatDateTime($task['created_at']) ?>
+                        <i class="bi bi-calendar me-1"></i><strong><?= _t('Date:', 'Ημ/νία:') ?></strong> <?= formatDateTime($task['created_at']) ?>
                     </div>
                     <?php if ($task['responsible_user_id']): ?>
                         <div class="col-md-6 mt-2">
-                            <i class="bi bi-star me-1 text-warning"></i><strong>Υπεύθυνος:</strong> 
+                            <i class="bi bi-star me-1 text-warning"></i><strong><?= _t('Responsible:', 'Υπεύθυνος:') ?></strong> 
                             <span class="badge bg-warning text-dark"><?= h($task['responsible_name']) ?></span>
                         </div>
                     <?php endif; ?>
@@ -283,16 +283,16 @@ include __DIR__ . '/includes/header.php';
                             <?php
                             $isOverdue = strtotime($task['deadline']) < time() && $task['status'] != 'COMPLETED';
                             ?>
-                            <i class="bi bi-alarm me-1"></i><strong>Προθεσμία:</strong> 
+                            <i class="bi bi-alarm me-1"></i><strong><?= _t('Deadline:', 'Προθεσμία:') ?></strong> 
                             <span class="<?= $isOverdue ? 'text-danger fw-bold' : '' ?>">
                                 <?= formatDateTime($task['deadline']) ?>
-                                <?= $isOverdue ? '(Καθυστερημένη!)' : '' ?>
+                                <?= $isOverdue ? _t('(Overdue!)', '(Καθυστερημένη!)') : '' ?>
                             </span>
                         </div>
                     <?php endif; ?>
                     <?php if ($task['completed_at']): ?>
                         <div class="col-md-6 mt-2">
-                            <i class="bi bi-check-circle me-1"></i><strong>Ολοκληρώθηκε:</strong> <?= formatDateTime($task['completed_at']) ?>
+                            <i class="bi bi-check-circle me-1"></i><strong><?= _t('Completed:', 'Ολοκληρώθηκε:') ?></strong> <?= formatDateTime($task['completed_at']) ?>
                         </div>
                     <?php endif; ?>
                 </div>
@@ -302,16 +302,16 @@ include __DIR__ . '/includes/header.php';
         <!-- Subtasks Card -->
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>Υποεργασίες</h5>
+                <h5 class="mb-0"><i class="bi bi-list-check me-2"></i><?= _t('Subtasks', 'Υποεργασίες') ?></h5>
                 <?php if ($canManageTasks): ?>
                     <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addSubtaskModal">
-                        <i class="bi bi-plus"></i> Προσθήκη
+                        <i class="bi bi-plus"></i> <?= _t('Add', 'Προσθήκη') ?>
                     </button>
                 <?php endif; ?>
             </div>
             <div class="card-body">
                 <?php if (empty($subtasks)): ?>
-                    <p class="text-muted text-center mb-0">Δεν υπάρχουν υποεργασίες.</p>
+                    <p class="text-muted text-center mb-0"><?= _t('No subtasks.', 'Δεν υπάρχουν υποεργασίες.') ?></p>
                 <?php else: ?>
                     <?php
                     $completedCount = count(array_filter($subtasks, fn($s) => $s['is_completed']));
@@ -320,7 +320,7 @@ include __DIR__ . '/includes/header.php';
                     ?>
                     <div class="mb-3">
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="small text-muted">Πρόοδος</span>
+                            <span class="small text-muted"><?= _t('Progress', 'Πρόοδος') ?></span>
                             <span class="small fw-bold"><?= $completedCount ?>/<?= $totalCount ?> (<?= round($progress) ?>%)</span>
                         </div>
                         <div class="progress" style="height: 8px;">
@@ -343,7 +343,7 @@ include __DIR__ . '/includes/header.php';
                                     </span>
                                 </form>
                                 <?php if ($canManageTasks): ?>
-                                    <form method="post" onsubmit="return confirm('Σίγουρα θέλετε να διαγράψετε αυτή την υποεργασία;')">
+                                    <form method="post" onsubmit="return confirm('<?= h(_t('Are you sure you want to delete this subtask?', 'Σίγουρα θέλετε να διαγράψετε αυτή την υποεργασία;')) ?>')">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="delete_subtask">
                                         <input type="hidden" name="subtask_id" value="<?= $subtask['id'] ?>">
@@ -362,11 +362,11 @@ include __DIR__ . '/includes/header.php';
         <!-- Comments Card -->
         <div class="card shadow-sm">
             <div class="card-header bg-light">
-                <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i>Σχόλια</h5>
+                <h5 class="mb-0"><i class="bi bi-chat-dots me-2"></i><?= _t('Comments', 'Σχόλια') ?></h5>
             </div>
             <div class="card-body">
                 <?php if (empty($comments)): ?>
-                    <p class="text-muted text-center">Δεν υπάρχουν σχόλια ακόμα.</p>
+                    <p class="text-muted text-center"><?= _t('No comments yet.', 'Δεν υπάρχουν σχόλια ακόμα.') ?></p>
                 <?php else: ?>
                     <?php foreach ($comments as $comment): ?>
                         <div class="mb-3 pb-3 border-bottom">
@@ -384,11 +384,11 @@ include __DIR__ . '/includes/header.php';
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="add_comment">
                     <div class="mb-3">
-                        <label class="form-label">Προσθήκη Σχολίου</label>
-                        <textarea class="form-control" name="comment" rows="3" required placeholder="Γράψτε το σχόλιό σας..."></textarea>
+                        <label class="form-label"><?= _t('Add Comment', 'Προσθήκη Σχολίου') ?></label>
+                        <textarea class="form-control" name="comment" rows="3" required placeholder="<?= _t('Write your comment...', 'Γράψτε το σχόλιό σας...') ?>"></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-send me-1"></i>Αποστολή
+                        <i class="bi bi-send me-1"></i><?= _t('Send', 'Αποστολή') ?>
                     </button>
                 </form>
             </div>
@@ -400,11 +400,11 @@ include __DIR__ . '/includes/header.php';
         <!-- Assigned Members Card -->
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-light">
-                <h6 class="mb-0"><i class="bi bi-people me-2"></i>Ανατεθειμένα Μέλη</h6>
+                <h6 class="mb-0"><i class="bi bi-people me-2"></i><?= _t('Assigned Members', 'Ανατεθειμένα Μέλη') ?></h6>
             </div>
             <div class="card-body">
                 <?php if (empty($assignedUsers)): ?>
-                    <p class="text-muted small mb-0">Δεν έχει ανατεθεί σε κανέναν.</p>
+                    <p class="text-muted small mb-0"><?= _t('Not assigned to anyone.', 'Δεν έχει ανατεθεί σε κανέναν.') ?></p>
                 <?php else: ?>
                     <ul class="list-unstyled mb-0">
                         <?php foreach ($assignedUsers as $assignedUser): ?>
@@ -430,18 +430,18 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="add_subtask">
                 <div class="modal-header">
-                    <h5 class="modal-title">Προσθήκη Υποεργασίας</h5>
+                    <h5 class="modal-title"><?= _t('Add Subtask', 'Προσθήκη Υποεργασίας') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Τίτλος</label>
+                        <label class="form-label"><?= _t('Title', 'Τίτλος') ?></label>
                         <input type="text" class="form-control" name="subtask_title" required>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Προσθήκη</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Add', 'Προσθήκη') ?></button>
                 </div>
             </form>
         </div>
@@ -456,16 +456,16 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="delete_task">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title">Επιβεβαίωση Διαγραφής</h5>
+                    <h5 class="modal-title"><?= _t('Confirm Deletion', 'Επιβεβαίωση Διαγραφής') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Είστε σίγουροι ότι θέλετε να διαγράψετε αυτή την εργασία;</p>
-                    <p class="text-danger fw-bold">Θα διαγραφούν επίσης όλες οι υποεργασίες και τα σχόλια!</p>
+                    <p><?= _t('Are you sure you want to delete this task?', 'Είστε σίγουροι ότι θέλετε να διαγράψετε αυτή την εργασία;') ?></p>
+                    <p class="text-danger fw-bold"><?= _t('All subtasks and comments will also be deleted!', 'Θα διαγραφούν επίσης όλες οι υποεργασίες και τα σχόλια!') ?></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger">Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>

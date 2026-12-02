@@ -5,7 +5,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Στατιστικά Ενημερωτικών';
+$pageTitle = _t('Newsletter Statistics', 'Στατιστικά Ενημερωτικών');
 
 // Global totals
 $totalCampaigns  = (int)dbFetchValue("SELECT COUNT(*) FROM newsletters WHERE status = 'sent'");
@@ -51,7 +51,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="bi bi-bar-chart-fill me-2"></i><?= h($pageTitle) ?></h1>
-    <a href="newsletters.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Πίσω</a>
+    <a href="newsletters.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?></a>
 </div>
 
 <!-- Summary Cards -->
@@ -59,40 +59,40 @@ include __DIR__ . '/includes/header.php';
     <div class="col-6 col-md">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-primary"><?= $totalCampaigns ?></div>
-            <small class="text-muted">Εκστρατείες</small>
+            <small class="text-muted"><?= _t('Campaigns', 'Εκστρατείες') ?></small>
         </div>
     </div>
     <div class="col-6 col-md">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-success"><?= number_format($totalSent) ?></div>
-            <small class="text-muted">Emails αποστάλθηκαν</small>
+            <small class="text-muted"><?= _t('Emails sent', 'Emails αποστάλθηκαν') ?></small>
         </div>
     </div>
     <div class="col-6 col-md">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-danger"><?= number_format($totalFailed) ?></div>
-            <small class="text-muted">Αποτυχίες</small>
+            <small class="text-muted"><?= _t('Failures', 'Αποτυχίες') ?></small>
         </div>
     </div>
     <div class="col-6 col-md">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-warning"><?= $totalUnsubs ?></div>
-            <small class="text-muted">Διαγραφές</small>
+            <small class="text-muted"><?= _t('Unsubscribes', 'Διαγραφές') ?></small>
         </div>
     </div>
     <div class="col-6 col-md">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-secondary"><?= $totalUnsubUsers ?></div>
-            <small class="text-muted">Χρήστες unsubscribed</small>
+            <small class="text-muted"><?= _t('Unsubscribed users', 'Χρήστες unsubscribed') ?></small>
         </div>
     </div>
 </div>
 
 <?php if ($totalSent > 0 && $totalSent + $totalFailed > 0): ?>
-<div class="mb-1 small text-muted">Ποσοστό επιτυχίας</div>
+<div class="mb-1 small text-muted"><?= _t('Success rate', 'Ποσοστό επιτυχίας') ?></div>
 <div class="progress mb-4" style="height:12px;">
     <?php $successPct = round(($totalSent / ($totalSent + $totalFailed)) * 100) ?>
-    <div class="progress-bar bg-success" style="width:<?= $successPct ?>%" title="<?= $successPct ?>% επιτυχία"></div>
+    <div class="progress-bar bg-success" style="width:<?= $successPct ?>%" title="<?= h(_t($successPct . '% success', $successPct . '% επιτυχία')) ?>"></div>
     <div class="progress-bar bg-danger" style="width:<?= 100-$successPct ?>%"></div>
 </div>
 <?php endif; ?>
@@ -101,15 +101,15 @@ include __DIR__ . '/includes/header.php';
     <!-- Monthly table -->
     <div class="col-lg-5">
         <div class="card shadow-sm h-100">
-            <div class="card-header"><strong>Μηνιαία Ανάλυση</strong></div>
+            <div class="card-header"><strong><?= _t('Monthly Breakdown', 'Μηνιαία Ανάλυση') ?></strong></div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light">
-                        <tr><th>Μήνας</th><th>Εκστρ.</th><th class="text-success">Εστάλησαν</th><th class="text-danger">Αποτ.</th></tr>
+                        <tr><th><?= _t('Month', 'Μήνας') ?></th><th><?= _t('Camp.', 'Εκστρ.') ?></th><th class="text-success"><?= _t('Sent', 'Εστάλησαν') ?></th><th class="text-danger"><?= _t('Fail.', 'Αποτ.') ?></th></tr>
                     </thead>
                     <tbody>
                     <?php if (empty($monthly)): ?>
-                        <tr><td colspan="4" class="text-center text-muted py-3">Χωρίς δεδομένα</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted py-3"><?= _t('No data', 'Χωρίς δεδομένα') ?></td></tr>
                     <?php else: ?>
                         <?php foreach ($monthly as $m): ?>
                         <tr>
@@ -129,20 +129,20 @@ include __DIR__ . '/includes/header.php';
     <!-- All campaigns -->
     <div class="col-lg-7">
         <div class="card shadow-sm">
-            <div class="card-header"><strong>Όλες οι Εκστρατείες</strong></div>
+            <div class="card-header"><strong><?= _t('All Campaigns', 'Όλες οι Εκστρατείες') ?></strong></div>
             <div class="table-responsive" style="max-height:420px;overflow-y:auto;">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light sticky-top">
-                        <tr><th>Τίτλος</th><th>Ημ/νία</th><th>✓</th><th>✗</th><th>Κατ.</th><th></th></tr>
+                        <tr><th><?= _t('Title', 'Τίτλος') ?></th><th><?= _t('Date', 'Ημ/νία') ?></th><th>✓</th><th>✗</th><th><?= _t('Status', 'Κατ.') ?></th><th></th></tr>
                     </thead>
                     <tbody>
                     <?php if (empty($campaigns)): ?>
-                        <tr><td colspan="6" class="text-center text-muted py-3">Χωρίς δεδομένα</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted py-3"><?= _t('No data', 'Χωρίς δεδομένα') ?></td></tr>
                     <?php else: ?>
                         <?php foreach ($campaigns as $c): ?>
                         <?php
                         $sb = ['draft'=>'secondary','sending'=>'warning','sent'=>'success','failed'=>'danger'];
-                        $sl = ['draft'=>'Πρόχ.','sending'=>'…','sent'=>'OK','failed'=>'FAIL'];
+                        $sl = ['draft'=>_t('Draft', 'Πρόχ.'),'sending'=>'…','sent'=>'OK','failed'=>'FAIL'];
                         ?>
                         <tr>
                             <td><?= h(mb_strimwidth($c['title'], 0, 40, '…')) ?></td>
@@ -165,13 +165,13 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($unsubUsers)): ?>
 <div class="card shadow-sm mt-4">
     <div class="card-header d-flex justify-content-between">
-        <strong><i class="bi bi-person-x me-1"></i>Χρήστες που Διαγράφηκαν</strong>
-        <small class="text-muted"><?= count($unsubUsers) ?> τελευταίες εγγραφές</small>
+        <strong><i class="bi bi-person-x me-1"></i><?= _t('Unsubscribed Users', 'Χρήστες που Διαγράφηκαν') ?></strong>
+        <small class="text-muted"><?= _t(count($unsubUsers) . ' latest entries', count($unsubUsers) . ' τελευταίες εγγραφές') ?></small>
     </div>
     <div class="table-responsive">
         <table class="table table-sm align-middle mb-0">
             <thead class="table-light">
-                <tr><th>Χρήστης</th><th>Email</th><th>Ρόλος</th><th>Εκστρατεία</th><th>Ημ/νία</th></tr>
+                <tr><th><?= _t('User', 'Χρήστης') ?></th><th>Email</th><th><?= _t('Role', 'Ρόλος') ?></th><th><?= _t('Campaign', 'Εκστρατεία') ?></th><th><?= _t('Date', 'Ημ/νία') ?></th></tr>
             </thead>
             <tbody>
             <?php foreach ($unsubUsers as $us): ?>

@@ -5,7 +5,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Ενημερωτικά Δελτία';
+$pageTitle = _t('Newsletters', 'Ενημερωτικά Δελτία');
 
 // Handle delete draft
 if (isPost() && post('action') === 'delete') {
@@ -16,9 +16,9 @@ if (isPost() && post('action') === 'delete') {
         dbExecute("DELETE FROM newsletter_sends WHERE newsletter_id = ?", [$id]);
         dbExecute("DELETE FROM newsletters WHERE id = ?", [$id]);
         logAudit('newsletter_delete', 'newsletters', $id);
-        setFlash('success', 'Το πρόχειρο διαγράφηκε.');
+        setFlash('success', _t('Draft deleted.', 'Το πρόχειρο διαγράφηκε.'));
     } else {
-        setFlash('error', 'Δεν βρέθηκε ή δεν είναι πρόχειρο.');
+        setFlash('error', _t('Not found or not a draft.', 'Δεν βρέθηκε ή δεν είναι πρόχειρο.'));
     }
     redirect('newsletters.php');
 }
@@ -47,13 +47,13 @@ include __DIR__ . '/includes/header.php';
     <h1 class="h3 mb-0"><i class="bi bi-envelope-paper me-2"></i><?= h($pageTitle) ?></h1>
     <div class="d-flex gap-2">
         <a href="newsletter-templates.php" class="btn btn-outline-info">
-            <i class="bi bi-palette me-1"></i>Πρότυπα Email
+            <i class="bi bi-palette me-1"></i><?= _t('Email Templates', 'Πρότυπα Email') ?>
         </a>
         <a href="newsletter-log.php" class="btn btn-outline-secondary">
-            <i class="bi bi-bar-chart me-1"></i>Στατιστικά
+            <i class="bi bi-bar-chart me-1"></i><?= _t('Statistics', 'Στατιστικά') ?>
         </a>
         <a href="newsletter-form.php" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>Νέο Δελτίο
+            <i class="bi bi-plus-lg me-1"></i><?= _t('New Newsletter', 'Νέο Δελτίο') ?>
         </a>
     </div>
 </div>
@@ -65,47 +65,47 @@ include __DIR__ . '/includes/header.php';
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-primary"><?= $totalCampaigns ?></div>
-            <small class="text-muted">Αποσταλθέντα δελτία</small>
+            <small class="text-muted"><?= _t('Sent newsletters', 'Αποσταλθέντα δελτία') ?></small>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-success"><?= number_format($totalEmailsSent) ?></div>
-            <small class="text-muted">Emails αποστάλθηκαν</small>
+            <small class="text-muted"><?= _t('Emails sent', 'Emails αποστάλθηκαν') ?></small>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-danger"><?= number_format($totalFailed) ?></div>
-            <small class="text-muted">Αποτυχίες</small>
+            <small class="text-muted"><?= _t('Failures', 'Αποτυχίες') ?></small>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-warning"><?= $totalUnsubs ?></div>
-            <small class="text-muted">Διαγραφές</small>
+            <small class="text-muted"><?= _t('Unsubscribes', 'Διαγραφές') ?></small>
         </div>
     </div>
 </div>
 
 <!-- Campaign list -->
 <div class="card shadow-sm">
-    <div class="card-header bg-white"><strong>Ιστορικό Εκστρατειών</strong></div>
+    <div class="card-header bg-white"><strong><?= _t('Campaign History', 'Ιστορικό Εκστρατειών') ?></strong></div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th>Τίτλος</th>
-                    <th>Θέμα</th>
-                    <th>Αποδέκτες</th>
-                    <th>Κατάσταση</th>
-                    <th>Ημ/νία</th>
+                    <th><?= _t('Title', 'Τίτλος') ?></th>
+                    <th><?= _t('Subject', 'Θέμα') ?></th>
+                    <th><?= _t('Recipients', 'Αποδέκτες') ?></th>
+                    <th><?= _t('Status', 'Κατάσταση') ?></th>
+                    <th><?= _t('Date', 'Ημ/νία') ?></th>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
             <?php if (empty($newsletters)): ?>
-                <tr><td colspan="6" class="text-center text-muted py-4">Δεν υπάρχουν εκστρατείες ακόμα.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4"><?= _t('No campaigns yet.', 'Δεν υπάρχουν εκστρατείες ακόμα.') ?></td></tr>
             <?php else: ?>
                 <?php foreach ($newsletters as $nl): ?>
                 <tr>
@@ -122,7 +122,7 @@ include __DIR__ . '/includes/header.php';
                         <?php if ($nl['status'] === 'sent'): ?>
                             <span class="text-success fw-semibold"><?= $nl['sent_count'] ?></span>
                             <?php if ($nl['failed_count']): ?>
-                                / <span class="text-danger"><?= $nl['failed_count'] ?> αποτ.</span>
+                                / <span class="text-danger"><?= $nl['failed_count'] ?> <?= _t('failed', 'αποτ.') ?></span>
                             <?php endif; ?>
                         <?php else: ?>
                             <span class="text-muted">—</span>
@@ -137,10 +137,10 @@ include __DIR__ . '/includes/header.php';
                             'failed'  => 'danger',
                         ];
                         $labels = [
-                            'draft'   => 'Πρόχειρο',
-                            'sending' => 'Αποστολή…',
-                            'sent'    => 'Εστάλη',
-                            'failed'  => 'Αποτυχία',
+                            'draft'   => _t('Draft', 'Πρόχειρο'),
+                            'sending' => _t('Sending…', 'Αποστολή…'),
+                            'sent'    => _t('Sent', 'Εστάλη'),
+                            'failed'  => _t('Failed', 'Αποτυχία'),
                         ];
                         $b = $badges[$nl['status']] ?? 'secondary';
                         $l = $labels[$nl['status']] ?? $nl['status'];
@@ -179,7 +179,7 @@ include __DIR__ . '/includes/header.php';
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title">Διαγραφή Πρόχειρου</h5>
+                <h5 class="modal-title"><?= _t('Delete Draft', 'Διαγραφή Πρόχειρου') ?></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="post">
@@ -187,11 +187,11 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="id" id="deleteId">
                 <div class="modal-body">
-                    Θέλετε σίγουρα να διαγράψετε το πρόχειρο "<strong id="deleteTitle"></strong>";
+                    <?= _t('Are you sure you want to delete the draft "<strong id="deleteTitle"></strong>"?', 'Θέλετε σίγουρα να διαγράψετε το πρόχειρο "<strong id="deleteTitle"></strong>";') ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger">Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>

@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Διαχείριση Ρόλων';
+$pageTitle = _t('Roles Management', 'Διαχείριση Ρόλων');
 
 // Handle delete
 if (isPost()) {
@@ -18,13 +18,13 @@ if (isPost()) {
     if ($action === 'delete' && $roleId) {
         $role = dbFetchOne("SELECT * FROM custom_roles WHERE id = ?", [$roleId]);
         if (!$role) {
-            setFlash('error', 'Ο ρόλος δεν βρέθηκε.');
+            setFlash('error', _t('Role not found.', 'Ο ρόλος δεν βρέθηκε.'));
         } else {
             // Unassign users first (FK is SET NULL on delete, but be explicit)
             dbExecute("UPDATE users SET custom_role_id = NULL WHERE custom_role_id = ?", [$roleId]);
             dbExecute("DELETE FROM custom_roles WHERE id = ?", [$roleId]);
             logAudit('delete_custom_role', 'custom_roles', $roleId);
-            setFlash('success', 'Ο ρόλος «' . $role['name'] . '» διαγράφηκε.');
+            setFlash('success', _t('Role "' . $role['name'] . '" deleted.', 'Ο ρόλος «' . $role['name'] . '» διαγράφηκε.'));
         }
         redirect('roles.php');
     }
@@ -36,7 +36,7 @@ if (isPost()) {
         } else {
             dbExecute("UPDATE custom_roles SET is_default = 0");
         }
-        setFlash('success', 'Ο προεπιλεγμένος ρόλος ενημερώθηκε.');
+        setFlash('success', _t('Default role updated.', 'Ο προεπιλεγμένος ρόλος ενημερώθηκε.'));
         redirect('roles.php');
     }
 
@@ -46,7 +46,7 @@ if (isPost()) {
             $_SESSION['preview_role_id'] = $roleId;
             redirect('dashboard.php');
         }
-        setFlash('error', 'Ο ρόλος δεν βρέθηκε.');
+        setFlash('error', _t('Role not found.', 'Ο ρόλος δεν βρέθηκε.'));
         redirect('roles.php');
     }
 }
@@ -71,30 +71,30 @@ include __DIR__ . '/includes/header.php';
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h1 class="h3 mb-1"><i class="bi bi-shield-lock me-2"></i>Διαχείριση Ρόλων</h1>
-            <p class="text-muted mb-0">Δημιουργήστε προσαρμοσμένους ρόλους με συγκεκριμένα δικαιώματα πρόσβασης.</p>
+            <h1 class="h3 mb-1"><i class="bi bi-shield-lock me-2"></i><?= _t('Roles Management', 'Διαχείριση Ρόλων') ?></h1>
+            <p class="text-muted mb-0"><?= _t('Create custom roles with specific access permissions.', 'Δημιουργήστε προσαρμοσμένους ρόλους με συγκεκριμένα δικαιώματα πρόσβασης.') ?></p>
         </div>
         <a href="role-form.php" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-1"></i> Νέος Ρόλος
+            <i class="bi bi-plus-circle me-1"></i> <?= _t('New Role', 'Νέος Ρόλος') ?>
         </a>
     </div>
 
     <div class="card border-0 bg-light mb-4">
         <div class="card-body py-3">
-            <h6 class="mb-2"><i class="bi bi-info-circle me-1 text-primary"></i>Ενσωματωμένοι Ρόλοι Συστήματος</h6>
+            <h6 class="mb-2"><i class="bi bi-info-circle me-1 text-primary"></i><?= _t('Built-in System Roles', 'Ενσωματωμένοι Ρόλοι Συστήματος') ?></h6>
             <div class="row g-2">
                 <div class="col-auto">
                     <span class="badge bg-danger fs-6 px-3 py-2">
-                        <i class="bi bi-shield-fill me-1"></i>Διαχειριστής Συστήματος
+                        <i class="bi bi-shield-fill me-1"></i><?= _t('System Administrator', 'Διαχειριστής Συστήματος') ?>
                     </span>
                 </div>
                 <div class="col-auto">
                     <span class="badge bg-secondary fs-6 px-3 py-2">
-                        <i class="bi bi-person me-1"></i>Μέλος
+                        <i class="bi bi-person me-1"></i><?= _t('Member', 'Μέλος') ?>
                     </span>
                 </div>
             </div>
-            <small class="text-muted d-block mt-2">Οι ενσωματωμένοι ρόλοι δεν μπορούν να τροποποιηθούν. Οι προσαρμοσμένοι ρόλοι παρακάτω ισχύουν για χρήστες με βασικό ρόλο «Μέλος».</small>
+            <small class="text-muted d-block mt-2"><?= _t('Built-in roles cannot be modified. The custom roles below apply to users with the base "Member" role.', 'Οι ενσωματωμένοι ρόλοι δεν μπορούν να τροποποιηθούν. Οι προσαρμοσμένοι ρόλοι παρακάτω ισχύουν για χρήστες με βασικό ρόλο «Μέλος».') ?></small>
         </div>
     </div>
 
@@ -102,10 +102,10 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm">
             <div class="card-body text-center py-5">
                 <i class="bi bi-shield-lock fs-1 text-muted d-block mb-3"></i>
-                <h5 class="text-muted">Δεν υπάρχουν προσαρμοσμένοι ρόλοι</h5>
-                <p class="text-muted">Δημιουργήστε έναν ρόλο για να ορίσετε συγκεκριμένα δικαιώματα πρόσβασης.</p>
+                <h5 class="text-muted"><?= _t('No custom roles yet', 'Δεν υπάρχουν προσαρμοσμένοι ρόλοι') ?></h5>
+                <p class="text-muted"><?= _t('Create a role to define specific access permissions.', 'Δημιουργήστε έναν ρόλο για να ορίσετε συγκεκριμένα δικαιώματα πρόσβασης.') ?></p>
                 <a href="role-form.php" class="btn btn-primary mt-2">
-                    <i class="bi bi-plus-circle me-1"></i> Νέος Ρόλος
+                    <i class="bi bi-plus-circle me-1"></i> <?= _t('New Role', 'Νέος Ρόλος') ?>
                 </a>
             </div>
         </div>
@@ -122,7 +122,7 @@ include __DIR__ . '/includes/header.php';
                                         <?= h($role['name']) ?>
                                     </span>
                                     <?php if ($role['is_default']): ?>
-                                        <span class="badge bg-warning text-dark">Προεπιλογή</span>
+                                        <span class="badge bg-warning text-dark"><?= _t('Default', 'Προεπιλογή') ?></span>
                                     <?php endif; ?>
                                 </div>
                                 <div class="dropdown">
@@ -132,7 +132,7 @@ include __DIR__ . '/includes/header.php';
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li>
                                             <a class="dropdown-item" href="role-form.php?id=<?= $role['id'] ?>">
-                                                <i class="bi bi-pencil me-2"></i>Επεξεργασία
+                                                <i class="bi bi-pencil me-2"></i><?= _t('Edit', 'Επεξεργασία') ?>
                                             </a>
                                         </li>
                                         <?php if (!$role['is_default']): ?>
@@ -142,7 +142,7 @@ include __DIR__ . '/includes/header.php';
                                                 <input type="hidden" name="action" value="set_default">
                                                 <input type="hidden" name="role_id" value="<?= $role['id'] ?>">
                                                 <button type="submit" class="dropdown-item">
-                                                    <i class="bi bi-star me-2"></i>Ορισμός ως Προεπιλογή
+                                                    <i class="bi bi-star me-2"></i><?= _t('Set as Default', 'Ορισμός ως Προεπιλογή') ?>
                                                 </button>
                                             </form>
                                         </li>
@@ -153,7 +153,7 @@ include __DIR__ . '/includes/header.php';
                                                 <input type="hidden" name="action" value="set_default">
                                                 <input type="hidden" name="role_id" value="0">
                                                 <button type="submit" class="dropdown-item text-warning">
-                                                    <i class="bi bi-star-fill me-2"></i>Αφαίρεση Προεπιλογής
+                                                    <i class="bi bi-star-fill me-2"></i><?= _t('Remove Default', 'Αφαίρεση Προεπιλογής') ?>
                                                 </button>
                                             </form>
                                         </li>
@@ -165,7 +165,7 @@ include __DIR__ . '/includes/header.php';
                                                 <input type="hidden" name="action" value="start_preview">
                                                 <input type="hidden" name="role_id" value="<?= $role['id'] ?>">
                                                 <button type="submit" class="dropdown-item text-info">
-                                                    <i class="bi bi-eye me-2"></i>Προεπισκόπηση Ρόλου
+                                                    <i class="bi bi-eye me-2"></i><?= _t('Preview Role', 'Προεπισκόπηση Ρόλου') ?>
                                                 </button>
                                             </form>
                                         </li>
@@ -177,7 +177,7 @@ include __DIR__ . '/includes/header.php';
                                                     data-role-id="<?= $role['id'] ?>"
                                                     data-role-name="<?= h($role['name']) ?>"
                                                     data-user-count="<?= (int)$role['user_count'] ?>">
-                                                <i class="bi bi-trash me-2"></i>Διαγραφή
+                                                <i class="bi bi-trash me-2"></i><?= _t('Delete', 'Διαγραφή') ?>
                                             </button>
                                         </li>
                                     </ul>
@@ -192,7 +192,7 @@ include __DIR__ . '/includes/header.php';
                                 <div class="col-6">
                                     <div class="text-center bg-light rounded p-2">
                                         <div class="fw-bold fs-5"><?= (int)$role['user_count'] ?></div>
-                                        <div class="text-muted small">Χρήστες</div>
+                                        <div class="text-muted small"><?= _t('Users', 'Χρήστες') ?></div>
                                     </div>
                                 </div>
                                 <div class="col-6">
@@ -205,7 +205,7 @@ include __DIR__ . '/includes/header.php';
                                         );
                                         ?>
                                         <div class="fw-bold fs-5"><?= count($granted) ?>/<?= $totalPerms ?></div>
-                                        <div class="text-muted small">Δικαιώματα</div>
+                                        <div class="text-muted small"><?= _t('Permissions', 'Δικαιώματα') ?></div>
                                     </div>
                                 </div>
                             </div>
@@ -228,7 +228,7 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         <div class="card-footer bg-transparent border-0 pt-0">
                             <a href="role-form.php?id=<?= $role['id'] ?>" class="btn btn-sm btn-outline-primary w-100">
-                                <i class="bi bi-pencil me-1"></i> Επεξεργασία Δικαιωμάτων
+                                <i class="bi bi-pencil me-1"></i> <?= _t('Edit Permissions', 'Επεξεργασία Δικαιωμάτων') ?>
                             </a>
                         </div>
                     </div>
@@ -246,20 +246,20 @@ include __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="role_id" id="deleteRoleId">
             <div class="modal-header border-0">
-                <h5 class="modal-title text-danger"><i class="bi bi-trash me-2"></i>Διαγραφή Ρόλου</h5>
+                <h5 class="modal-title text-danger"><i class="bi bi-trash me-2"></i><?= _t('Delete Role', 'Διαγραφή Ρόλου') ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <p>Είστε σίγουροι ότι θέλετε να διαγράψετε τον ρόλο <strong id="deleteRoleName"></strong>;</p>
+                <p><?= _t('Are you sure you want to delete the role <strong id="deleteRoleName"></strong>?', 'Είστε σίγουροι ότι θέλετε να διαγράψετε τον ρόλο <strong id="deleteRoleName"></strong>;') ?></p>
                 <div id="deleteUserWarning" class="alert alert-warning d-none">
                     <i class="bi bi-exclamation-triangle me-2"></i>
-                    <strong id="deleteUserCount"></strong> χρήστες έχουν αυτόν τον ρόλο. Θα γίνουν απλά μέλη χωρίς ειδικά δικαιώματα.
+                    <?= _t('<strong id="deleteUserCount"></strong> users have this role. They will become regular members without special permissions.', '<strong id="deleteUserCount"></strong> χρήστες έχουν αυτόν τον ρόλο. Θα γίνουν απλά μέλη χωρίς ειδικά δικαιώματα.') ?>
                 </div>
-                <p class="text-muted small">Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.</p>
+                <p class="text-muted small"><?= _t('This action cannot be undone.', 'Αυτή η ενέργεια δεν μπορεί να αναιρεθεί.') ?></p>
             </div>
             <div class="modal-footer border-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                <button type="submit" class="btn btn-danger">Διαγραφή</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                <button type="submit" class="btn btn-danger"><?= _t('Delete', 'Διαγραφή') ?></button>
             </div>
         </form>
     </div>
@@ -273,7 +273,7 @@ document.getElementById('deleteModal').addEventListener('show.bs.modal', functio
     const cnt  = parseInt(btn.dataset.userCount, 10);
 
     document.getElementById('deleteRoleId').value   = id;
-    document.getElementById('deleteRoleName').textContent = '«' + name + '»';
+    document.getElementById('deleteRoleName').textContent = <?= json_encode(_t('"', '«'), JSON_UNESCAPED_UNICODE) ?> + name + <?= json_encode(_t('"', '»'), JSON_UNESCAPED_UNICODE) ?>;
 
     const warn = document.getElementById('deleteUserWarning');
     if (cnt > 0) {

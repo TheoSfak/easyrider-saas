@@ -52,9 +52,15 @@ $inventoryUrl = rtrim(BASE_URL, '/') . '/inventory-book.php';
 // =============================================
 // Admin digest (all overdue bookings)
 // =============================================
-$adminMessage = "⏰ ΕΚΠΡΟΘΕΣΜΕΣ ΧΡΕΩΣΕΙΣ ΥΛΙΚΩΝ (" . count($overdue) . "):\n";
+$adminMessage = _t(
+    "⏰ OVERDUE INVENTORY BOOKINGS (" . count($overdue) . "):\n",
+    "⏰ ΕΚΠΡΟΘΕΣΜΕΣ ΧΡΕΩΣΕΙΣ ΥΛΙΚΩΝ (" . count($overdue) . "):\n"
+);
 foreach ($overdue as $b) {
-    $adminMessage .= "• {$b['item_name']} ({$b['barcode']}) — {$b['user_name']}, {$b['days_overdue']} ημέρες εκπρόθεσμο\n";
+    $adminMessage .= _t(
+        "• {$b['item_name']} ({$b['barcode']}) — {$b['user_name']}, {$b['days_overdue']} days overdue\n",
+        "• {$b['item_name']} ({$b['barcode']}) — {$b['user_name']}, {$b['days_overdue']} ημέρες εκπρόθεσμο\n"
+    );
 }
 
 $admins = dbFetchAll(
@@ -64,7 +70,7 @@ $admins = dbFetchAll(
 
 $adminNotified = 0;
 foreach ($admins as $admin) {
-    sendNotification($admin['id'], 'Εκπρόθεσμες Χρεώσεις Υλικών', $adminMessage, 'warning', 'inventory_overdue', 'inventory-book.php');
+    sendNotification($admin['id'], _t('Overdue Inventory Bookings', 'Εκπρόθεσμες Χρεώσεις Υλικών'), $adminMessage, 'warning', 'inventory_overdue', 'inventory-book.php');
     $adminNotified++;
 
     if (!empty($admin['email'])) {
@@ -93,12 +99,18 @@ foreach ($byUser as $userId => $bookings) {
     $member = dbFetchOne("SELECT id, name, email FROM users WHERE id = ?", [$userId]);
     if (!$member) continue;
 
-    $memberMessage = "Έχετε " . count($bookings) . " εκπρόθεσμο/α υλικό/ά προς επιστροφή:\n";
+    $memberMessage = _t(
+        "You have " . count($bookings) . " overdue item(s) to return:\n",
+        "Έχετε " . count($bookings) . " εκπρόθεσμο/α υλικό/ά προς επιστροφή:\n"
+    );
     foreach ($bookings as $b) {
-        $memberMessage .= "• {$b['item_name']} ({$b['barcode']}) — {$b['days_overdue']} ημέρες εκπρόθεσμο\n";
+        $memberMessage .= _t(
+            "• {$b['item_name']} ({$b['barcode']}) — {$b['days_overdue']} days overdue\n",
+            "• {$b['item_name']} ({$b['barcode']}) — {$b['days_overdue']} ημέρες εκπρόθεσμο\n"
+        );
     }
 
-    sendNotification($member['id'], 'Εκπρόθεσμη Χρέωση Υλικού', $memberMessage, 'warning', 'inventory_overdue', 'inventory-book.php');
+    sendNotification($member['id'], _t('Overdue Inventory Booking', 'Εκπρόθεσμη Χρέωση Υλικού'), $memberMessage, 'warning', 'inventory_overdue', 'inventory-book.php');
     $memberNotified++;
 
     if (!empty($member['email'])) {

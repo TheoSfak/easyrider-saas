@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Ρόλος';
+$pageTitle = _t('Role', 'Ρόλος');
 
 $id     = (int) get('id');
 $isEdit = $id > 0;
@@ -16,10 +16,10 @@ $role   = null;
 if ($isEdit) {
     $role = dbFetchOne("SELECT * FROM custom_roles WHERE id = ?", [$id]);
     if (!$role) {
-        setFlash('error', 'Ο ρόλος δεν βρέθηκε.');
+        setFlash('error', _t('Role not found.', 'Ο ρόλος δεν βρέθηκε.'));
         redirect('roles.php');
     }
-    $pageTitle = 'Επεξεργασία Ρόλου: ' . $role['name'];
+    $pageTitle = _t('Edit Role: ', 'Επεξεργασία Ρόλου: ') . $role['name'];
 
     // Load current permissions
     $currentPerms = dbFetchAll(
@@ -28,7 +28,7 @@ if ($isEdit) {
     );
     $currentPerms = array_column($currentPerms, 'page_slug');
 } else {
-    $pageTitle    = 'Νέος Ρόλος';
+    $pageTitle    = _t('New Role', 'Νέος Ρόλος');
     $currentPerms = [];
 }
 
@@ -56,9 +56,9 @@ if (isPost()) {
     $errors = [];
 
     if ($form['name'] === '') {
-        $errors[] = 'Το όνομα ρόλου είναι υποχρεωτικό.';
+        $errors[] = _t('Role name is required.', 'Το όνομα ρόλου είναι υποχρεωτικό.');
     } elseif (mb_strlen($form['name']) > 100) {
-        $errors[] = 'Το όνομα ρόλου δεν μπορεί να υπερβαίνει τους 100 χαρακτήρες.';
+        $errors[] = _t('Role name cannot exceed 100 characters.', 'Το όνομα ρόλου δεν μπορεί να υπερβαίνει τους 100 χαρακτήρες.');
     }
 
     if (!preg_match('/^#[0-9a-fA-F]{6}$/', $form['color'])) {
@@ -71,7 +71,7 @@ if (isPost()) {
         [$form['name'], $isEdit ? $id : 0]
     );
     if ($existingId) {
-        $errors[] = 'Υπάρχει ήδη ρόλος με αυτό το όνομα.';
+        $errors[] = _t('A role with this name already exists.', 'Υπάρχει ήδη ρόλος με αυτό το όνομα.');
     }
 
     if (empty($errors)) {
@@ -89,7 +89,7 @@ if (isPost()) {
                 );
             }
             logAudit('update_custom_role', 'custom_roles', $id);
-            setFlash('success', 'Ο ρόλος «' . $form['name'] . '» ενημερώθηκε.');
+            setFlash('success', _t('Role "' . $form['name'] . '" updated.', 'Ο ρόλος «' . $form['name'] . '» ενημερώθηκε.'));
         } else {
             $newId = dbInsert(
                 "INSERT INTO custom_roles (name, description, color, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, NOW(), NOW())",
@@ -102,7 +102,7 @@ if (isPost()) {
                 );
             }
             logAudit('create_custom_role', 'custom_roles', $newId);
-            setFlash('success', 'Ο ρόλος «' . $form['name'] . '» δημιουργήθηκε.');
+            setFlash('success', _t('Role "' . $form['name'] . '" created.', 'Ο ρόλος «' . $form['name'] . '» δημιουργήθηκε.'));
         }
         redirect('roles.php');
     }
@@ -139,36 +139,36 @@ include __DIR__ . '/includes/header.php';
             <div class="col-lg-4">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-transparent fw-semibold">
-                        <i class="bi bi-tag me-2"></i>Στοιχεία Ρόλου
+                        <i class="bi bi-tag me-2"></i><?= _t('Role Details', 'Στοιχεία Ρόλου') ?>
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Όνομα Ρόλου <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold"><?= _t('Role Name', 'Όνομα Ρόλου') ?> <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" name="name"
                                    value="<?= h($form['name']) ?>"
-                                   placeholder="π.χ. Επικεφαλής Κύκλου Συμμετοχών" required maxlength="100">
+                                   placeholder="<?= _t('e.g. Participation Round Lead', 'π.χ. Επικεφαλής Κύκλου Συμμετοχών') ?>" required maxlength="100">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Περιγραφή</label>
+                            <label class="form-label fw-semibold"><?= _t('Description', 'Περιγραφή') ?></label>
                             <textarea class="form-control" name="description" rows="3"
-                                      placeholder="Σύντομη περιγραφή αρμοδιοτήτων..."><?= h($form['description']) ?></textarea>
+                                      placeholder="<?= _t('Short description of responsibilities...', 'Σύντομη περιγραφή αρμοδιοτήτων...') ?>"><?= h($form['description']) ?></textarea>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Χρώμα Badge</label>
+                            <label class="form-label fw-semibold"><?= _t('Badge Color', 'Χρώμα Badge') ?></label>
                             <div class="d-flex align-items-center gap-3">
                                 <input type="color" class="form-control form-control-color"
                                        id="colorPicker" name="color"
                                        value="<?= h($form['color']) ?>" style="width:60px;height:38px;">
                                 <span class="badge rounded-pill px-3 py-2 fs-6" id="badgePreview"
                                       style="background-color:<?= h($form['color']) ?>;color:#fff;">
-                                    <?= $form['name'] !== '' ? h($form['name']) : 'Προεπισκόπηση' ?>
+                                    <?= $form['name'] !== '' ? h($form['name']) : _t('Preview', 'Προεπισκόπηση') ?>
                                 </span>
                             </div>
                         </div>
 
                         <!-- Summary of selected permissions -->
                         <div class="border-top pt-3 mt-3">
-                            <div class="text-muted small mb-1">Επιλεγμένα δικαιώματα:</div>
+                            <div class="text-muted small mb-1"><?= _t('Selected permissions:', 'Επιλεγμένα δικαιώματα:') ?></div>
                             <div class="fw-bold fs-5" id="permCount">
                                 <?= count($form['permissions']) ?> / <?= count($allSlugs) ?>
                             </div>
@@ -181,21 +181,20 @@ include __DIR__ . '/includes/header.php';
             <div class="col-lg-8">
                 <div class="card border-0 shadow-sm">
                     <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold"><i class="bi bi-key me-2"></i>Δικαιώματα Πρόσβασης</span>
+                        <span class="fw-semibold"><i class="bi bi-key me-2"></i><?= _t('Access Permissions', 'Δικαιώματα Πρόσβασης') ?></span>
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-sm btn-outline-success" id="selectAll">
-                                <i class="bi bi-check2-all me-1"></i>Επιλογή Όλων
+                                <i class="bi bi-check2-all me-1"></i><?= _t('Select All', 'Επιλογή Όλων') ?>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="deselectAll">
-                                <i class="bi bi-x-lg me-1"></i>Αποεπιλογή Όλων
+                                <i class="bi bi-x-lg me-1"></i><?= _t('Deselect All', 'Αποεπιλογή Όλων') ?>
                             </button>
                         </div>
                     </div>
                     <div class="card-body">
                         <div class="alert alert-info py-2 mb-3">
                             <i class="bi bi-info-circle me-1"></i>
-                            Ο <strong>Διαχειριστής Συστήματος</strong> έχει πάντα πλήρη πρόσβαση ανεξαρτήτως ρόλου.
-                            Αυτές οι ρυθμίσεις ισχύουν για <strong>μέλη</strong> με τον επιλεγμένο ρόλο.
+                            <?= _t('The <strong>System Administrator</strong> always has full access regardless of role. These settings apply to <strong>members</strong> with the selected role.', 'Ο <strong>Διαχειριστής Συστήματος</strong> έχει πάντα πλήρη πρόσβαση ανεξαρτήτως ρόλου. Αυτές οι ρυθμίσεις ισχύουν για <strong>μέλη</strong> με τον επιλεγμένο ρόλο.') ?>
                         </div>
 
                         <?php foreach ($permissionMap as $section => $perms): ?>
@@ -206,7 +205,7 @@ include __DIR__ . '/includes/header.php';
                                     </h6>
                                     <button type="button" class="btn btn-xs btn-link text-muted p-0 section-toggle"
                                             data-section="<?= h($section) ?>">
-                                        Επιλογή ενότητας
+                                        <?= _t('Toggle section', 'Επιλογή ενότητας') ?>
                                     </button>
                                 </div>
                                 <div class="row g-2">
@@ -241,9 +240,9 @@ include __DIR__ . '/includes/header.php';
         <div class="mt-4 d-flex gap-2">
             <button type="submit" class="btn btn-primary px-4">
                 <i class="bi bi-check-lg me-1"></i>
-                <?= $isEdit ? 'Αποθήκευση Αλλαγών' : 'Δημιουργία Ρόλου' ?>
+                <?= $isEdit ? _t('Save Changes', 'Αποθήκευση Αλλαγών') : _t('Create Role', 'Δημιουργία Ρόλου') ?>
             </button>
-            <a href="roles.php" class="btn btn-secondary px-4">Ακύρωση</a>
+            <a href="roles.php" class="btn btn-secondary px-4"><?= _t('Cancel', 'Ακύρωση') ?></a>
         </div>
     </form>
 </div>
@@ -262,7 +261,7 @@ include __DIR__ . '/includes/header.php';
         badgePreview.style.backgroundColor = colorPicker.value;
     });
     nameInput.addEventListener('input', () => {
-        badgePreview.textContent = nameInput.value || 'Προεπισκόπηση';
+        badgePreview.textContent = nameInput.value || <?= json_encode(_t('Preview', 'Προεπισκόπηση'), JSON_UNESCAPED_UNICODE) ?>;
     });
 
     // Update permission counter + highlight

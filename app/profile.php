@@ -6,7 +6,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Το Προφίλ μου';
+$pageTitle = _t('My Profile', 'Το Προφίλ μου');
 $user = getCurrentUser();
 require_once __DIR__ . '/includes/subscription-iris.php';
 
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'prepare_iris_re
     verifyCsrf();
     $currentSub = dbFetchOne("SELECT * FROM member_subscriptions WHERE user_id = ? ORDER BY expiry_date DESC, id DESC LIMIT 1", [$user['id']]);
     if (!subscriptionIrisIsEligible($currentSub)) {
-        setFlash('error', 'Η ανανέωση IRIS δεν είναι διαθέσιμη αυτή τη στιγμή.');
+        setFlash('error', _t('IRIS renewal is not available right now.', 'Η ανανέωση IRIS δεν είναι διαθέσιμη αυτή τη στιγμή.'));
         redirect('profile.php#subscription');
     }
     $years = max(1, min(10, (int) post('coverage_years', 1)));
@@ -26,18 +26,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'report_iris_pay
     verifyCsrf();
     $pendingRequest = subscriptionIrisLatestRequest((int) $user['id']);
     if (!$pendingRequest || $pendingRequest['status'] !== 'PREPARED') {
-        setFlash('error', 'Δεν υπάρχει ενεργό αίτημα ανανέωσης προς αναφορά.');
+        setFlash('error', _t('There is no active renewal request to report.', 'Δεν υπάρχει ενεργό αίτημα ανανέωσης προς αναφορά.'));
         redirect('profile.php#subscription');
     }
     subscriptionIrisReportPayment((int) $user['id']);
-    setFlash('success', 'Ευχαριστούμε! Ενημερώσαμε τους διαχειριστές, θα καταχωρηθεί σύντομα.');
+    setFlash('success', _t('Thank you! We have notified the administrators, it will be recorded shortly.', 'Ευχαριστούμε! Ενημερώσαμε τους διαχειριστές, θα καταχωρηθεί σύντομα.'));
     redirect('profile.php#subscription');
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && post('action') === 'cancel_iris_request') {
     verifyCsrf();
     if (subscriptionIrisCancelRequest((int) $user['id'])) {
-        setFlash('success', 'Το αίτημα ανανέωσης ακυρώθηκε.');
+        setFlash('success', _t('Renewal request cancelled.', 'Το αίτημα ανανέωσης ακυρώθηκε.'));
     }
     redirect('profile.php#subscription');
 }
@@ -115,7 +115,7 @@ if (isPost()) {
             $phone = post('phone');
             
             if (empty($name)) {
-                $errors[] = 'Το όνομα είναι υποχρεωτικό.';
+                $errors[] = _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.');
             }
             
             if (empty($errors)) {
@@ -163,7 +163,7 @@ if (isPost()) {
                 }
                 
                 logAudit('update_profile', 'users', $user['id']);
-                $success = 'Το προφίλ ενημερώθηκε επιτυχώς.';
+                $success = _t('Profile updated successfully.', 'Το προφίλ ενημερώθηκε επιτυχώς.');
                 
                 // Refresh data
                 $user = dbFetchOne("SELECT * FROM users WHERE id = ?", [$user['id']]);
@@ -177,15 +177,15 @@ if (isPost()) {
             $confirmPass = $_POST['confirm_password'] ?? '';
             
             if (empty($currentPass) || empty($newPass)) {
-                $errors[] = 'Συμπληρώστε όλα τα πεδία.';
+                $errors[] = _t('Please fill in all fields.', 'Συμπληρώστε όλα τα πεδία.');
             } elseif ($newPass !== $confirmPass) {
-                $errors[] = 'Οι νέοι κωδικοί δεν ταιριάζουν.';
+                $errors[] = _t('New passwords do not match.', 'Οι νέοι κωδικοί δεν ταιριάζουν.');
             } elseif (strlen($newPass) < 6) {
-                $errors[] = 'Ο νέος κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+                $errors[] = _t('New password must be at least 6 characters.', 'Ο νέος κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
             } else {
                 $result = updatePassword($user['id'], $currentPass, $newPass);
                 if ($result['success']) {
-                    $success = 'Ο κωδικός άλλαξε επιτυχώς.';
+                    $success = _t('Password changed successfully.', 'Ο κωδικός άλλαξε επιτυχώς.');
                 } else {
                     $errors[] = $result['message'];
                 }
@@ -201,9 +201,9 @@ if (isPost()) {
                 finfo_close($finfo);
 
                 if (!in_array($mime, $allowedMime)) {
-                    $errors[] = 'Επιτρέπονται μόνο αρχεία εικόνας (JPG, PNG, GIF, WebP).';
+                    $errors[] = _t('Only image files are allowed (JPG, PNG, GIF, WebP).', 'Επιτρέπονται μόνο αρχεία εικόνας (JPG, PNG, GIF, WebP).');
                 } elseif ($file['size'] > 5 * 1024 * 1024) {
-                    $errors[] = 'Το αρχείο δεν μπορεί να είναι μεγαλύτερο από 5MB.';
+                    $errors[] = _t('File cannot be larger than 5MB.', 'Το αρχείο δεν μπορεί να είναι μεγαλύτερο από 5MB.');
                 } else {
                     $src = match($mime) {
                         'image/jpeg' => imagecreatefromjpeg($file['tmp_name']),
@@ -233,9 +233,9 @@ if (isPost()) {
                         dbExecute("UPDATE users SET profile_photo = ?, updated_at = NOW() WHERE id = ?", [$filename, $user['id']]);
                         logAudit('update_photo', 'users', $user['id']);
                         $user = dbFetchOne("SELECT * FROM users WHERE id = ?", [$user['id']]);
-                        $success = 'Η φωτογραφία προφίλ ενημερώθηκε.';
+                        $success = _t('Profile photo updated.', 'Η φωτογραφία προφίλ ενημερώθηκε.');
                     } else {
-                        $errors[] = 'Αδυναμία επεξεργασίας της εικόνας.';
+                        $errors[] = _t('Unable to process the image.', 'Αδυναμία επεξεργασίας της εικόνας.');
                     }
                 }
             } elseif (post('delete_photo') === '1') {
@@ -246,7 +246,7 @@ if (isPost()) {
                 dbExecute("UPDATE users SET profile_photo = NULL, updated_at = NOW() WHERE id = ?", [$user['id']]);
                 logAudit('delete_photo', 'users', $user['id']);
                 $user = dbFetchOne("SELECT * FROM users WHERE id = ?", [$user['id']]);
-                $success = 'Η φωτογραφία διαγράφηκε.';
+                $success = _t('Photo deleted.', 'Η φωτογραφία διαγράφηκε.');
             }
             break;
     }
@@ -383,8 +383,8 @@ include __DIR__ . '/includes/header.php';
             <div class="mt-1">
                 <?= roleBadge($user['role']) ?>
                 <?= memberTypeBadge($user['member_type'] ?? VTYPE_RESCUER) ?>
-                <span class="badge bg-light text-dark ms-1" style="font-size:.72rem"><i class="bi bi-calendar3 me-1"></i>Μέλος από <?= formatDate($user['created_at']) ?></span>
-                <a href="member-report.php?id=<?= $user['id'] ?>" target="_blank" class="badge bg-info text-white ms-1 text-decoration-none" style="font-size:.72rem"><i class="bi bi-file-earmark-text me-1"></i>Αναφορά</a>
+                <span class="badge bg-light text-dark ms-1" style="font-size:.72rem"><i class="bi bi-calendar3 me-1"></i><?= _t('Member since', 'Μέλος από') ?> <?= formatDate($user['created_at']) ?></span>
+                <a href="member-report.php?id=<?= $user['id'] ?>" target="_blank" class="badge bg-info text-white ms-1 text-decoration-none" style="font-size:.72rem"><i class="bi bi-file-earmark-text me-1"></i><?= _t('Report', 'Αναφορά') ?></a>
             </div>
         </div>
     </div>
@@ -411,13 +411,13 @@ include __DIR__ . '/includes/header.php';
         <div class="d-flex justify-content-between align-items-center mb-2">
             <div>
                 <i class="bi bi-hospital text-<?= $tepColor ?> me-1"></i>
-                <strong>Ώρες Τ.Ε.Π.</strong>
-                <span class="text-muted ms-2 d-none d-md-inline">(στόχος: <?= $tepGoal ?> ώρες)</span>
+                <strong><?= _t('ER Hours', 'Ώρες Τ.Ε.Π.') ?></strong>
+                <span class="text-muted ms-2 d-none d-md-inline">(<?= _t('goal:', 'στόχος:') ?> <?= $tepGoal ?> <?= _t('hours', 'ώρες') ?>)</span>
             </div>
             <div>
                 <span class="badge bg-<?= $tepColor ?> fs-6"><?= round($tepHours, 1) ?> / <?= $tepGoal ?></span>
                 <?php if ($tepHours >= $tepGoal): ?>
-                    <i class="bi bi-check-circle-fill text-success ms-1" title="Πληροί την προϋπόθεση!"></i>
+                    <i class="bi bi-check-circle-fill text-success ms-1" title="<?= _t('Requirement met!', 'Πληροί την προϋπόθεση!') ?>"></i>
                 <?php endif; ?>
             </div>
         </div>
@@ -429,9 +429,9 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
         <?php if ($tepHours < $tepGoal): ?>
-            <small class="text-muted mt-1 d-block">Απομένουν <strong><?= round($tepGoal - $tepHours, 1) ?></strong> ώρες Τ.Ε.Π. για ολοκλήρωση</small>
+            <small class="text-muted mt-1 d-block"><?= _t('<strong>' . round($tepGoal - $tepHours, 1) . '</strong> ER hours remaining to complete', 'Απομένουν <strong>' . round($tepGoal - $tepHours, 1) . '</strong> ώρες Τ.Ε.Π. για ολοκλήρωση') ?></small>
         <?php else: ?>
-            <small class="text-success mt-1 d-block"><i class="bi bi-check-lg"></i> Έχετε ολοκληρώσει τις απαιτούμενες ώρες Τ.Ε.Π.!</small>
+            <small class="text-success mt-1 d-block"><i class="bi bi-check-lg"></i> <?= _t('You have completed the required ER hours!', 'Έχετε ολοκληρώσει τις απαιτούμενες ώρες Τ.Ε.Π.!') ?></small>
         <?php endif; ?>
     </div>
 </div>
@@ -445,7 +445,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="stat-icon" style="background:var(--primary-gradient)"><i class="bi bi-calendar2-check"></i></div>
                 <div>
                     <div class="stat-value text-dark"><?= $stats['total_shifts'] ?></div>
-                    <small class="text-muted">Κύκλοι Συμμετοχών</small>
+                    <small class="text-muted"><?= _t('Shifts', 'Κύκλοι Συμμετοχών') ?></small>
                 </div>
             </div>
         </div>
@@ -456,7 +456,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="stat-icon" style="background:linear-gradient(135deg,#06b6d4,#0891b2)"><i class="bi bi-clock-history"></i></div>
                 <div>
                     <div class="stat-value text-dark"><?= number_format($stats['total_hours'], 1) ?></div>
-                    <small class="text-muted">Ώρες</small>
+                    <small class="text-muted"><?= _t('Hours', 'Ώρες') ?></small>
                 </div>
             </div>
         </div>
@@ -468,7 +468,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="stat-icon" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><i class="bi bi-star-fill"></i></div>
                 <div>
                     <div class="stat-value text-dark"><?= number_format($user['total_points']) ?></div>
-                    <small class="text-muted">Πόντοι</small>
+                    <small class="text-muted"><?= _t('Points', 'Πόντοι') ?></small>
                 </div>
             </div>
         </div>
@@ -481,7 +481,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="stat-icon" style="background:linear-gradient(135deg,#ef4444,#dc2626)"><i class="bi bi-trophy"></i></div>
                 <div>
                     <div class="stat-value text-dark"><?= $stats['achievements'] ?></div>
-                    <small class="text-muted">Επιτεύγματα</small>
+                    <small class="text-muted"><?= _t('Achievements', 'Επιτεύγματα') ?></small>
                 </div>
             </div>
         </div>
@@ -493,9 +493,9 @@ include __DIR__ . '/includes/header.php';
 <?php if (!empty($examAttempts)): ?>
 <div class="card pp-card accent-warning mb-4">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0"><i class="bi bi-award text-warning me-2"></i>Ιστορικό Διαγωνισμάτων</h5>
+        <h5 class="mb-0"><i class="bi bi-award text-warning me-2"></i><?= _t('Exam History', 'Ιστορικό Διαγωνισμάτων') ?></h5>
         <a href="training-exams.php" class="btn btn-sm btn-primary">
-            <i class="bi bi-arrow-right"></i> Όλα τα Διαγωνίσματα
+            <i class="bi bi-arrow-right"></i> <?= _t('All Exams', 'Όλα τα Διαγωνίσματα') ?>
         </a>
     </div>
     <div class="card-body">
@@ -503,13 +503,13 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover">
                 <thead>
                     <tr>
-                        <th>Διαγώνισμα</th>
-                        <th>Κατηγορία</th>
-                        <th>Βαθμός</th>
-                        <th>Ποσοστό</th>
-                        <th>Αποτέλεσμα</th>
-                        <th>Ημερομηνία</th>
-                        <th>Ενέργειες</th>
+                        <th><?= _t('Exam', 'Διαγώνισμα') ?></th>
+                        <th><?= _t('Category', 'Κατηγορία') ?></th>
+                        <th><?= _t('Score', 'Βαθμός') ?></th>
+                        <th><?= _t('Percentage', 'Ποσοστό') ?></th>
+                        <th><?= _t('Result', 'Αποτέλεσμα') ?></th>
+                        <th><?= _t('Date', 'Ημερομηνία') ?></th>
+                        <th><?= _t('Actions', 'Ενέργειες') ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -537,21 +537,21 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td>
                                 <?php if ($attempt['passed']): ?>
-                                    <span class="badge bg-success">Επιτυχία</span>
+                                    <span class="badge bg-success"><?= _t('Passed', 'Επιτυχία') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-danger">Αποτυχία</span>
+                                    <span class="badge bg-danger"><?= _t('Failed', 'Αποτυχία') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <?= formatDateTime($attempt['completed_at']) ?>
                                 <?php if ($attempt['time_taken_seconds']): ?>
                                     <?php $mins = floor($attempt['time_taken_seconds'] / 60); $secs = $attempt['time_taken_seconds'] % 60; ?>
-                                    <br><small class="text-muted"><?= $mins ?>λ <?= $secs ?>δ</small>
+                                    <br><small class="text-muted"><?= $mins ?><?= _t('m', 'λ') ?> <?= $secs ?><?= _t('s', 'δ') ?></small>
                                 <?php endif; ?>
                             </td>
                             <td>
                                 <a href="exam-results.php?attempt_id=<?= $attempt['id'] ?>" class="btn btn-sm btn-info">
-                                    <i class="bi bi-eye"></i> Προβολή
+                                    <i class="bi bi-eye"></i> <?= _t('View', 'Προβολή') ?>
                                 </a>
                             </td>
                         </tr>
@@ -576,21 +576,21 @@ include __DIR__ . '/includes/header.php';
         ?>
         <div class="card mb-4" id="subscription">
             <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <h5 class="mb-0"><i class="bi bi-cash-coin text-<?= $subColor ?> me-2"></i>Ετήσια Συνδρομή</h5>
+                <h5 class="mb-0"><i class="bi bi-cash-coin text-<?= $subColor ?> me-2"></i><?= _t('Annual Subscription', 'Ετήσια Συνδρομή') ?></h5>
                 <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#myPaymentHistoryModal">
-                    <i class="bi bi-clock-history me-1"></i>Πληρωμές <span class="badge text-bg-primary ms-1"><?= count($subscriptionHistory) ?></span>
+                    <i class="bi bi-clock-history me-1"></i><?= _t('Payments', 'Πληρωμές') ?> <span class="badge text-bg-primary ms-1"><?= count($subscriptionHistory) ?></span>
                 </button>
             </div>
             <div class="card-body">
                 <?php if (!$mySubscription): ?>
-                <div class="alert alert-warning mb-0">Δεν υπάρχει καταχωρημένη ετήσια συνδρομή.</div>
+                <div class="alert alert-warning mb-0"><?= _t('No annual subscription recorded.', 'Δεν υπάρχει καταχωρημένη ετήσια συνδρομή.') ?></div>
                 <?php else: ?>
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <strong>Λήξη: <?= h(formatDate($mySubscription['expiry_date'])) ?></strong>
-                    <span class="badge bg-<?= $subColor ?>"><?= $subDaysLeft < 0 ? 'Ληγμένη' : $subDaysLeft . ' ημέρες' ?></span>
+                    <strong><?= _t('Expires:', 'Λήξη:') ?> <?= h(formatDate($mySubscription['expiry_date'])) ?></strong>
+                    <span class="badge bg-<?= $subColor ?>"><?= $subDaysLeft < 0 ? _t('Expired', 'Ληγμένη') : $subDaysLeft . ' ' . _t('days', 'ημέρες') ?></span>
                 </div>
                 <div class="progress mb-2" style="height:8px"><div class="progress-bar bg-<?= $subColor ?>" style="width:<?= max(0, min(100, (int) round((($subDaysLeft ?? 0) / 365) * 100))) ?>%"></div></div>
-                <div class="small text-muted">Τελευταία πληρωμή: <?= h(formatDate($mySubscription['payment_date'])) ?></div>
+                <div class="small text-muted"><?= _t('Last payment:', 'Τελευταία πληρωμή:') ?> <?= h(formatDate($mySubscription['payment_date'])) ?></div>
                 <?php endif; ?>
 
                 <?php if ($canIrisRenew): ?>
@@ -598,35 +598,35 @@ include __DIR__ . '/includes/header.php';
                 <?php if ($myIrisRequest && in_array($myIrisRequest['status'], ['PREPARED', 'REPORTED', 'SEEN'], true)): ?>
                     <?php if ($myIrisRequest['status'] === 'PREPARED'): ?>
                     <div class="alert alert-info">
-                        Ετοίμασες ανανέωση <?= (int) $myIrisRequest['coverage_years'] ?> έτος/η, <?= number_format((float) $myIrisRequest['total_amount'], 2) ?>€.
-                        Πλήρωσε μέσω IRIS<?php if (subscriptionIrisTaxId()): ?> στο ΑΦΜ <strong><?= h(subscriptionIrisTaxId()) ?></strong><?php endif; ?><?php if (subscriptionIrisPhone()): ?><?= subscriptionIrisTaxId() ? ' ή στο τηλέφωνο ' : ' στο τηλέφωνο ' ?><strong><?= h(subscriptionIrisPhone()) ?></strong><?php endif; ?>, μετά πάτησε το κουμπί παρακάτω.
+                        <?= _t('You prepared a renewal for ' . (int) $myIrisRequest['coverage_years'] . ' year(s), €' . number_format((float) $myIrisRequest['total_amount'], 2) . '.', 'Ετοίμασες ανανέωση ' . (int) $myIrisRequest['coverage_years'] . ' έτος/η, ' . number_format((float) $myIrisRequest['total_amount'], 2) . '€.') ?>
+                        <?= _t('Pay via IRIS', 'Πλήρωσε μέσω IRIS') ?><?php if (subscriptionIrisTaxId()): ?> <?= _t('to Tax ID', 'στο ΑΦΜ') ?> <strong><?= h(subscriptionIrisTaxId()) ?></strong><?php endif; ?><?php if (subscriptionIrisPhone()): ?><?= subscriptionIrisTaxId() ? _t(' or to phone ', ' ή στο τηλέφωνο ') : _t(' to phone ', ' στο τηλέφωνο ') ?><strong><?= h(subscriptionIrisPhone()) ?></strong><?php endif; ?><?= _t(', then press the button below.', ', μετά πάτησε το κουμπί παρακάτω.') ?>
                         <form method="post" class="mt-2">
                             <?= csrfField() ?>
                             <input type="hidden" name="action" value="report_iris_payment">
-                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Πλήρωσα</button>
+                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i><?= _t('I Have Paid', 'Πλήρωσα') ?></button>
                         </form>
                         <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-bs-toggle="modal" data-bs-target="#irisRenewalModal">
-                            <i class="bi bi-pencil me-1"></i>Αλλαγή ετών κάλυψης
+                            <i class="bi bi-pencil me-1"></i><?= _t('Change coverage years', 'Αλλαγή ετών κάλυψης') ?>
                         </button>
-                        <form method="post" class="mt-2 d-inline" onsubmit="return confirm('Ακύρωση του αιτήματος ανανέωσης;');">
+                        <form method="post" class="mt-2 d-inline" onsubmit="return confirm('<?= _t('Cancel the renewal request?', 'Ακύρωση του αιτήματος ανανέωσης;') ?>');">
                             <?= csrfField() ?>
                             <input type="hidden" name="action" value="cancel_iris_request">
-                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Ακύρωση</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i><?= _t('Cancel', 'Ακύρωση') ?></button>
                         </form>
                     </div>
                     <?php else: ?>
                     <div class="alert alert-secondary">
-                        Η αναφορά πληρωμής σου στάλθηκε<?= $myIrisRequest['status'] === 'SEEN' ? ' και ειδοποιήθηκε ο διαχειριστής' : '' ?>. Θα καταχωρηθεί σύντομα.
-                        <form method="post" class="mt-2 d-inline" onsubmit="return confirm('Ακύρωση του αιτήματος ανανέωσης;');">
+                        <?= _t('Your payment report has been sent', 'Η αναφορά πληρωμής σου στάλθηκε') ?><?= $myIrisRequest['status'] === 'SEEN' ? _t(' and the administrator was notified', ' και ειδοποιήθηκε ο διαχειριστής') : '' ?>. <?= _t('It will be recorded shortly.', 'Θα καταχωρηθεί σύντομα.') ?>
+                        <form method="post" class="mt-2 d-inline" onsubmit="return confirm('<?= _t('Cancel the renewal request?', 'Ακύρωση του αιτήματος ανανέωσης;') ?>');">
                             <?= csrfField() ?>
                             <input type="hidden" name="action" value="cancel_iris_request">
-                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Ακύρωση</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i><?= _t('Cancel', 'Ακύρωση') ?></button>
                         </form>
                     </div>
                     <?php endif; ?>
                 <?php else: ?>
                     <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#irisRenewalModal">
-                        <i class="bi bi-phone-vibrate me-1"></i>Ανανέωση με IRIS
+                        <i class="bi bi-phone-vibrate me-1"></i><?= _t('Renew with IRIS', 'Ανανέωση με IRIS') ?>
                     </button>
                 <?php endif; ?>
                 <?php endif; ?>
@@ -640,25 +640,25 @@ include __DIR__ . '/includes/header.php';
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="prepare_iris_renewal">
                         <div class="modal-header">
-                            <h5 class="modal-title"><i class="bi bi-phone-vibrate me-2"></i>Ανανέωση με IRIS</h5>
+                            <h5 class="modal-title"><i class="bi bi-phone-vibrate me-2"></i><?= _t('Renew with IRIS', 'Ανανέωση με IRIS') ?></h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body">
                             <div class="mb-3">
-                                <label class="form-label">Έτη ανανέωσης</label>
+                                <label class="form-label"><?= _t('Renewal years', 'Έτη ανανέωσης') ?></label>
                                 <select class="form-select" name="coverage_years" id="irisCoverageYears" onchange="document.getElementById('irisAmountPreview').textContent = (this.value * <?= subscriptionIrisAnnualAmount() ?>).toFixed(2);">
                                     <?php for ($y = 1; $y <= 3; $y++): ?>
-                                    <option value="<?= $y ?>"><?= $y ?> έτος/η</option>
+                                    <option value="<?= $y ?>"><?= $y ?> <?= _t('year(s)', 'έτος/η') ?></option>
                                     <?php endfor; ?>
                                 </select>
                             </div>
-                            <p>Ποσό: <strong><span id="irisAmountPreview"><?= number_format(subscriptionIrisAnnualAmount(), 2) ?></span>€</strong></p>
-                            <?php if (subscriptionIrisTaxId()): ?><p class="mb-1">ΑΦΜ IRIS: <strong><?= h(subscriptionIrisTaxId()) ?></strong></p><?php endif; ?>
-                            <?php if (subscriptionIrisPhone()): ?><p class="mb-0">Τηλέφωνο IRIS: <strong><?= h(subscriptionIrisPhone()) ?></strong></p><?php endif; ?>
+                            <p><?= _t('Amount:', 'Ποσό:') ?> <strong><span id="irisAmountPreview"><?= number_format(subscriptionIrisAnnualAmount(), 2) ?></span>€</strong></p>
+                            <?php if (subscriptionIrisTaxId()): ?><p class="mb-1"><?= _t('IRIS Tax ID:', 'ΑΦΜ IRIS:') ?> <strong><?= h(subscriptionIrisTaxId()) ?></strong></p><?php endif; ?>
+                            <?php if (subscriptionIrisPhone()): ?><p class="mb-0"><?= _t('IRIS Phone:', 'Τηλέφωνο IRIS:') ?> <strong><?= h(subscriptionIrisPhone()) ?></strong></p><?php endif; ?>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Άκυρο</button>
-                            <button type="submit" class="btn btn-primary">Συνέχεια</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Άκυρο') ?></button>
+                            <button type="submit" class="btn btn-primary"><?= _t('Continue', 'Συνέχεια') ?></button>
                         </div>
                     </form>
                 </div>
@@ -669,7 +669,7 @@ include __DIR__ . '/includes/header.php';
         $paymentHistoryRows = $subscriptionHistory;
         $paymentHistoryModalId = 'myPaymentHistoryModal';
         $paymentReceiptModalId = 'myPaymentReceiptModal';
-        $paymentHistoryTitle = 'Οι πληρωμές συνδρομής μου';
+        $paymentHistoryTitle = _t('My subscription payments', 'Οι πληρωμές συνδρομής μου');
         include __DIR__ . '/includes/subscription-payment-history-modal.php';
         ?>
         <?php endif; ?>
@@ -677,7 +677,7 @@ include __DIR__ . '/includes/header.php';
         <!-- Profile Form -->
         <div class="card pp-card accent-primary mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-person-vcard text-primary me-2"></i>Στοιχεία Προφίλ</h5>
+                <h5 class="mb-0"><i class="bi bi-person-vcard text-primary me-2"></i><?= _t('Profile Details', 'Στοιχεία Προφίλ') ?></h5>
             </div>
             <div class="card-body">
                 <form method="post">
@@ -686,7 +686,7 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Ονοματεπώνυμο *</label>
+                            <label class="form-label"><?= _t('Full Name', 'Ονοματεπώνυμο') ?> *</label>
                             <input type="text" class="form-control" name="name" value="<?= h($user['name']) ?>" required>
                         </div>
                         <div class="col-md-6 mb-3">
@@ -697,11 +697,11 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Τηλέφωνο</label>
+                            <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                             <input type="tel" class="form-control" name="phone" value="<?= h($user['phone']) ?>">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Ομάδα Αίματος</label>
+                            <label class="form-label"><?= _t('Blood Type', 'Ομάδα Αίματος') ?></label>
                             <select class="form-select" name="blood_type">
                                 <option value="">-</option>
                                 <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'] as $bt): ?>
@@ -712,66 +712,66 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Σύντομο Βιογραφικό</label>
+                        <label class="form-label"><?= _t('Short Bio', 'Σύντομο Βιογραφικό') ?></label>
                         <textarea class="form-control" name="bio" rows="3"><?= h($profile['bio'] ?? '') ?></textarea>
                     </div>
                     
                     <hr>
-                    <h6 class="mb-3">Διεύθυνση</h6>
+                    <h6 class="mb-3"><?= _t('Address', 'Διεύθυνση') ?></h6>
                     
                     <div class="mb-3">
-                        <label class="form-label">Διεύθυνση</label>
+                        <label class="form-label"><?= _t('Address', 'Διεύθυνση') ?></label>
                         <input type="text" class="form-control" name="address" value="<?= h($profile['address'] ?? '') ?>">
                     </div>
                     
                     <div class="row">
                         <div class="col-md-8 mb-3">
-                            <label class="form-label">Πόλη</label>
+                            <label class="form-label"><?= _t('City', 'Πόλη') ?></label>
                             <input type="text" class="form-control" name="city" value="<?= h($profile['city'] ?? '') ?>">
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">Τ.Κ.</label>
+                            <label class="form-label"><?= _t('Postal Code', 'Τ.Κ.') ?></label>
                             <input type="text" class="form-control" name="postal_code" value="<?= h($profile['postal_code'] ?? '') ?>">
                         </div>
                     </div>
                     
                     <hr>
-                    <h6 class="mb-3">Επαφή Έκτακτης Ανάγκης</h6>
+                    <h6 class="mb-3"><?= _t('Emergency Contact', 'Επαφή Έκτακτης Ανάγκης') ?></h6>
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Όνομα</label>
+                            <label class="form-label"><?= _t('Name', 'Όνομα') ?></label>
                             <input type="text" class="form-control" name="emergency_contact_name" value="<?= h($profile['emergency_contact_name'] ?? '') ?>">
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Τηλέφωνο</label>
+                            <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                             <input type="tel" class="form-control" name="emergency_contact_phone" value="<?= h($profile['emergency_contact_phone'] ?? '') ?>">
                         </div>
                     </div>
                     
                     <hr>
-                    <h6 class="mb-3">Διαθεσιμότητα & Ικανότητες</h6>
+                    <h6 class="mb-3"><?= _t('Availability & Skills', 'Διαθεσιμότητα & Ικανότητες') ?></h6>
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="available_weekdays" id="weekdays" 
                                        <?= ($profile['available_weekdays'] ?? 1) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="weekdays">Καθημερινές</label>
+                                <label class="form-check-label" for="weekdays"><?= _t('Weekdays', 'Καθημερινές') ?></label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="available_weekends" id="weekends"
                                        <?= ($profile['available_weekends'] ?? 1) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="weekends">Σαββατοκύριακα</label>
+                                <label class="form-check-label" for="weekends"><?= _t('Weekends', 'Σαββατοκύριακα') ?></label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="available_nights" id="nights"
                                        <?= ($profile['available_nights'] ?? 0) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="nights">Νυχτερινές</label>
+                                <label class="form-check-label" for="nights"><?= _t('Nights', 'Νυχτερινές') ?></label>
                             </div>
                         </div>
                     </div>
@@ -781,30 +781,30 @@ include __DIR__ . '/includes/header.php';
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="has_driving_license" id="license"
                                        <?= ($profile['has_driving_license'] ?? 0) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="license">Έχω δίπλωμα οδήγησης</label>
+                                <label class="form-check-label" for="license"><?= _t('I have a driving license', 'Έχω δίπλωμα οδήγησης') ?></label>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="has_first_aid" id="firstaid"
                                        <?= ($profile['has_first_aid'] ?? 0) ? 'checked' : '' ?>>
-                                <label class="form-check-label" for="firstaid">Πιστοποίηση Πρώτων Βοηθειών</label>
+                                <label class="form-check-label" for="firstaid"><?= _t('First Aid Certification', 'Πιστοποίηση Πρώτων Βοηθειών') ?></label>
                             </div>
                         </div>
                     </div>
                     
                     <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-check-lg me-1"></i>Αποθήκευση
+                        <i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
                     </button>
                 </form>
             </div>
         </div>
 
         <?php if (!empty($activeBookings)): ?>
-        <!-- Χρεωμένα Υλικά -->
+        <!-- Assigned Equipment -->
         <div class="card pp-card accent-primary mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-box-seam text-primary me-2"></i>Χρεωμένα Υλικά</h5>
+                <h5 class="mb-0"><i class="bi bi-box-seam text-primary me-2"></i><?= _t('Assigned Equipment', 'Χρεωμένα Υλικά') ?></h5>
                 <span class="badge bg-primary rounded-pill"><?= count($activeBookings) ?></span>
             </div>
             <div class="card-body p-0">
@@ -813,10 +813,10 @@ include __DIR__ . '/includes/header.php';
                         <thead class="table-light">
                             <tr>
                                 <th>Barcode</th>
-                                <th>Υλικό</th>
-                                <th>Ημ. Χρέωσης</th>
-                                <th>Αναμ. Επιστροφή</th>
-                                <th>Κατάσταση</th>
+                                <th><?= _t('Item', 'Υλικό') ?></th>
+                                <th><?= _t('Checked Out', 'Ημ. Χρέωσης') ?></th>
+                                <th><?= _t('Expected Return', 'Αναμ. Επιστροφή') ?></th>
+                                <th><?= _t('Status', 'Κατάσταση') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -844,9 +844,9 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td>
                                     <?php if ($overdue): ?>
-                                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Εκπρόθεσμη</span>
+                                        <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i><?= _t('Overdue', 'Εκπρόθεσμη') ?></span>
                                     <?php else: ?>
-                                        <span class="badge bg-primary">Ενεργή</span>
+                                        <span class="badge bg-primary"><?= _t('Active', 'Ενεργή') ?></span>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -863,12 +863,12 @@ include __DIR__ . '/includes/header.php';
         <!-- Profile Photo -->
         <div class="card pp-card accent-primary mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-camera text-primary me-2"></i>Φωτογραφία Προφίλ</h5>
+                <h5 class="mb-0"><i class="bi bi-camera text-primary me-2"></i><?= _t('Profile Photo', 'Φωτογραφία Προφίλ') ?></h5>
             </div>
             <div class="card-body text-center">
                 <?php if (!empty($user['profile_photo']) && file_exists(__DIR__ . '/uploads/avatars/' . $user['profile_photo'])): ?>
                     <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($user['profile_photo']) ?>?t=<?= time() ?>"
-                         class="rounded-circle mb-3" style="width:120px;height:120px;object-fit:cover;" alt="Φωτογραφία Προφίλ">
+                         class="rounded-circle mb-3" style="width:120px;height:120px;object-fit:cover;" alt="<?= h(_t('Profile Photo', 'Φωτογραφία Προφίλ')) ?>">
                 <?php else: ?>
                     <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-3"
                          style="width:120px;height:120px;font-size:3rem;">
@@ -881,10 +881,10 @@ include __DIR__ . '/includes/header.php';
                     <input type="hidden" name="action" value="update_photo">
                     <div class="mb-2">
                         <input type="file" class="form-control form-control-sm" name="photo" accept="image/*" required>
-                        <div class="form-text">JPG, PNG, GIF, WebP — μέγιστο 5MB</div>
+                        <div class="form-text"><?= _t('JPG, PNG, GIF, WebP — max 5MB', 'JPG, PNG, GIF, WebP — μέγιστο 5MB') ?></div>
                     </div>
                     <button type="submit" class="btn btn-primary btn-sm w-100">
-                        <i class="bi bi-upload me-1"></i>Ανέβασμα
+                        <i class="bi bi-upload me-1"></i><?= _t('Upload', 'Ανέβασμα') ?>
                     </button>
                 </form>
 
@@ -894,8 +894,8 @@ include __DIR__ . '/includes/header.php';
                         <input type="hidden" name="action" value="update_photo">
                         <input type="hidden" name="delete_photo" value="1">
                         <button type="submit" class="btn btn-outline-danger btn-sm w-100"
-                                onclick="return confirm('Διαγραφή φωτογραφίας;')">
-                            <i class="bi bi-trash me-1"></i>Διαγραφή
+                                onclick="return confirm('<?= _t('Delete photo?', 'Διαγραφή φωτογραφίας;') ?>')">
+                            <i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?>
                         </button>
                     </form>
                 <?php endif; ?>
@@ -905,7 +905,7 @@ include __DIR__ . '/includes/header.php';
         <!-- Change Password -->
         <div class="card pp-card accent-danger mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-lock text-danger me-2"></i>Αλλαγή Κωδικού</h5>
+                <h5 class="mb-0"><i class="bi bi-lock text-danger me-2"></i><?= _t('Change Password', 'Αλλαγή Κωδικού') ?></h5>
             </div>
             <div class="card-body">
                 <form method="post">
@@ -913,19 +913,19 @@ include __DIR__ . '/includes/header.php';
                     <input type="hidden" name="action" value="update_password">
                     
                     <div class="mb-3">
-                        <label class="form-label">Τρέχων Κωδικός</label>
+                        <label class="form-label"><?= _t('Current Password', 'Τρέχων Κωδικός') ?></label>
                         <input type="password" class="form-control" name="current_password" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Νέος Κωδικός</label>
+                        <label class="form-label"><?= _t('New Password', 'Νέος Κωδικός') ?></label>
                         <input type="password" class="form-control" name="new_password" minlength="6" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Επιβεβαίωση</label>
+                        <label class="form-label"><?= _t('Confirm Password', 'Επιβεβαίωση') ?></label>
                         <input type="password" class="form-control" name="confirm_password" required>
                     </div>
                     <button type="submit" class="btn btn-warning w-100">
-                        <i class="bi bi-key me-1"></i>Αλλαγή Κωδικού
+                        <i class="bi bi-key me-1"></i><?= _t('Change Password', 'Αλλαγή Κωδικού') ?>
                     </button>
                 </form>
             </div>
@@ -938,7 +938,7 @@ include __DIR__ . '/includes/header.php';
                 <?= roleBadge($user['role']) ?>
                 <?= memberTypeBadge($user['member_type'] ?? VTYPE_RESCUER) ?>
                 <p class="text-muted mt-2 mb-0 small">
-                    Μέλος από <?= formatDate($user['created_at']) ?>
+                    <?= _t('Member since', 'Μέλος από') ?> <?= formatDate($user['created_at']) ?>
                 </p>
             </div>
         </div>
@@ -947,18 +947,18 @@ include __DIR__ . '/includes/header.php';
         <div class="card pp-card">
             <div class="card-body text-center py-4">
                 <div class="mb-2" style="font-size:2.5rem;opacity:.7"><i class="bi bi-book"></i></div>
-                <h6 class="fw-bold mb-3">Εγχειρίδιο Χρήσης</h6>
+                <h6 class="fw-bold mb-3"><?= _t('User Manual', 'Εγχειρίδιο Χρήσης') ?></h6>
                 <?php if (isAdmin()): ?>
                     <a href="docs/manual-admin.html" target="_blank" class="btn btn-outline-primary w-100">
-                        <i class="bi bi-book me-1"></i>Εγχειρίδιο Διαχειριστή
+                        <i class="bi bi-book me-1"></i><?= _t('Administrator Manual', 'Εγχειρίδιο Διαχειριστή') ?>
                     </a>
                 <?php else: ?>
                     <a href="docs/manual-user.html" target="_blank" class="btn btn-outline-primary w-100">
-                        <i class="bi bi-book me-1"></i>Εγχειρίδιο Μέλους
+                        <i class="bi bi-book me-1"></i><?= _t('Member Manual', 'Εγχειρίδιο Μέλους') ?>
                     </a>
                 <?php endif; ?>
                 <p class="text-muted mt-2 mb-0 small">
-                    <i class="bi bi-printer me-1"></i>Εκτυπώστε ή αποθηκεύστε ως PDF
+                    <i class="bi bi-printer me-1"></i><?= _t('Print or save as PDF', 'Εκτυπώστε ή αποθηκεύστε ως PDF') ?>
                 </p>
             </div>
         </div>

@@ -28,7 +28,11 @@
           </div>
         </div>
 
-        <?php $__fEl = (function_exists('site_lang') && site_lang() === 'el'); ?>
+        <?php
+          $__fEl = (function_exists('site_lang') && site_lang() === 'el');
+          require_once __DIR__ . '/../saas/module_pages_catalog.php';
+          $__footerModules = saas_module_nav_entries($__fEl);
+        ?>
         <!-- Col 2: Platform & Features -->
         <div class="footer-col">
           <h4><?= __('footer_platform_tools') ?></h4>
@@ -46,12 +50,9 @@
         <div class="footer-col">
           <h4><?= __('footer_modular_addons') ?></h4>
           <ul class="footer-links">
-            <li><a href="modules.php#radar">📡 <?= $__fEl ? 'Live Ραντάρ & Τηλεμετρία' : 'Live Radar &amp; GPS Telemetry' ?></a></li>
-            <li><a href="modules.php#academy">🎓 <?= $__fEl ? 'Ακαδημία & Κουίζ Ασφάλειας' : 'Rider Academy Quizzes' ?></a></li>
-            <li><a href="modules.php#treasury">💳 <?= $__fEl ? 'Ταμείο & Συνδρομές Λέσχης' : 'Automated Treasury &amp; Dues' ?></a></li>
-            <li><a href="modules.php#inventory">📦 <?= $__fEl ? 'Αποθήκη Εξοπλισμού Λέσχης' : 'Club Gear &amp; Depot Inventory' ?></a></li>
-            <li><a href="modules.php#domain">🌐 <?= $__fEl ? 'Προσωπικό White-Label Domain' : 'Custom White-label Domain' ?></a></li>
-            <li><a href="modules.php#calculator">🧮 <?= $__fEl ? 'Υπολογιστής Πακέτου' : 'Interactive Stack Calculator' ?></a></li>
+            <?php foreach ($__footerModules as $fm): ?>
+              <li><a href="<?= htmlspecialchars($fm['href']) ?>"><?= htmlspecialchars($fm['icon'] . ' ' . $fm['label']) ?></a></li>
+            <?php endforeach; ?>
           </ul>
         </div>
 
@@ -112,6 +113,18 @@
       toggle.addEventListener('click', () => {
         nav.classList.toggle('mobile-open');
         toggle.classList.toggle('active');
+      });
+    }
+    const modDd = document.getElementById('navModulesDropdown');
+    const modToggle = document.getElementById('navModulesToggle');
+    if (modDd && modToggle) {
+      modToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        modDd.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!modDd.contains(e.target)) modDd.classList.remove('open');
       });
     }
   </script>

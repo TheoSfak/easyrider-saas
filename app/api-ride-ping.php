@@ -20,7 +20,7 @@ if (!isPost()) {
 }
 
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
 }
 
 $user = getCurrentUser();
@@ -38,25 +38,25 @@ $offlineGapSeconds = post('offline_gap_seconds', null);
 $statusOptions = rideStatusOptions();
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to Ride Mode for this ride.', 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.')], 403);
 }
 
 if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat == 0.0 && $lng == 0.0)) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρες συντεταγμένες.'], 422);
+    $respond(['ok' => false, 'error' => _t('Invalid coordinates.', 'Μη έγκυρες συντεταγμένες.')], 422);
 }
 
 $participation = getRideParticipation($missionId, $userId, $requestedShiftId > 0 ? $requestedShiftId : null);
 if (!$participation) {
-    $respond(['ok' => false, 'error' => 'Μπορείτε να στείλετε στίγμα μόνο αν έχετε εγκεκριμένη συμμετοχή στη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('You can only send a location ping if you have an approved participation in this ride.', 'Μπορείτε να στείλετε στίγμα μόνο αν έχετε εγκεκριμένη συμμετοχή στη δράση.')], 403);
 }
 
 if ($status !== '' && !isset($statusOptions[$status])) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρη κατάσταση Ride Mode.'], 422);
+    $respond(['ok' => false, 'error' => _t('Invalid Ride Mode status.', 'Μη έγκυρη κατάσταση Ride Mode.')], 422);
 }
 
 $accuracy = is_numeric($accuracy) ? max(0, min(999999.99, (float)$accuracy)) : null;
@@ -122,7 +122,7 @@ try {
             'event_type' => 'status_' . $status,
             'severity' => $eventSeverity,
             'title' => $statusLabel,
-            'message' => ($user['name'] ?? 'Μέλος') . ': ' . $statusLabel,
+            'message' => ($user['name'] ?? _t('Member', 'Μέλος')) . ': ' . $statusLabel,
             'lat' => $lat,
             'lng' => $lng,
             'metadata' => [
@@ -138,20 +138,20 @@ try {
         // looking at the page — a real device push reaches them even with
         // the phone locked, unlike the in-page alerts/sound.
         if (in_array($status, ['needs_help', 'breakdown'], true)) {
-            $reporterName = $user['name'] ?? 'Μέλος';
+            $reporterName = $user['name'] ?? _t('Member', 'Μέλος');
             foreach (getRideControllerUserIds($mission) as $controllerId) {
                 if ($controllerId === $userId) continue;
                 sendPushToUser(
                     $controllerId,
                     $statusLabel . ': ' . $mission['title'],
-                    $reporterName . ' χρειάζεται βοήθεια στη δράση "' . $mission['title'] . '"',
+                    _t($reporterName . ' needs help on ride "' . $mission['title'] . '"', $reporterName . ' χρειάζεται βοήθεια στη δράση "' . $mission['title'] . '"'),
                     ['tag' => 'ride-event-' . $missionId, 'url' => './ride-mode.php?mission_id=' . $missionId]
                 );
             }
         }
     }
 } catch (Exception $e) {
-    $respond(['ok' => false, 'error' => 'Η αποστολή στίγματος δεν είναι διαθέσιμη ακόμη.'], 500);
+    $respond(['ok' => false, 'error' => _t('Location pinging is not available yet.', 'Η αποστολή στίγματος δεν είναι διαθέσιμη ακόμη.')], 500);
 }
 
 $respond([

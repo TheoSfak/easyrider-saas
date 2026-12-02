@@ -3,7 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requirePermission('training_view');
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Διαχείριση Εκπαίδευσης';
+$pageTitle = _t('Training Management', 'Διαχείριση Εκπαίδευσης');
 $user = getCurrentUser();
 
 // Handle actions
@@ -12,7 +12,7 @@ if (isPost()) {
     $action = post('action');
 
     if (!hasPagePermission('training_manage')) {
-        setFlash('error', 'Δεν έχετε δικαίωμα τροποποίησης εκπαίδευσης.');
+        setFlash('error', _t('You do not have permission to modify training.', 'Δεν έχετε δικαίωμα τροποποίησης εκπαίδευσης.'));
         redirect('training-admin.php');
     }
 
@@ -25,7 +25,7 @@ if (isPost()) {
         $newId = dbInsert("INSERT INTO training_categories (name, description, icon, display_order) VALUES (?, ?, ?, ?)",
             [$name, $description, $icon, $order]);
         logAudit('create', 'training_categories', $newId);
-        setFlash('success', 'Η κατηγορία προστέθηκε επιτυχώς.');
+        setFlash('success', _t('Category added successfully.', 'Η κατηγορία προστέθηκε επιτυχώς.'));
         redirect('training-admin.php');
         
     } elseif ($action === 'edit_category') {
@@ -38,14 +38,14 @@ if (isPost()) {
         dbExecute("UPDATE training_categories SET name = ?, description = ?, icon = ?, display_order = ? WHERE id = ?",
             [$name, $description, $icon, $order, $id]);
         logAudit('update', 'training_categories', $id);
-        setFlash('success', 'Η κατηγορία ενημερώθηκε επιτυχώς.');
+        setFlash('success', _t('Category updated successfully.', 'Η κατηγορία ενημερώθηκε επιτυχώς.'));
         redirect('training-admin.php');
         
     } elseif ($action === 'delete_category') {
         $id = post('id');
         dbExecute("DELETE FROM training_categories WHERE id = ?", [$id]);
         logAudit('delete', 'training_categories', $id);
-        setFlash('success', 'Η κατηγορία διαγράφηκε.');
+        setFlash('success', _t('Category deleted.', 'Η κατηγορία διαγράφηκε.'));
         redirect('training-admin.php');
         
     } elseif ($action === 'upload_material') {
@@ -59,7 +59,7 @@ if (isPost()) {
             
             // Validate
             if ($file['size'] > TRAINING_MAX_FILE_SIZE) {
-                setFlash('error', 'Το αρχείο είναι πολύ μεγάλο. Μέγιστο μέγεθος: ' . formatFileSize(TRAINING_MAX_FILE_SIZE));
+                setFlash('error', _t('File is too large. Maximum size: ' . formatFileSize(TRAINING_MAX_FILE_SIZE), 'Το αρχείο είναι πολύ μεγάλο. Μέγιστο μέγεθος: ' . formatFileSize(TRAINING_MAX_FILE_SIZE)));
                 redirect('training-admin.php');
             }
             
@@ -73,7 +73,7 @@ if (isPost()) {
             $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             
             if (!in_array($detectedMime, TRAINING_ALLOWED_TYPES) || !in_array($ext, ['pdf'])) {
-                setFlash('error', 'Μόνο PDF αρχεία επιτρέπονται.');
+                setFlash('error', _t('Only PDF files are allowed.', 'Μόνο PDF αρχεία επιτρέπονται.'));
                 redirect('training-admin.php');
             }
             
@@ -93,9 +93,9 @@ if (isPost()) {
                 ", [$categoryId, $title, $description, $newFilename, $file['type'], $file['size'], $user['id']]);
                 
                 logAudit('create', 'training_materials', $newId);
-                setFlash('success', 'Το υλικό ανέβηκε επιτυχώς.');
+                setFlash('success', _t('Material uploaded successfully.', 'Το υλικό ανέβηκε επιτυχώς.'));
             } else {
-                setFlash('error', 'Σφάλμα κατά το ανέβασμα του αρχείου.');
+                setFlash('error', _t('Error uploading file.', 'Σφάλμα κατά το ανέβασμα του αρχείου.'));
             }
         }
         redirect('training-admin.php');
@@ -112,7 +112,7 @@ if (isPost()) {
             // Delete from DB
             dbExecute("DELETE FROM training_materials WHERE id = ?", [$id]);
             logAudit('delete', 'training_materials', $id);
-            setFlash('success', 'Το υλικό διαγράφηκε.');
+            setFlash('success', _t('Material deleted.', 'Το υλικό διαγράφηκε.'));
         }
         redirect('training-admin.php');
     }
@@ -139,7 +139,7 @@ include __DIR__ . '/includes/header.php';
     
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-gear me-2"></i>Διαχείριση Εκπαίδευσης
+            <i class="bi bi-gear me-2"></i><?= _t('Training Management', 'Διαχείριση Εκπαίδευσης') ?>
         </h1>
     </div>
     
@@ -147,12 +147,12 @@ include __DIR__ . '/includes/header.php';
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
             <a class="nav-link <?= $activeTab === 'categories' ? 'active' : '' ?>" href="?tab=categories">
-                <i class="bi bi-folder"></i> Κατηγορίες
+                <i class="bi bi-folder"></i> <?= _t('Categories', 'Κατηγορίες') ?>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link <?= $activeTab === 'materials' ? 'active' : '' ?>" href="?tab=materials">
-                <i class="bi bi-file-earmark-pdf"></i> Εκπαιδευτικό Υλικό
+                <i class="bi bi-file-earmark-pdf"></i> <?= _t('Training Materials', 'Εκπαιδευτικό Υλικό') ?>
             </a>
         </li>
     </ul>
@@ -161,9 +161,9 @@ include __DIR__ . '/includes/header.php';
         <!-- Categories Tab -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Κατηγορίες</h5>
+                <h5 class="mb-0"><?= _t('Categories', 'Κατηγορίες') ?></h5>
                 <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
-                    <i class="bi bi-plus-lg"></i> Νέα Κατηγορία
+                    <i class="bi bi-plus-lg"></i> <?= _t('New Category', 'Νέα Κατηγορία') ?>
                 </button>
             </div>
             <div class="card-body">
@@ -171,12 +171,12 @@ include __DIR__ . '/includes/header.php';
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>Icon</th>
-                                <th>Όνομα</th>
-                                <th>Περιγραφή</th>
-                                <th>Σειρά</th>
-                                <th>Ενεργή</th>
-                                <th>Ενέργειες</th>
+                                <th><?= _t('Icon', 'Icon') ?></th>
+                                <th><?= _t('Name', 'Όνομα') ?></th>
+                                <th><?= _t('Description', 'Περιγραφή') ?></th>
+                                <th><?= _t('Order', 'Σειρά') ?></th>
+                                <th><?= _t('Active', 'Ενεργή') ?></th>
+                                <th><?= _t('Actions', 'Ενέργειες') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -186,7 +186,7 @@ include __DIR__ . '/includes/header.php';
                                     <td><?= h($cat['name']) ?></td>
                                     <td><?= h($cat['description']) ?></td>
                                     <td><?= $cat['display_order'] ?></td>
-                                    <td><?= $cat['is_active'] ? '<span class="badge bg-success">Ναι</span>' : '<span class="badge bg-secondary">Όχι</span>' ?></td>
+                                    <td><?= $cat['is_active'] ? '<span class="badge bg-success">' . _t('Yes', 'Ναι') . '</span>' : '<span class="badge bg-secondary">' . _t('No', 'Όχι') . '</span>' ?></td>
                                     <td>
                                         <button class="btn btn-sm btn-warning" onclick="editCategory(<?= htmlspecialchars(json_encode($cat)) ?>)">
                                             <i class="bi bi-pencil"></i>
@@ -207,9 +207,9 @@ include __DIR__ . '/includes/header.php';
         <!-- Materials Tab -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Εκπαιδευτικό Υλικό</h5>
+                <h5 class="mb-0"><?= _t('Training Materials', 'Εκπαιδευτικό Υλικό') ?></h5>
                 <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadMaterialModal">
-                    <i class="bi bi-upload"></i> Ανέβασμα Υλικού
+                    <i class="bi bi-upload"></i> <?= _t('Upload Material', 'Ανέβασμα Υλικού') ?>
                 </button>
             </div>
             <div class="card-body">
@@ -217,12 +217,12 @@ include __DIR__ . '/includes/header.php';
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>Τίτλος</th>
-                                <th>Κατηγορία</th>
-                                <th>Μέγεθος</th>
-                                <th>Ανέβηκε από</th>
-                                <th>Ημερομηνία</th>
-                                <th>Ενέργειες</th>
+                                <th><?= _t('Title', 'Τίτλος') ?></th>
+                                <th><?= _t('Category', 'Κατηγορία') ?></th>
+                                <th><?= _t('Size', 'Μέγεθος') ?></th>
+                                <th><?= _t('Uploaded by', 'Ανέβηκε από') ?></th>
+                                <th><?= _t('Date', 'Ημερομηνία') ?></th>
+                                <th><?= _t('Actions', 'Ενέργειες') ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -237,7 +237,7 @@ include __DIR__ . '/includes/header.php';
                                         <a href="training-material-download.php?id=<?= $mat['id'] ?>" class="btn btn-sm btn-info" target="_blank">
                                             <i class="bi bi-download"></i>
                                         </a>
-                                        <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή υλικού;');">
+                                        <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('Delete material?', 'Διαγραφή υλικού;'), JSON_UNESCAPED_UNICODE)) ?>);">
                                             <?= csrfField() ?>
                                             <input type="hidden" name="action" value="delete_material">
                                             <input type="hidden" name="id" value="<?= $mat['id'] ?>">
@@ -264,16 +264,16 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="add_category">
                 <div class="modal-header">
-                    <h5 class="modal-title">Νέα Κατηγορία</h5>
+                    <h5 class="modal-title"><?= _t('New Category', 'Νέα Κατηγορία') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Όνομα *</label>
+                        <label class="form-label"><?= _t('Name *', 'Όνομα *') ?></label>
                         <input type="text" name="name" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea name="description" class="form-control" rows="3"></textarea>
                     </div>
                     <div class="mb-3">
@@ -281,13 +281,13 @@ include __DIR__ . '/includes/header.php';
                         <input type="text" name="icon" class="form-control" value="📚">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Σειρά Εμφάνισης</label>
+                        <label class="form-label"><?= _t('Display Order', 'Σειρά Εμφάνισης') ?></label>
                         <input type="number" name="display_order" class="form-control" value="0">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -303,16 +303,16 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="edit_category">
                 <input type="hidden" name="id" id="edit_cat_id">
                 <div class="modal-header">
-                    <h5 class="modal-title">Επεξεργασία Κατηγορίας</h5>
+                    <h5 class="modal-title"><?= _t('Edit Category', 'Επεξεργασία Κατηγορίας') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Όνομα *</label>
+                        <label class="form-label"><?= _t('Name *', 'Όνομα *') ?></label>
                         <input type="text" name="name" id="edit_cat_name" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea name="description" id="edit_cat_desc" class="form-control" rows="3"></textarea>
                     </div>
                     <div class="mb-3">
@@ -320,13 +320,13 @@ include __DIR__ . '/includes/header.php';
                         <input type="text" name="icon" id="edit_cat_icon" class="form-control">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Σειρά</label>
+                        <label class="form-label"><?= _t('Order', 'Σειρά') ?></label>
                         <input type="number" name="display_order" id="edit_cat_order" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Ενημέρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Update', 'Ενημέρωση') ?></button>
                 </div>
             </form>
         </div>
@@ -341,36 +341,36 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="upload_material">
                 <div class="modal-header">
-                    <h5 class="modal-title">Ανέβασμα Υλικού</h5>
+                    <h5 class="modal-title"><?= _t('Upload Material', 'Ανέβασμα Υλικού') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Κατηγορία *</label>
+                        <label class="form-label"><?= _t('Category *', 'Κατηγορία *') ?></label>
                         <select name="category_id" class="form-select" required>
-                            <option value="">-- Επιλέξτε --</option>
+                            <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>"><?= h($cat['icon']) ?> <?= h($cat['name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Τίτλος *</label>
+                        <label class="form-label"><?= _t('Title *', 'Τίτλος *') ?></label>
                         <input type="text" name="title" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea name="description" class="form-control" rows="3"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Αρχείο PDF *</label>
+                        <label class="form-label"><?= _t('PDF File *', 'Αρχείο PDF *') ?></label>
                         <input type="file" name="file" class="form-control" accept=".pdf" required>
-                        <small class="text-muted">Μέγιστο μέγεθος: <?= formatFileSize(TRAINING_MAX_FILE_SIZE) ?></small>
+                        <small class="text-muted"><?= _t('Maximum size:', 'Μέγιστο μέγεθος:') ?> <?= formatFileSize(TRAINING_MAX_FILE_SIZE) ?></small>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Ανέβασμα</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Upload', 'Ανέβασμα') ?></button>
                 </div>
             </form>
         </div>
@@ -388,7 +388,7 @@ function editCategory(cat) {
 }
 
 function deleteCategory(id) {
-    if (confirm('Διαγραφή κατηγορίας; Θα διαγραφούν όλα τα σχετικά υλικά!')) {
+    if (confirm(<?= json_encode(_t('Delete category? All related materials will be deleted!', 'Διαγραφή κατηγορίας; Θα διαγραφούν όλα τα σχετικά υλικά!'), JSON_UNESCAPED_UNICODE) ?>)) {
         const form = document.createElement('form');
         form.method = 'POST';
         form.innerHTML = '<?= csrfField() ?>' +

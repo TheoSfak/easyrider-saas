@@ -60,30 +60,30 @@ if (empty($expiredItems) && empty($expiringItems)) {
 $message = '';
 
 if (!empty($expiredItems)) {
-    $message .= "⚠️ ΛΗΓΜΕΝΑ ΥΛΙΚΑ (" . count($expiredItems) . "):\n";
+    $message .= _t("⚠️ EXPIRED ITEMS (" . count($expiredItems) . "):\n", "⚠️ ΛΗΓΜΕΝΑ ΥΛΙΚΑ (" . count($expiredItems) . "):\n");
     foreach ($expiredItems as $item) {
-        $message .= "• {$item['name']} — Έληξε: " . date('d/m/Y', strtotime($item['expiry_date']));
-        if (!empty($item['shelf'])) {
-            $message .= " (Ράφι: {$item['shelf']})";
-        }
-        $message .= "\n";
+        $shelfSuffix = !empty($item['shelf']) ? _t(" (Shelf: {$item['shelf']})", " (Ράφι: {$item['shelf']})") : '';
+        $message .= _t(
+            "• {$item['name']} — Expired: " . date('d/m/Y', strtotime($item['expiry_date'])) . $shelfSuffix . "\n",
+            "• {$item['name']} — Έληξε: " . date('d/m/Y', strtotime($item['expiry_date'])) . $shelfSuffix . "\n"
+        );
     }
     $message .= "\n";
 }
 
 if (!empty($expiringItems)) {
-    $message .= "⏰ ΛHΓΟΥΝ ΣΥΝΤΟΜΑ (" . count($expiringItems) . "):\n";
+    $message .= _t("⏰ EXPIRING SOON (" . count($expiringItems) . "):\n", "⏰ ΛHΓΟΥΝ ΣΥΝΤΟΜΑ (" . count($expiringItems) . "):\n");
     foreach ($expiringItems as $item) {
         $daysLeft = (int) ((strtotime($item['expiry_date']) - strtotime($today)) / 86400);
-        $message .= "• {$item['name']} — Λήγει: " . date('d/m/Y', strtotime($item['expiry_date'])) . " ({$daysLeft} ημέρες)";
-        if (!empty($item['shelf'])) {
-            $message .= " (Ράφι: {$item['shelf']})";
-        }
-        $message .= "\n";
+        $shelfSuffix = !empty($item['shelf']) ? _t(" (Shelf: {$item['shelf']})", " (Ράφι: {$item['shelf']})") : '';
+        $message .= _t(
+            "• {$item['name']} — Expires: " . date('d/m/Y', strtotime($item['expiry_date'])) . " ({$daysLeft} days)" . $shelfSuffix . "\n",
+            "• {$item['name']} — Λήγει: " . date('d/m/Y', strtotime($item['expiry_date'])) . " ({$daysLeft} ημέρες)" . $shelfSuffix . "\n"
+        );
     }
 }
 
-$title = 'Ειδοποίηση Λήξης Υλικών Ραφιού';
+$title = _t('Shelf Item Expiry Notification', 'Ειδοποίηση Λήξης Υλικών Ραφιού');
 
 // =============================================
 // Send notifications to all system admins and department admins

@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requirePermission('positions_manage');
 
-$pageTitle = 'Θέσεις Μελών';
+$pageTitle = _t('Member Positions', 'Θέσεις Μελών');
 
 // =============================================
 // Handle POST
@@ -25,7 +25,7 @@ if (isPost()) {
         $sortOrder = (int) post('sort_order', 0);
 
         if (empty($name)) {
-            setFlash('error', 'Το όνομα είναι υποχρεωτικό.');
+            setFlash('error', _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.'));
             redirect('member-positions.php');
         }
 
@@ -39,7 +39,7 @@ if (isPost()) {
                 [$name, $color, $icon ?: null, $description ?: null, $isActive, $sortOrder ?: $maxSort + 1]
             );
             logAudit('create', 'member_positions', 0);
-            setFlash('success', 'Η θέση "' . $name . '" δημιουργήθηκε.');
+            setFlash('success', _t('Position "' . $name . '" created.', 'Η θέση "' . $name . '" δημιουργήθηκε.'));
         } else {
             $id = (int) post('id');
             dbExecute(
@@ -47,7 +47,7 @@ if (isPost()) {
                 [$name, $color, $icon ?: null, $description ?: null, $isActive, $sortOrder, $id]
             );
             logAudit('update', 'member_positions', $id);
-            setFlash('success', 'Η θέση ενημερώθηκε.');
+            setFlash('success', _t('Position updated.', 'Η θέση ενημερώθηκε.'));
         }
         redirect('member-positions.php');
     }
@@ -60,7 +60,7 @@ if (isPost()) {
             dbExecute("UPDATE users SET position_id = NULL WHERE position_id = ?", [$id]);
             dbExecute("DELETE FROM member_positions WHERE id = ?", [$id]);
             logAudit('delete', 'member_positions', $id);
-            setFlash('success', 'Η θέση "' . $pos['name'] . '" διαγράφηκε.');
+            setFlash('success', _t('Position "' . $pos['name'] . '" deleted.', 'Η θέση "' . $pos['name'] . '" διαγράφηκε.'));
         }
         redirect('member-positions.php');
     }
@@ -82,13 +82,13 @@ $positions = dbFetchAll("
 $editPos = $editId ? dbFetchOne("SELECT * FROM member_positions WHERE id = ?", [$editId]) : null;
 
 $colorOptions = [
-    'primary'   => 'Μπλε',
-    'secondary' => 'Γκρι',
-    'success'   => 'Πράσινο',
-    'danger'    => 'Κόκκινο',
-    'warning'   => 'Πορτοκαλί',
-    'info'      => 'Γαλάζιο',
-    'dark'      => 'Σκούρο',
+    'primary'   => _t('Blue', 'Μπλε'),
+    'secondary' => _t('Gray', 'Γκρι'),
+    'success'   => _t('Green', 'Πράσινο'),
+    'danger'    => _t('Red', 'Κόκκινο'),
+    'warning'   => _t('Orange', 'Πορτοκαλί'),
+    'info'      => _t('Light Blue', 'Γαλάζιο'),
+    'dark'      => _t('Dark', 'Σκούρο'),
 ];
 
 include __DIR__ . '/includes/header.php';
@@ -97,7 +97,7 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><i class="bi bi-person-badge me-2"></i><?= h($pageTitle) ?></h1>
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-        <i class="bi bi-plus-circle me-1"></i>Νέα Θέση
+        <i class="bi bi-plus-circle me-1"></i><?= _t('New Position', 'Νέα Θέση') ?>
     </button>
 </div>
 
@@ -109,12 +109,12 @@ include __DIR__ . '/includes/header.php';
             <thead class="table-light">
                 <tr>
                     <th style="width: 40px">#</th>
-                    <th>Θέση / Ρόλος</th>
-                    <th style="width: 100px" class="text-center">Χρώμα</th>
-                    <th>Εικονίδιο</th>
-                    <th style="width: 80px" class="text-center">Μέλη</th>
-                    <th style="width: 90px" class="text-center">Κατάσταση</th>
-                    <th style="width: 130px" class="text-center">Ενέργειες</th>
+                    <th><?= _t('Position / Role', 'Θέση / Ρόλος') ?></th>
+                    <th style="width: 100px" class="text-center"><?= _t('Color', 'Χρώμα') ?></th>
+                    <th><?= _t('Icon', 'Εικονίδιο') ?></th>
+                    <th style="width: 80px" class="text-center"><?= _t('Members', 'Μέλη') ?></th>
+                    <th style="width: 90px" class="text-center"><?= _t('Status', 'Κατάσταση') ?></th>
+                    <th style="width: 130px" class="text-center"><?= _t('Actions', 'Ενέργειες') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -122,7 +122,7 @@ include __DIR__ . '/includes/header.php';
                     <tr>
                         <td colspan="7" class="text-center text-muted py-4">
                             <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                            Δεν υπάρχουν θέσεις. Προσθέστε την πρώτη.
+                            <?= _t('No positions found. Add the first one.', 'Δεν υπάρχουν θέσεις. Προσθέστε την πρώτη.') ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -154,25 +154,25 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td class="text-center">
                                 <?php if ($pos['is_active']): ?>
-                                    <span class="badge bg-success">Ενεργή</span>
+                                    <span class="badge bg-success"><?= _t('Active', 'Ενεργή') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-secondary">Ανενεργή</span>
+                                    <span class="badge bg-secondary"><?= _t('Inactive', 'Ανενεργή') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">
                                 <a href="member-positions.php?edit=<?= $pos['id'] ?>"
-                                   class="btn btn-outline-primary btn-sm" title="Επεξεργασία">
+                                   class="btn btn-outline-primary btn-sm" title="<?= h(_t('Edit', 'Επεξεργασία')) ?>">
                                     <i class="bi bi-pencil"></i>
                                 </a>
                                 <?php if ($pos['member_count'] == 0): ?>
-                                    <button class="btn btn-outline-danger btn-sm" title="Διαγραφή"
+                                    <button class="btn btn-outline-danger btn-sm" title="<?= h(_t('Delete', 'Διαγραφή')) ?>"
                                             data-bs-toggle="modal" data-bs-target="#deleteModal"
                                             data-id="<?= $pos['id'] ?>" data-name="<?= h($pos['name']) ?>">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 <?php else: ?>
                                     <button class="btn btn-outline-secondary btn-sm" disabled
-                                            title="Δεν μπορεί να διαγραφεί — έχει <?= $pos['member_count'] ?> μέλη">
+                                            title="<?= h(_t('Cannot be deleted — has ' . $pos['member_count'] . ' members', 'Δεν μπορεί να διαγραφεί — έχει ' . $pos['member_count'] . ' μέλη')) ?>">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 <?php endif; ?>
@@ -193,15 +193,15 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="add">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i>Νέα Θέση</h5>
+                    <h5 class="modal-title"><i class="bi bi-plus-circle me-2"></i><?= _t('New Position', 'Νέα Θέση') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <?php include __DIR__ . '/includes/position-form-fields.php'; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -218,7 +218,7 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="edit">
                 <input type="hidden" name="id" value="<?= $editPos['id'] ?>">
                 <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Επεξεργασία Θέσης</h5>
+                    <h5 class="modal-title"><i class="bi bi-pencil me-2"></i><?= _t('Edit Position', 'Επεξεργασία Θέσης') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                             onclick="window.location='member-positions.php'"></button>
                 </div>
@@ -235,8 +235,8 @@ include __DIR__ . '/includes/header.php';
                     ?>
                 </div>
                 <div class="modal-footer">
-                    <a href="member-positions.php" class="btn btn-secondary">Ακύρωση</a>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Αποθήκευση</button>
+                    <a href="member-positions.php" class="btn btn-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -261,15 +261,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <input type="hidden" name="action" value="delete">
                 <input type="hidden" name="id" id="deleteId">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-trash me-2"></i>Διαγραφή Θέσης</h5>
+                    <h5 class="modal-title"><i class="bi bi-trash me-2"></i><?= _t('Delete Position', 'Διαγραφή Θέσης') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    Είστε σίγουροι ότι θέλετε να διαγράψετε τη θέση <strong id="deleteName"></strong>;
+                    <?= sprintf(_t('Are you sure you want to delete the position %s?', 'Είστε σίγουροι ότι θέλετε να διαγράψετε τη θέση %s;'), '<strong id="deleteName"></strong>') ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Διαγραφή</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i><?= _t('Delete', 'Διαγραφή') ?></button>
                 </div>
             </form>
         </div>

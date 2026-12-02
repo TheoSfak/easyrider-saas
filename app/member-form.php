@@ -8,22 +8,22 @@ requirePermission('members_manage');
 
 $id = (int) get('id');
 $member = null;
-$pageTitle = 'Νέο Μέλος';
+$pageTitle = _t('New Member', 'Νέο Μέλος');
 $currentUser = getCurrentUser();
 
 if ($id) {
     $member = dbFetchOne("SELECT * FROM users WHERE id = ?", [$id]);
     if (!$member) {
-        setFlash('error', 'Το μέλος δεν βρέθηκε.');
+        setFlash('error', _t('Member not found.', 'Το μέλος δεν βρέθηκε.'));
         redirect('members.php');
     }
     // Department admins can only edit users in their own department
     if ($currentUser['role'] === ROLE_DEPARTMENT_ADMIN && 
         $member['department_id'] != $currentUser['department_id']) {
-        setFlash('error', 'Δεν έχετε δικαίωμα επεξεργασίας αυτού του μέλους.');
+        setFlash('error', _t('You do not have permission to edit this member.', 'Δεν έχετε δικαίωμα επεξεργασίας αυτού του μέλους.'));
         redirect('members.php');
     }
-    $pageTitle = 'Επεξεργασία: ' . $member['name'];
+    $pageTitle = _t('Edit: ', 'Επεξεργασία: ') . $member['name'];
 }
 
 // Load extended profile (member_profiles table)
@@ -83,12 +83,12 @@ if (isPost()) {
 
     // Validation
     if (empty($data['name'])) {
-        $errors[] = 'Το όνομα είναι υποχρεωτικό.';
+        $errors[] = _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.');
     }
     if (empty($data['email'])) {
-        $errors[] = 'Το email είναι υποχρεωτικό.';
+        $errors[] = _t('Email is required.', 'Το email είναι υποχρεωτικό.');
     } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Μη έγκυρο email.';
+        $errors[] = _t('Invalid email address.', 'Μη έγκυρο email.');
     } else {
         // Check unique email
         $existingEmail = dbFetchOne(
@@ -96,13 +96,13 @@ if (isPost()) {
             [$data['email'], $id ?: 0]
         );
         if ($existingEmail) {
-            $errors[] = 'Το email χρησιμοποιείται ήδη.';
+            $errors[] = _t('This email is already in use.', 'Το email χρησιμοποιείται ήδη.');
         }
     }
     
     // Only system admin can create other system admins
     if ($data['role'] === ROLE_SYSTEM_ADMIN && $currentUser['role'] !== ROLE_SYSTEM_ADMIN) {
-        $errors[] = 'Δεν έχετε δικαίωμα για αυτόν τον ρόλο.';
+        $errors[] = _t('You do not have permission to assign this role.', 'Δεν έχετε δικαίωμα για αυτόν τον ρόλο.');
     }
     
     // Dept admin can only assign their department
@@ -113,9 +113,9 @@ if (isPost()) {
     // Password for new users — use raw $_POST to preserve whitespace
     $password = $_POST['password'] ?? '';
     if (!$member && empty($password)) {
-        $errors[] = 'Ο κωδικός είναι υποχρεωτικός για νέους χρήστες.';
+        $errors[] = _t('Password is required for new users.', 'Ο κωδικός είναι υποχρεωτικός για νέους χρήστες.');
     } elseif (!$member && strlen($password) < 6) {
-        $errors[] = 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+        $errors[] = _t('Password must be at least 6 characters.', 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
     }
     
     if (!$member && function_exists('easyride_member_limit_error')) {
@@ -161,7 +161,7 @@ if (isPost()) {
             }
             
             logAudit('update', 'users', $id);
-            setFlash('success', 'Το μέλος ενημερώθηκε.');
+            setFlash('success', _t('Member updated.', 'Το μέλος ενημερώθηκε.'));
         } else {
             // Create
             $id = dbInsert(
@@ -178,7 +178,7 @@ if (isPost()) {
                 ]
             );
             logAudit('create', 'users', $id);
-            setFlash('success', 'Το μέλος δημιουργήθηκε.');
+            setFlash('success', _t('Member created.', 'Το μέλος δημιουργήθηκε.'));
         }
         
         // Upsert member_profiles (bio, address, emergency contact, availability, etc.)
@@ -220,7 +220,7 @@ if (isPost()) {
         redirect('member-view.php?id=' . $id);
         } catch (Exception $e) {
             error_log('Member form error: ' . $e->getMessage());
-            setFlash('error', 'Παρουσιάστηκε σφάλμα κατά την αποθήκευση. Παρακαλώ δοκιμάστε ξανά.');
+            setFlash('error', _t('An error occurred while saving. Please try again.', 'Παρουσιάστηκε σφάλμα κατά την αποθήκευση. Παρακαλώ δοκιμάστε ξανά.'));
             redirect('members.php');
         }
     }
@@ -277,7 +277,7 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0"><?= h($pageTitle) ?></h1>
     <a href="members.php" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
     </a>
 </div>
 
@@ -298,7 +298,7 @@ include __DIR__ . '/includes/header.php';
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Ονοματεπώνυμο *</label>
+                    <label class="form-label"><?= _t('Full Name', 'Ονοματεπώνυμο') ?> *</label>
                     <input type="text" class="form-control" name="name" value="<?= h($form['name']) ?>" required>
                 </div>
                 <div class="col-md-6 mb-3">
@@ -309,18 +309,18 @@ include __DIR__ . '/includes/header.php';
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Τηλέφωνο</label>
+                    <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                     <input type="tel" class="form-control" name="phone" value="<?= h($form['phone']) ?>">
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Κωδικός <?= $member ? '(αφήστε κενό για να διατηρηθεί)' : '*' ?></label>
+                    <label class="form-label"><?= _t('Password', 'Κωδικός') ?> <?= $member ? _t('(leave blank to keep current)', '(αφήστε κενό για να διατηρηθεί)') : '*' ?></label>
                     <input type="password" class="form-control" name="password" minlength="6" <?= $member ? '' : 'required' ?>>
                 </div>
             </div>
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Ρόλος *</label>
+                    <label class="form-label"><?= _t('Role', 'Ρόλος') ?> *</label>
                     <select class="form-select" name="role" id="roleSelect" required>
                         <?php foreach (ROLE_LABELS as $r => $label): ?>
                             <?php 
@@ -336,7 +336,7 @@ include __DIR__ . '/includes/header.php';
                     </select>
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Τύπος Μέλους</label>
+                    <label class="form-label"><?= _t('Member Type', 'Τύπος Μέλους') ?></label>
                     <select class="form-select" name="member_type">
                         <?php foreach (MEMBER_TYPE_LABELS as $vt => $vtLabel): ?>
                             <option value="<?= $vt ?>" <?= ($form['member_type'] ?? VTYPE_RESCUER) === $vt ? 'selected' : '' ?>>>
@@ -351,10 +351,10 @@ include __DIR__ . '/includes/header.php';
             <div class="row" id="customRoleRow">
                 <div class="col-md-6 mb-3">
                     <label class="form-label">
-                        <i class="bi bi-shield-lock me-1"></i>Προσαρμοσμένος Ρόλος
+                        <i class="bi bi-shield-lock me-1"></i><?= _t('Custom Role', 'Προσαρμοσμένος Ρόλος') ?>
                     </label>
                     <select class="form-select" name="custom_role_id">
-                        <option value="">— Χωρίς ειδικά δικαιώματα —</option>
+                        <option value=""><?= _t('— No special permissions —', '— Χωρίς ειδικά δικαιώματα —') ?></option>
                         <?php foreach ($customRoles as $cr): ?>
                             <option value="<?= $cr['id'] ?>"
                                     data-color="<?= h($cr['color']) ?>"
@@ -364,7 +364,7 @@ include __DIR__ . '/includes/header.php';
                         <?php endforeach; ?>
                     </select>
                     <small class="text-muted">
-                        Ορίζει ποιες σελίδες βλέπει ο χρήστης. <a href="roles.php" target="_blank">Διαχείριση ρόλων</a>
+                        <?= _t('Determines which pages this user can access.', 'Ορίζει ποιες σελίδες βλέπει ο χρήστης.') ?> <a href="roles.php" target="_blank"><?= _t('Manage roles', 'Διαχείριση ρόλων') ?></a>
                     </small>
                 </div>
                 <div class="col-md-6 mb-3 d-flex align-items-center pt-4">
@@ -375,27 +375,27 @@ include __DIR__ . '/includes/header.php';
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label"><i class="bi bi-person-badge me-1"></i>Θέση / Ρόλος στην Οργάνωση</label>
+                    <label class="form-label"><i class="bi bi-person-badge me-1"></i><?= _t('Organization Position / Role', 'Θέση / Ρόλος στην Οργάνωση') ?></label>
                     <select class="form-select" name="position_id">
-                        <option value="">— Χωρίς θέση —</option>
+                        <option value=""><?= _t('— No position —', '— Χωρίς θέση —') ?></option>
                         <?php foreach ($memberPositions as $pos): ?>
                             <option value="<?= $pos['id'] ?>" <?= ($form['position_id'] ?? '') == $pos['id'] ? 'selected' : '' ?>>
                                 <?= h($pos['name']) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <small class="text-muted">Οργανωτικός ρόλος εντός του σώματος. <a href="member-positions.php" target="_blank">Διαχείριση θέσεων</a></small>
+                    <small class="text-muted"><?= _t('Organizational role within the club.', 'Οργανωτικός ρόλος εντός του σώματος.') ?> <a href="member-positions.php" target="_blank"><?= _t('Manage positions', 'Διαχείριση θέσεων') ?></a></small>
                 </div>
             </div>
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Χρονιά Σειράς</label>
+                    <label class="form-label"><?= _t('Cohort Year', 'Χρονιά Σειράς') ?></label>
                     <input type="number" class="form-control" name="cohort_year" 
                            value="<?= h($form['cohort_year'] ?? '') ?>" 
-                           placeholder="π.χ. 2026" min="2020" max="2099"
-                           title="Χρονιά σειράς δοκίμων (προαιρετικό)">
-                    <small class="text-muted">Για δόκιμους διασώστες - χρησιμοποιείται για στατιστικά ανά χρονιά</small>
+                           placeholder="<?= _t('e.g. 2026', 'π.χ. 2026') ?>" min="2020" max="2099"
+                           title="<?= _t('Trainee cohort year (optional)', 'Χρονιά σειράς δοκίμων (προαιρετικό)') ?>">
+                    <small class="text-muted"><?= _t('For trainee members - used for annual statistics', 'Για δόκιμους διασώστες - χρησιμοποιείται για στατιστικά ανά χρονιά') ?></small>
                 </div>
             </div>
             
@@ -404,54 +404,54 @@ include __DIR__ . '/includes/header.php';
                     <input class="form-check-input" type="checkbox" name="is_active" id="is_active" 
                            <?= $form['is_active'] ? 'checked' : '' ?>>
                     <label class="form-check-label" for="is_active">
-                        Ενεργός λογαριασμός
+                        <?= _t('Active account', 'Ενεργός λογαριασμός') ?>
                     </label>
                 </div>
             </div>
             
             <hr>
-            <h5 class="mb-3"><i class="bi bi-card-heading me-2"></i>Προσωπικά Στοιχεία</h5>
+            <h5 class="mb-3"><i class="bi bi-card-heading me-2"></i><?= _t('Personal Details', 'Προσωπικά Στοιχεία') ?></h5>
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Ταυτότητα</label>
-                    <input type="text" class="form-control" name="id_card" value="<?= h($form['id_card'] ?? '') ?>" placeholder="Αριθμός Ταυτότητας">
+                    <label class="form-label"><?= _t('ID Card', 'Ταυτότητα') ?></label>
+                    <input type="text" class="form-control" name="id_card" value="<?= h($form['id_card'] ?? '') ?>" placeholder="<?= _t('ID Card Number', 'Αριθμός Ταυτότητας') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">ΑΦΜ</label>
-                    <input type="text" class="form-control" name="afm" value="<?= h($form['afm'] ?? '') ?>" placeholder="9 ψηφία" maxlength="9" inputmode="numeric">
+                    <label class="form-label"><?= _t('Tax ID (TIN)', 'ΑΦΜ') ?></label>
+                    <input type="text" class="form-control" name="afm" value="<?= h($form['afm'] ?? '') ?>" placeholder="<?= _t('9 digits', '9 ψηφία') ?>" maxlength="9" inputmode="numeric">
                 </div>
             </div>
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Α.Μ.Κ.Α.</label>
-                    <input type="text" class="form-control" name="amka" value="<?= h($form['amka'] ?? '') ?>" placeholder="11 ψηφία" maxlength="11">
+                    <label class="form-label"><?= _t('Social Security No. (AMKA)', 'Α.Μ.Κ.Α.') ?></label>
+                    <input type="text" class="form-control" name="amka" value="<?= h($form['amka'] ?? '') ?>" placeholder="<?= _t('11 digits', '11 ψηφία') ?>" maxlength="11">
                 </div>
             </div>
             
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Άδεια Οδήγησης</label>
-                    <input type="text" class="form-control" name="driving_license" value="<?= h($form['driving_license'] ?? '') ?>" placeholder="Αριθμός Αδείας">
+                    <label class="form-label"><?= _t('Driving License', 'Άδεια Οδήγησης') ?></label>
+                    <input type="text" class="form-control" name="driving_license" value="<?= h($form['driving_license'] ?? '') ?>" placeholder="<?= _t('License Number', 'Αριθμός Αδείας') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Αριθμός Κυκλοφορίας</label>
-                    <input type="text" class="form-control" name="vehicle_plate" value="<?= h($form['vehicle_plate'] ?? '') ?>" placeholder="π.χ. ΑΒΓ-1234">
-                </div>
-            </div>
-
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label class="form-label">Αρ. Μητρώου Λέσχης</label>
-                    <input type="text" class="form-control" name="club_registry_number" value="<?= h($form['club_registry_number'] ?? '') ?>" placeholder="Προαιρετικό">
+                    <label class="form-label"><?= _t('License Plate', 'Αριθμός Κυκλοφορίας') ?></label>
+                    <input type="text" class="form-control" name="vehicle_plate" value="<?= h($form['vehicle_plate'] ?? '') ?>" placeholder="<?= _t('e.g. ABC-1234', 'π.χ. ΑΒΓ-1234') ?>">
                 </div>
             </div>
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Μάρκα Μηχανής</label>
-                    <input type="text" class="form-control" list="brandOptions" id="motoBrand" name="moto_brand" value="<?= h($form['moto_brand'] ?? '') ?>" placeholder="π.χ. Honda">
+                    <label class="form-label"><?= _t('Club Registry Number', 'Αρ. Μητρώου Λέσχης') ?></label>
+                    <input type="text" class="form-control" name="club_registry_number" value="<?= h($form['club_registry_number'] ?? '') ?>" placeholder="<?= _t('Optional', 'Προαιρετικό') ?>">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label"><?= _t('Motorcycle Brand', 'Μάρκα Μηχανής') ?></label>
+                    <input type="text" class="form-control" list="brandOptions" id="motoBrand" name="moto_brand" value="<?= h($form['moto_brand'] ?? '') ?>" placeholder="<?= _t('e.g. Honda', 'π.χ. Honda') ?>">
                     <datalist id="brandOptions">
                         <?php foreach ($approvedBrands as $b): ?>
                             <option value="<?= h($b['name']) ?>">
@@ -459,23 +459,23 @@ include __DIR__ . '/includes/header.php';
                     </datalist>
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Μοντέλο</label>
-                    <input type="text" class="form-control" list="modelOptions" id="motoModel" name="moto_model" value="<?= h($form['moto_model'] ?? '') ?>" placeholder="π.χ. CBR 600">
+                    <label class="form-label"><?= _t('Model', 'Μοντέλο') ?></label>
+                    <input type="text" class="form-control" list="modelOptions" id="motoModel" name="moto_model" value="<?= h($form['moto_model'] ?? '') ?>" placeholder="<?= _t('e.g. CBR 600', 'π.χ. CBR 600') ?>">
                     <datalist id="modelOptions"></datalist>
                 </div>
             </div>
 
             <hr>
-            <h5 class="mb-3"><i class="bi bi-person-lines-fill me-2"></i>Προφίλ Μέλους</h5>
+            <h5 class="mb-3"><i class="bi bi-person-lines-fill me-2"></i><?= _t('Member Profile', 'Προφίλ Μέλους') ?></h5>
 
             <div class="mb-3">
-                <label class="form-label">Σύντομο Βιογραφικό</label>
+                <label class="form-label"><?= _t('Short Bio', 'Σύντομο Βιογραφικό') ?></label>
                 <textarea class="form-control" name="bio" rows="3"><?= h($profile['bio'] ?? '') ?></textarea>
             </div>
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Ομάδα Αίματος</label>
+                    <label class="form-label"><?= _t('Blood Type', 'Ομάδα Αίματος') ?></label>
                     <select class="form-select" name="blood_type">
                         <option value="">-</option>
                         <?php foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'] as $bt): ?>
@@ -485,55 +485,55 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <h6 class="mb-2">Διεύθυνση</h6>
+            <h6 class="mb-2"><?= _t('Address', 'Διεύθυνση') ?></h6>
             <div class="mb-3">
-                <label class="form-label">Οδός / Αριθμός</label>
+                <label class="form-label"><?= _t('Street / Number', 'Οδός / Αριθμός') ?></label>
                 <input type="text" class="form-control" name="address" value="<?= h($profile['address'] ?? '') ?>">
             </div>
             <div class="row">
                 <div class="col-md-8 mb-3">
-                    <label class="form-label">Πόλη</label>
+                    <label class="form-label"><?= _t('City', 'Πόλη') ?></label>
                     <input type="text" class="form-control" name="city" value="<?= h($profile['city'] ?? '') ?>">
                 </div>
                 <div class="col-md-4 mb-3">
-                    <label class="form-label">Τ.Κ.</label>
+                    <label class="form-label"><?= _t('Postal Code', 'Τ.Κ.') ?></label>
                     <input type="text" class="form-control" name="postal_code" value="<?= h($profile['postal_code'] ?? '') ?>">
                 </div>
             </div>
 
-            <h6 class="mb-2">Επαφή Έκτακτης Ανάγκης</h6>
+            <h6 class="mb-2"><?= _t('Emergency Contact', 'Επαφή Έκτακτης Ανάγκης') ?></h6>
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Όνομα</label>
+                    <label class="form-label"><?= _t('Name', 'Όνομα') ?></label>
                     <input type="text" class="form-control" name="emergency_contact_name" value="<?= h($profile['emergency_contact_name'] ?? '') ?>">
                 </div>
                 <div class="col-md-6 mb-3">
-                    <label class="form-label">Τηλέφωνο</label>
+                    <label class="form-label"><?= _t('Phone', 'Τηλέφωνο') ?></label>
                     <input type="tel" class="form-control" name="emergency_contact_phone" value="<?= h($profile['emergency_contact_phone'] ?? '') ?>">
                 </div>
             </div>
 
-            <h6 class="mb-2">Διαθεσιμότητα</h6>
+            <h6 class="mb-2"><?= _t('Availability', 'Διαθεσιμότητα') ?></h6>
             <div class="row mb-3">
                 <div class="col-md-4">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="available_weekdays" id="avail_weekdays"
                                <?= ($profile['available_weekdays'] ?? 1) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="avail_weekdays">Καθημερινές</label>
+                        <label class="form-check-label" for="avail_weekdays"><?= _t('Weekdays', 'Καθημερινές') ?></label>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="available_weekends" id="avail_weekends"
                                <?= ($profile['available_weekends'] ?? 1) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="avail_weekends">Σαββατοκύριακα</label>
+                        <label class="form-check-label" for="avail_weekends"><?= _t('Weekends', 'Σαββατοκύριακα') ?></label>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="available_nights" id="avail_nights"
                                <?= ($profile['available_nights'] ?? 0) ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="avail_nights">Νυχτερινές</label>
+                        <label class="form-check-label" for="avail_nights"><?= _t('Nights', 'Νυχτερινές') ?></label>
                     </div>
                 </div>
             </div>
@@ -542,16 +542,16 @@ include __DIR__ . '/includes/header.php';
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="has_first_aid" id="has_first_aid"
                            <?= ($profile['has_first_aid'] ?? 0) ? 'checked' : '' ?>>
-                    <label class="form-check-label" for="has_first_aid">Πιστοποίηση Πρώτων Βοηθειών</label>
+                    <label class="form-check-label" for="has_first_aid"><?= _t('First Aid Certification', 'Πιστοποίηση Πρώτων Βοηθειών') ?></label>
                 </div>
             </div>
             
             <hr>
             
             <button type="submit" class="btn btn-primary">
-                <i class="bi bi-check-lg me-1"></i>Αποθήκευση
+                <i class="bi bi-check-lg me-1"></i><?= _t('Save', 'Αποθήκευση') ?>
             </button>
-            <a href="members.php" class="btn btn-outline-secondary">Ακύρωση</a>
+            <a href="members.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
         </form>
     </div>
 </div>

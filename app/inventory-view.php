@@ -10,7 +10,7 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
@@ -28,17 +28,17 @@ if ($barcode) {
 }
 
 if (!$item) {
-    setFlash('error', 'Το υλικό δεν βρέθηκε.');
+    setFlash('error', _t('Item not found.', 'Το υλικό δεν βρέθηκε.'));
     redirect('inventory.php');
 }
 
 // Check access
 if (!checkInventoryAccess($item['id'])) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτό το υλικό.');
+    setFlash('error', _t('You do not have access to this item.', 'Δεν έχετε πρόσβαση σε αυτό το υλικό.'));
     redirect('inventory.php');
 }
 
-$pageTitle = $item['name'] . ' — Προβολή Υλικού';
+$pageTitle = $item['name'] . ' — ' . _t('Item Details', 'Προβολή Υλικού');
 
 // Handle status change (admin only)
 if (isPost() && canManageInventory()) {
@@ -51,10 +51,10 @@ if (isPost() && canManageInventory()) {
         if (in_array($newStatus, $validStatuses) && $item['status'] !== 'booked') {
             dbExecute("UPDATE inventory_items SET status = ? WHERE id = ?", [$newStatus, $id]);
             logAudit('inventory_status_change', 'inventory_items', $id);
-            setFlash('success', 'Η κατάσταση ενημερώθηκε.');
+            setFlash('success', _t('Status updated.', 'Η κατάσταση ενημερώθηκε.'));
             redirect('inventory-view.php?id=' . $id);
         } else {
-            setFlash('error', 'Δεν μπορείτε να αλλάξετε κατάσταση χρεωμένου υλικού.');
+            setFlash('error', _t('You cannot change the status of a checked-out item.', 'Δεν μπορείτε να αλλάξετε κατάσταση χρεωμένου υλικού.'));
             redirect('inventory-view.php?id=' . $id);
         }
     }
@@ -64,7 +64,8 @@ if (isPost() && canManageInventory()) {
         $returnNotes = post('return_notes');
         $result = returnInventoryItem($bookingId, $returnNotes);
         if ($result['success']) {
-            setFlash('success', 'Η επιστροφή καταγράφηκε επιτυχώς. Διάρκεια: ' . round($result['hours'], 1) . ' ώρες.');
+            $hours = round($result['hours'], 1);
+            setFlash('success', _t('Return recorded successfully. Duration: ' . $hours . ' hours.', 'Η επιστροφή καταγράφηκε επιτυχώς. Διάρκεια: ' . $hours . ' ώρες.'));
         } else {
             setFlash('error', $result['error']);
         }
@@ -84,7 +85,7 @@ if (isPost() && canManageInventory()) {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             ", [$id, $item['name'], $noteType, $content, $priority, $user['id'], $user['name']]);
             logAudit('inventory_note_add', 'inventory_notes', $id);
-            setFlash('success', 'Η σημείωση προστέθηκε.');
+            setFlash('success', _t('Note added.', 'Η σημείωση προστέθηκε.'));
         }
         redirect('inventory-view.php?id=' . $id);
     }
@@ -126,22 +127,22 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex gap-2">
         <?php if ($item['status'] === 'available'): ?>
             <a href="inventory-book.php?item_id=<?= $item['id'] ?>" class="btn btn-success">
-                <i class="bi bi-box-arrow-right me-1"></i>Χρέωση
+                <i class="bi bi-box-arrow-right me-1"></i><?= _t('Check Out', 'Χρέωση') ?>
             </a>
         <?php endif; ?>
         <?php if (canManageInventory()): ?>
-            <a href="inventory-label.php?id=<?= $item['id'] ?>" class="btn btn-outline-primary" target="_blank" title="Εκτύπωση QR ετικέτας">
-                <i class="bi bi-qr-code me-1"></i>Ετικέτα
+            <a href="inventory-label.php?id=<?= $item['id'] ?>" class="btn btn-outline-primary" target="_blank" title="<?= _t('Print QR label', 'Εκτύπωση QR ετικέτας') ?>">
+                <i class="bi bi-qr-code me-1"></i><?= _t('Label', 'Ετικέτα') ?>
             </a>
-            <a href="inventory-form.php?clone_id=<?= $item['id'] ?>" class="btn btn-outline-info" title="Κλωνοποίηση υλικού">
-                <i class="bi bi-copy me-1"></i>Κλώνος
+            <a href="inventory-form.php?clone_id=<?= $item['id'] ?>" class="btn btn-outline-info" title="<?= _t('Clone item', 'Κλωνοποίηση υλικού') ?>">
+                <i class="bi bi-copy me-1"></i><?= _t('Clone', 'Κλώνος') ?>
             </a>
             <a href="inventory-form.php?id=<?= $item['id'] ?>" class="btn btn-outline-secondary">
-                <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
             </a>
         <?php endif; ?>
         <a href="inventory.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Πίσω
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
         </a>
     </div>
 </div>
@@ -151,7 +152,7 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-8">
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Πληροφορίες Υλικού</h5>
+                <h5 class="mb-0"><?= _t('Item Information', 'Πληροφορίες Υλικού') ?></h5>
                 <?= inventoryStatusBadge($item['status']) ?>
             </div>
             <div class="card-body">
@@ -161,15 +162,15 @@ include __DIR__ . '/includes/header.php';
                         <code class="fs-5 text-primary"><?= h($item['barcode']) ?></code>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Ημ/νία Εγγραφής</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Registration Date', 'Ημ/νία Εγγραφής') ?></strong>
                         <?= $item['registration_date'] ? formatDate($item['registration_date']) : '<span class="text-muted">—</span>' ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Α.Μ (Αριθμός Μητρώου)</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Reg. No. (Registry Number)', 'Α.Μ (Αριθμός Μητρώου)') ?></strong>
                         <?= !empty($item['registration_number']) ? h($item['registration_number']) : '<span class="text-muted">—</span>' ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Κατηγορία</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Category', 'Κατηγορία') ?></strong>
                         <?php if ($item['category_name']): ?>
                             <span class="badge" style="background-color: <?= h($item['category_color']) ?>">
                                 <?= $item['category_icon'] ?> <?= h($item['category_name']) ?>
@@ -179,32 +180,32 @@ include __DIR__ . '/includes/header.php';
                         <?php endif; ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Ποσότητα</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Quantity', 'Ποσότητα') ?></strong>
                         <?= (int)$item['quantity'] ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Τοποθεσία</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Location', 'Τοποθεσία') ?></strong>
                         <?= h($item['location_name'] ?? '—') ?>
                         <?php if ($item['location_notes']): ?>
                             <br><small class="text-muted"><?= h($item['location_notes']) ?></small>
                         <?php endif; ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Δημιουργήθηκε</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Created', 'Δημιουργήθηκε') ?></strong>
                         <?= formatDateTime($item['created_at']) ?>
                         <?php if ($item['creator_name']): ?>
-                            <br><small class="text-muted">από <?= h($item['creator_name']) ?></small>
+                            <br><small class="text-muted"><?= _t('by', 'από') ?> <?= h($item['creator_name']) ?></small>
                         <?php endif; ?>
                     </div>
                     <?php if (!empty($item['description'])): ?>
                         <div class="col-12">
-                            <strong class="text-muted d-block mb-1">Περιγραφή</strong>
+                            <strong class="text-muted d-block mb-1"><?= _t('Description', 'Περιγραφή') ?></strong>
                             <?= nl2br(h($item['description'])) ?>
                         </div>
                     <?php endif; ?>
                     <?php if (!empty($item['condition_notes'])): ?>
                         <div class="col-12">
-                            <strong class="text-muted d-block mb-1">Κατάσταση Υλικού</strong>
+                            <strong class="text-muted d-block mb-1"><?= _t('Item Condition', 'Κατάσταση Υλικού') ?></strong>
                             <?= nl2br(h($item['condition_notes'])) ?>
                         </div>
                     <?php endif; ?>
@@ -216,7 +217,7 @@ include __DIR__ . '/includes/header.php';
         <?php if ($activeBooking): ?>
         <div class="card mb-4 border-primary">
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-person-fill me-2"></i>Ενεργή Χρέωση</h5>
+                <h5 class="mb-0"><i class="bi bi-person-fill me-2"></i><?= _t('Active Checkout', 'Ενεργή Χρέωση') ?></h5>
                 <?php
                 $overdueInfo = calculateOverdueStatus(
                     $activeBooking['created_at'],
@@ -230,29 +231,29 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Μέλος</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Member', 'Μέλος') ?></strong>
                         <?= h($activeBooking['member_name']) ?>
                         <?php if ($activeBooking['user_phone']): ?>
                             <br><small><i class="bi bi-telephone"></i> <?= h($activeBooking['user_phone']) ?></small>
                         <?php endif; ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Ημ/νία Χρέωσης</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Checkout Date', 'Ημ/νία Χρέωσης') ?></strong>
                         <?= formatDateTime($activeBooking['created_at']) ?>
                     </div>
                     <div class="col-md-4">
-                        <strong class="text-muted d-block mb-1">Αναμ. Επιστροφή</strong>
+                        <strong class="text-muted d-block mb-1"><?= _t('Expected Return', 'Αναμ. Επιστροφή') ?></strong>
                         <?= $activeBooking['expected_return_date'] ? formatDate($activeBooking['expected_return_date']) : '—' ?>
                     </div>
                     <?php if ($activeBooking['mission_location']): ?>
                         <div class="col-md-6">
-                            <strong class="text-muted d-block mb-1">Τοποθεσία Αποστολής</strong>
+                            <strong class="text-muted d-block mb-1"><?= _t('Mission Location', 'Τοποθεσία Αποστολής') ?></strong>
                             <?= h($activeBooking['mission_location']) ?>
                         </div>
                     <?php endif; ?>
                     <?php if ($activeBooking['notes']): ?>
                         <div class="col-md-6">
-                            <strong class="text-muted d-block mb-1">Σημειώσεις</strong>
+                            <strong class="text-muted d-block mb-1"><?= _t('Notes', 'Σημειώσεις') ?></strong>
                             <?= h($activeBooking['notes']) ?>
                         </div>
                     <?php endif; ?>
@@ -267,13 +268,13 @@ include __DIR__ . '/includes/header.php';
                     <input type="hidden" name="booking_id" value="<?= $activeBooking['id'] ?>">
                     <div class="row g-2 align-items-end">
                         <div class="col-md-8">
-                            <label class="form-label">Σημειώσεις Επιστροφής</label>
-                            <input type="text" class="form-control" name="return_notes" placeholder="π.χ. Σε καλή κατάσταση">
+                            <label class="form-label"><?= _t('Return Notes', 'Σημειώσεις Επιστροφής') ?></label>
+                            <input type="text" class="form-control" name="return_notes" placeholder="<?= _t('e.g. In good condition', 'π.χ. Σε καλή κατάσταση') ?>">
                         </div>
                         <div class="col-md-4">
                             <button type="submit" class="btn btn-warning w-100" 
-                                    onclick="return confirm('Επιβεβαίωση επιστροφής υλικού;')">
-                                <i class="bi bi-box-arrow-in-left me-1"></i>Επιστροφή
+                                    onclick="return confirm(<?= h(json_encode(_t('Confirm item return?', 'Επιβεβαίωση επιστροφής υλικού;'))) ?>)">
+                                <i class="bi bi-box-arrow-in-left me-1"></i><?= _t('Return', 'Επιστροφή') ?>
                             </button>
                         </div>
                     </div>
@@ -286,22 +287,22 @@ include __DIR__ . '/includes/header.php';
         <!-- Booking History -->
         <div class="card mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Ιστορικό Χρεώσεων</h5>
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i><?= _t('Checkout History', 'Ιστορικό Χρεώσεων') ?></h5>
             </div>
             <div class="card-body p-0">
                 <?php if (empty($bookings)): ?>
-                    <p class="text-muted text-center py-4">Δεν υπάρχουν χρεώσεις.</p>
+                    <p class="text-muted text-center py-4"><?= _t('No checkouts recorded.', 'Δεν υπάρχουν χρεώσεις.') ?></p>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table table-sm table-hover align-middle mb-0">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Μέλος</th>
-                                    <th>Ημ/νία</th>
-                                    <th>Τοποθεσία</th>
-                                    <th>Κατάσταση</th>
-                                    <th>Επιστροφή</th>
-                                    <th>Ώρες</th>
+                                    <th><?= _t('Member', 'Μέλος') ?></th>
+                                    <th><?= _t('Date', 'Ημ/νία') ?></th>
+                                    <th><?= _t('Location', 'Τοποθεσία') ?></th>
+                                    <th><?= _t('Status', 'Κατάσταση') ?></th>
+                                    <th><?= _t('Returned', 'Επιστροφή') ?></th>
+                                    <th><?= _t('Hours', 'Ώρες') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -319,7 +320,7 @@ include __DIR__ . '/includes/header.php';
                                             <?php endif; ?>
                                         </td>
                                         <td>
-                                            <?= $booking['actual_hours'] ? round($booking['actual_hours'], 1) . 'ω' : '—' ?>
+                                            <?= $booking['actual_hours'] ? round($booking['actual_hours'], 1) . _t('h', 'ω') : '—' ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -337,7 +338,7 @@ include __DIR__ . '/includes/header.php';
         <?php if (canManageInventory() && $item['status'] !== 'booked'): ?>
         <div class="card mb-4">
             <div class="card-header">
-                <h5 class="mb-0">Αλλαγή Κατάστασης</h5>
+                <h5 class="mb-0"><?= _t('Change Status', 'Αλλαγή Κατάστασης') ?></h5>
             </div>
             <div class="card-body">
                 <form method="post">
@@ -361,7 +362,7 @@ include __DIR__ . '/includes/header.php';
         <!-- Notes -->
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-sticky me-2"></i>Σημειώσεις</h5>
+                <h5 class="mb-0"><i class="bi bi-sticky me-2"></i><?= _t('Notes', 'Σημειώσεις') ?></h5>
                 <span class="badge bg-secondary"><?= count($notes) ?></span>
             </div>
             <div class="card-body">
@@ -371,7 +372,7 @@ include __DIR__ . '/includes/header.php';
                     <input type="hidden" name="action" value="add_note">
                     <div class="mb-2">
                         <textarea class="form-control form-control-sm" name="note_content" rows="2" 
-                                  placeholder="Γράψτε σημείωση..." required></textarea>
+                                  placeholder="<?= _t('Write a note...', 'Γράψτε σημείωση...') ?>" required></textarea>
                     </div>
                     <div class="d-flex gap-2 mb-2">
                         <select class="form-select form-select-sm" name="note_type" style="max-width: 130px;">
@@ -386,19 +387,19 @@ include __DIR__ . '/includes/header.php';
                         </select>
                     </div>
                     <button type="submit" class="btn btn-sm btn-primary w-100">
-                        <i class="bi bi-plus me-1"></i>Προσθήκη
+                        <i class="bi bi-plus me-1"></i><?= _t('Add', 'Προσθήκη') ?>
                     </button>
                 </form>
 
                 <!-- Notes List -->
                 <?php if (empty($notes)): ?>
-                    <p class="text-muted small text-center">Δεν υπάρχουν σημειώσεις.</p>
+                    <p class="text-muted small text-center"><?= _t('No notes yet.', 'Δεν υπάρχουν σημειώσεις.') ?></p>
                 <?php else: ?>
                     <div class="list-group list-group-flush">
                         <?php foreach ($notes as $note): ?>
                             <div class="list-group-item px-0">
                                 <div class="d-flex justify-content-between align-items-start mb-1">
-                                    <small class="text-muted"><?= h($note['author_name'] ?? 'Σύστημα') ?></small>
+                                    <small class="text-muted"><?= h($note['author_name'] ?? _t('System', 'Σύστημα')) ?></small>
                                     <?= notePriorityBadge($note['priority']) ?>
                                 </div>
                                 <p class="mb-1 small"><?= nl2br(h($note['content'])) ?></p>

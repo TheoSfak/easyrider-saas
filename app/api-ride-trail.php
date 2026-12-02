@@ -21,16 +21,16 @@ $missionId = (int)get('mission_id');
 $requestedUserId = get('user_id', '');
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 404);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 404);
 }
 
 if (!isRideController($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Μόνο ο ελεγκτής μπορεί να δει πορείες μελών.'], 403);
+    $respond(['ok' => false, 'error' => _t('Only the controller can view member trails.', 'Μόνο ο ελεγκτής μπορεί να δει πορείες μελών.')], 403);
 }
 
 $shiftIds = getRideShiftIds($missionId);
@@ -75,7 +75,7 @@ foreach ($rows as $row) {
     if (!isset($tracksByUser[$uid])) {
         $tracksByUser[$uid] = [
             'user_id' => $uid,
-            'name' => trim((string)($row['user_name'] ?? '')) ?: 'Μέλος',
+            'name' => trim((string)($row['user_name'] ?? '')) ?: _t('Member', 'Μέλος'),
             'points' => [],
         ];
     }

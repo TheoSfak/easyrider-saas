@@ -17,7 +17,7 @@ if (!isPost()) {
 
 // AJAX-safe CSRF check (verifyCsrf() redirects on failure which breaks fetch)
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.']);
+    echo json_encode(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')]);
     exit;
 }
 
@@ -27,7 +27,7 @@ $status  = post('status');
 
 $allowedStatuses = ['on_way', 'on_site', 'needs_help'];
 if (!in_array($status, $allowedStatuses, true)) {
-    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρη κατάσταση']);
+    echo json_encode(['ok' => false, 'error' => _t('Invalid status', 'Μη έγκυρη κατάσταση')]);
     exit;
 }
 
@@ -42,7 +42,7 @@ $pr = dbFetchOne(
 );
 
 if (!$pr) {
-    echo json_encode(['ok' => false, 'error' => 'Δεν βρέθηκε η αίτηση']);
+    echo json_encode(['ok' => false, 'error' => _t('Request not found', 'Δεν βρέθηκε η αίτηση')]);
     exit;
 }
 
@@ -53,15 +53,15 @@ try {
         [$status, $prId]
     );
 } catch (Exception $e) {
-    echo json_encode(['ok' => false, 'error' => 'Η λειτουργία status δεν είναι διαθέσιμη ακόμη (χρειάζεται migration βάσης).']);
+    echo json_encode(['ok' => false, 'error' => _t('Status updates are not available yet (database migration required).', 'Η λειτουργία status δεν είναι διαθέσιμη ακόμη (χρειάζεται migration βάσης).')]);
     exit;
 }
 
 // If needs_help → notify all admins + shift leader (single bulk INSERT)
 if ($status === 'needs_help') {
     $currentUser = getCurrentUser();
-    $notifyTitle   = '🆘 Χρειάζεται Βοήθεια!';
-    $notifyMessage = h($currentUser['name']) . ' χρειάζεται βοήθεια στην αποστολή «' . $pr['mission_title'] . '». Ανοίξτε το Επιχ. Dashboard.';
+    $notifyTitle   = _t('🆘 Needs Assistance!', '🆘 Χρειάζεται Βοήθεια!');
+    $notifyMessage = _t(h($currentUser['name']) . ' needs assistance on ride "' . $pr['mission_title'] . '". Open the Ops Dashboard.', h($currentUser['name']) . ' χρειάζεται βοήθεια στην αποστολή «' . $pr['mission_title'] . '». Ανοίξτε το Επιχ. Dashboard.');
 
     // Collect all recipient IDs (admins + mission shift leaders)
     $admins = dbFetchAll(
@@ -87,9 +87,9 @@ if ($status === 'needs_help') {
 }
 
 $labels = [
-    'on_way'      => '🚗 Σε Κίνηση',
-    'on_site'     => '✅ Επί Τόπου',
-    'needs_help'  => '🆘 Χρειάζεται Βοήθεια',
+    'on_way'      => _t('🚗 En Route', '🚗 Σε Κίνηση'),
+    'on_site'     => _t('✅ On Site', '✅ Επί Τόπου'),
+    'needs_help'  => _t('🆘 Needs Assistance', '🆘 Χρειάζεται Βοήθεια'),
 ];
 
 echo json_encode(['ok' => true, 'label' => $labels[$status], 'status' => $status]);

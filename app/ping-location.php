@@ -17,7 +17,7 @@ if (!isPost()) {
 
 // AJAX-safe CSRF check (verifyCsrf() redirects on failure which breaks fetch)
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.']);
+    echo json_encode(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')]);
     exit;
 }
 
@@ -28,7 +28,7 @@ $lng     = (float) post('lng');
 
 // Validate coordinates
 if ($lat < -90 || $lat > 90 || $lng < -180 || $lng > 180 || ($lat == 0 && $lng == 0)) {
-    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρες συντεταγμένες']);
+    echo json_encode(['ok' => false, 'error' => _t('Invalid coordinates', 'Μη έγκυρες συντεταγμένες')]);
     exit;
 }
 
@@ -41,7 +41,7 @@ $pr = dbFetchOne(
 );
 
 if (!$pr) {
-    echo json_encode(['ok' => false, 'error' => 'Δεν έχετε εγκεκριμένη συμμετοχή σε αυτόν τον Κύκλο Συμμετοχών']);
+    echo json_encode(['ok' => false, 'error' => _t('You do not have an approved participation for this shift', 'Δεν έχετε εγκεκριμένη συμμετοχή σε αυτόν τον Κύκλο Συμμετοχών')]);
     exit;
 }
 
@@ -52,7 +52,7 @@ try {
         [$userId, $shiftId, $lat, $lng]
     );
 } catch (Exception $e) {
-    echo json_encode(['ok' => false, 'error' => 'Η λειτουργία GPS δεν είναι διαθέσιμη ακόμη (χρειάζεται migration βάσης).']);
+    echo json_encode(['ok' => false, 'error' => _t('GPS tracking is not available yet (database migration required).', 'Η λειτουργία GPS δεν είναι διαθέσιμη ακόμη (χρειάζεται migration βάσης).')]);
     exit;
 }
 

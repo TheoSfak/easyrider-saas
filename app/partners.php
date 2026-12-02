@@ -6,21 +6,21 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Συνεργάτες';
+$pageTitle = _t('Partners', 'Συνεργάτες');
 $isAdminUser = isSystemAdmin();
 
 $partnerTypes = [
-    'workshop' => ['label' => 'Συνεργείο', 'icon' => 'bi-tools', 'color' => 'primary'],
-    'parts' => ['label' => 'Ανταλλακτικά', 'icon' => 'bi-gear', 'color' => 'success'],
-    'tires' => ['label' => 'Ελαστικά', 'icon' => 'bi-circle', 'color' => 'warning'],
-    'roadside' => ['label' => 'Οδική Βοήθεια', 'icon' => 'bi-truck', 'color' => 'danger'],
+    'workshop' => ['label' => _t('Workshop', 'Συνεργείο'), 'icon' => 'bi-tools', 'color' => 'primary'],
+    'parts' => ['label' => _t('Parts', 'Ανταλλακτικά'), 'icon' => 'bi-gear', 'color' => 'success'],
+    'tires' => ['label' => _t('Tires', 'Ελαστικά'), 'icon' => 'bi-circle', 'color' => 'warning'],
+    'roadside' => ['label' => _t('Roadside Assistance', 'Οδική Βοήθεια'), 'icon' => 'bi-truck', 'color' => 'danger'],
 ];
 
 $subscriptionLabels = [
-    'none' => ['label' => 'Δεν ζητήθηκε', 'class' => 'bg-light text-dark border'],
-    'requested' => ['label' => 'Ζητήθηκε συνδρομή', 'class' => 'bg-warning text-dark'],
-    'active' => ['label' => 'Ενεργός συνδρομητής', 'class' => 'bg-success'],
-    'declined' => ['label' => 'Δεν ενδιαφέρεται', 'class' => 'bg-secondary'],
+    'none' => ['label' => _t('Not requested', 'Δεν ζητήθηκε'), 'class' => 'bg-light text-dark border'],
+    'requested' => ['label' => _t('Subscription requested', 'Ζητήθηκε συνδρομή'), 'class' => 'bg-warning text-dark'],
+    'active' => ['label' => _t('Active subscriber', 'Ενεργός συνδρομητής'), 'class' => 'bg-success'],
+    'declined' => ['label' => _t('Not interested', 'Δεν ενδιαφέρεται'), 'class' => 'bg-secondary'],
 ];
 
 try {
@@ -45,7 +45,7 @@ $certTypes = $isAdminUser
 if (isPost()) {
     verifyCsrf();
     if (!$isAdminUser) {
-        setFlash('error', 'Δεν έχετε δικαίωμα για αυτή την ενέργεια.');
+        setFlash('error', _t('You do not have permission for this action.', 'Δεν έχετε δικαίωμα για αυτή την ενέργεια.'));
         redirect('partners.php');
     }
 
@@ -53,7 +53,7 @@ if (isPost()) {
     $action = post('action');
     $partner = $partnerId ? dbFetchOne("SELECT * FROM partner_locations WHERE id = ?", [$partnerId]) : null;
     if (!$partner) {
-        setFlash('error', 'Ο συνεργάτης δεν βρέθηκε.');
+        setFlash('error', _t('Partner not found.', 'Ο συνεργάτης δεν βρέθηκε.'));
         redirect('partners.php');
     }
 
@@ -62,13 +62,13 @@ if (isPost()) {
             "UPDATE partner_locations SET subscription_status = 'requested', subscription_requested_at = NOW(), updated_at = NOW() WHERE id = ?",
             [$partnerId]
         );
-        setFlash('success', 'Σημειώθηκε ότι ζητήθηκε συνδρομή από τον συνεργάτη.');
+        setFlash('success', _t('Marked that a subscription was requested from the partner.', 'Σημειώθηκε ότι ζητήθηκε συνδρομή από τον συνεργάτη.'));
     } elseif ($action === 'mark_active') {
         dbExecute(
             "UPDATE partner_locations SET subscription_status = 'active', updated_at = NOW() WHERE id = ?",
             [$partnerId]
         );
-        setFlash('success', 'Ο συνεργάτης σημειώθηκε ως ενεργός συνδρομητής.');
+        setFlash('success', _t('The partner was marked as an active subscriber.', 'Ο συνεργάτης σημειώθηκε ως ενεργός συνδρομητής.'));
     } elseif ($action === 'paid_subscription') {
         $certificateTypeId = (int) post('certificate_type_id');
         $issueDate = post('issue_date') ?: date('Y-m-d');
@@ -81,14 +81,14 @@ if (isPost()) {
             [$certificateTypeId]
         );
         if (!$certType) {
-            setFlash('error', 'Επιλέξτε έγκυρο τύπο συνδρομής.');
+            setFlash('error', _t('Please select a valid subscription type.', 'Επιλέξτε έγκυρο τύπο συνδρομής.'));
             redirect('partners.php');
         }
 
         $durationMonths = max(1, (int)($certType['duration_months'] ?? 12));
         $expiryDate = addMonthsToDate($issueDate, $durationMonths);
         $notes = trim((string)($partner['subscription_notes'] ?? ''));
-        $source = 'Συνεργάτης';
+        $source = _t('Partner', 'Συνεργάτης');
         $existingCertId = (int) dbFetchValue(
             "SELECT id FROM citizen_certificates WHERE partner_id = ? ORDER BY id DESC LIMIT 1",
             [$partnerId]
@@ -142,19 +142,19 @@ if (isPost()) {
             [$partnerId]
         );
         logAudit('upsert_partner_subscription', 'citizen_certificates', $certId);
-        setFlash('success', 'Η συνδρομή πληρώθηκε και καταχωρήθηκε στη λίστα Συνδρομές.');
+        setFlash('success', _t('The subscription was paid and added to the Subscriptions list.', 'Η συνδρομή πληρώθηκε και καταχωρήθηκε στη λίστα Συνδρομές.'));
     } elseif ($action === 'mark_declined') {
         dbExecute(
             "UPDATE partner_locations SET subscription_status = 'declined', updated_at = NOW() WHERE id = ?",
             [$partnerId]
         );
-        setFlash('success', 'Η κατάσταση συνδρομής ενημερώθηκε.');
+        setFlash('success', _t('Subscription status updated.', 'Η κατάσταση συνδρομής ενημερώθηκε.'));
     } elseif ($action === 'toggle_active') {
         dbExecute(
             "UPDATE partner_locations SET is_active = IF(is_active = 1, 0, 1), updated_at = NOW() WHERE id = ?",
             [$partnerId]
         );
-        setFlash('success', 'Η κατάσταση προβολής ενημερώθηκε.');
+        setFlash('success', _t('Visibility status updated.', 'Η κατάσταση προβολής ενημερώθηκε.'));
     }
 
     logAudit('update_partner_location', 'partner_locations', $partnerId);
@@ -212,29 +212,29 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h1 class="h3 mb-1"><i class="bi bi-tools me-2"></i>Συνεργάτες</h1>
+        <h1 class="h3 mb-1"><i class="bi bi-tools me-2"></i><?= _t('Partners', 'Συνεργάτες') ?></h1>
     </div>
     <?php if ($isAdminUser): ?>
     <a href="partner-form.php" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>Νέος Συνεργάτης
+        <i class="bi bi-plus-lg me-1"></i><?= _t('New Partner', 'Νέος Συνεργάτης') ?>
     </a>
     <?php endif; ?>
 </div>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-5">
-        <input type="search" class="form-control" name="q" value="<?= h($search) ?>" placeholder="Αναζήτηση ονόματος, περιοχής, διεύθυνσης">
+        <input type="search" class="form-control" name="q" value="<?= h($search) ?>" placeholder="<?= h(_t('Search name, area, address', 'Αναζήτηση ονόματος, περιοχής, διεύθυνσης')) ?>">
     </div>
     <div class="col-md-4">
         <select class="form-select" name="type">
-            <option value="">Όλοι οι τύποι</option>
+            <option value=""><?= _t('All types', 'Όλοι οι τύποι') ?></option>
             <?php foreach ($partnerTypes as $key => $meta): ?>
                 <option value="<?= h($key) ?>" <?= $typeFilter === $key ? 'selected' : '' ?>><?= h($meta['label']) ?></option>
             <?php endforeach; ?>
         </select>
     </div>
     <div class="col-md-3 d-grid">
-        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Φίλτρο</button>
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i><?= _t('Filter', 'Φίλτρο') ?></button>
     </div>
 </form>
 
@@ -248,7 +248,7 @@ include __DIR__ . '/includes/header.php';
     </div>
     <div class="col-lg-7">
         <?php if (empty($partners)): ?>
-            <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i>Δεν βρέθηκαν συνεργάτες.</div>
+            <div class="alert alert-info"><i class="bi bi-info-circle me-1"></i><?= _t('No partners found.', 'Δεν βρέθηκαν συνεργάτες.') ?></div>
         <?php endif; ?>
 
         <div class="d-flex flex-column gap-3">
@@ -268,7 +268,7 @@ include __DIR__ . '/includes/header.php';
                                 <span class="badge bg-<?= h($type['color']) ?>"><i class="bi <?= h($type['icon']) ?> me-1"></i><?= h($type['label']) ?></span>
                                 <?php if ($isAdminUser): ?>
                                     <span class="badge <?= h($sub['class']) ?>"><?= h($sub['label']) ?></span>
-                                    <?php if (!$partner['is_active']): ?><span class="badge bg-secondary">Κρυφό</span><?php endif; ?>
+                                    <?php if (!$partner['is_active']): ?><span class="badge bg-secondary"><?= _t('Hidden', 'Κρυφό') ?></span><?php endif; ?>
                                 <?php endif; ?>
                             </div>
                             <h5 class="mb-1"><?= h($partner['name']) ?></h5>
@@ -286,36 +286,36 @@ include __DIR__ . '/includes/header.php';
                             <a class="btn btn-sm btn-outline-success" href="tel:<?= h(preg_replace('/\s+/', '', $partner['phone'])) ?>"><i class="bi bi-telephone me-1"></i><?= h($partner['phone']) ?></a>
                         <?php endif; ?>
                         <?php if ($navUrl): ?>
-                            <a class="btn btn-sm btn-primary" href="<?= h($navUrl) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right me-1"></i>Πλοήγηση</a>
+                            <a class="btn btn-sm btn-primary" href="<?= h($navUrl) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right me-1"></i><?= _t('Directions', 'Πλοήγηση') ?></a>
                         <?php endif; ?>
                         <?php if ($partner['website']): ?>
                             <a class="btn btn-sm btn-outline-secondary" href="<?= h($partner['website']) ?>" target="_blank" rel="noopener noreferrer"><i class="bi bi-globe me-1"></i>Site</a>
                         <?php endif; ?>
                         <?php if ($isAdminUser): ?>
-                            <a class="btn btn-sm btn-outline-primary" href="partner-form.php?id=<?= (int)$partner['id'] ?>"><i class="bi bi-pencil me-1"></i>Edit</a>
+                            <a class="btn btn-sm btn-outline-primary" href="partner-form.php?id=<?= (int)$partner['id'] ?>"><i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?></a>
                             <form method="post" class="d-inline">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="partner_id" value="<?= (int)$partner['id'] ?>">
                                 <input type="hidden" name="action" value="request_subscription">
-                                <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-envelope-paper me-1"></i>Ζητήθηκε συνδρομή</button>
+                                <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-envelope-paper me-1"></i><?= _t('Subscription requested', 'Ζητήθηκε συνδρομή') ?></button>
                             </form>
                             <form method="post" class="d-inline">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="partner_id" value="<?= (int)$partner['id'] ?>">
                                 <input type="hidden" name="action" value="mark_active">
-                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check2-circle me-1"></i>Ενεργός</button>
+                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check2-circle me-1"></i><?= _t('Active', 'Ενεργός') ?></button>
                             </form>
                             <button type="button"
                                     class="btn btn-sm btn-success"
                                     onclick="openPaidSubscriptionModal(<?= (int)$partner['id'] ?>, '<?= h(addslashes($partner['name'])) ?>')"
-                                    <?= empty($certTypes) ? 'disabled title="Προσθέστε πρώτα τύπο συνδρομής"' : '' ?>>
-                                <i class="bi bi-cash-coin me-1"></i>Πληρώθηκε συνδρομή
+                                    <?= empty($certTypes) ? 'disabled title="' . h(_t('Add a subscription type first', 'Προσθέστε πρώτα τύπο συνδρομής')) . '"' : '' ?>>
+                                <i class="bi bi-cash-coin me-1"></i><?= _t('Subscription paid', 'Πληρώθηκε συνδρομή') ?>
                             </button>
                             <form method="post" class="d-inline">
                                 <?= csrfField() ?>
                                 <input type="hidden" name="partner_id" value="<?= (int)$partner['id'] ?>">
                                 <input type="hidden" name="action" value="toggle_active">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $partner['is_active'] ? 'Απόκρυψη' : 'Εμφάνιση' ?></button>
+                                <button type="submit" class="btn btn-sm btn-outline-secondary"><?= $partner['is_active'] ? _t('Hide', 'Απόκρυψη') : _t('Show', 'Εμφάνιση') ?></button>
                             </form>
                         <?php endif; ?>
                     </div>
@@ -336,36 +336,36 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="partner_id" id="paidPartnerId" value="0">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title">
-                        <i class="bi bi-cash-coin me-2"></i>Πληρώθηκε συνδρομή
+                        <i class="bi bi-cash-coin me-2"></i><?= _t('Subscription paid', 'Πληρώθηκε συνδρομή') ?>
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Συνεργάτης</label>
+                        <label class="form-label"><?= _t('Partner', 'Συνεργάτης') ?></label>
                         <input type="text" class="form-control" id="paidPartnerName" readonly>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Τύπος Συνδρομής <span class="text-danger">*</span></label>
+                        <label class="form-label"><?= _t('Subscription Type', 'Τύπος Συνδρομής') ?> <span class="text-danger">*</span></label>
                         <select class="form-select" name="certificate_type_id" required>
-                            <option value="">-- Επιλέξτε --</option>
+                            <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                             <?php foreach ($certTypes as $ct): ?>
                                 <option value="<?= (int)$ct['id'] ?>" data-duration="<?= (int)($ct['duration_months'] ?? 12) ?>"><?= h($ct['name']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <div class="mb-2">
-                        <label class="form-label">Ημερομηνία πληρωμής</label>
+                        <label class="form-label"><?= _t('Payment date', 'Ημερομηνία πληρωμής') ?></label>
                         <input type="date" class="form-control" name="issue_date" id="paidIssueDate" value="<?= date('Y-m-d') ?>">
                     </div>
                     <div class="alert alert-info py-2 mb-0">
-                        Λήξη: <strong id="paidExpiryPreview">—</strong>
+                        <?= _t('Expires:', 'Λήξη:') ?> <strong id="paidExpiryPreview">—</strong>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                     <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-lg me-1"></i>Καταχώρηση
+                        <i class="bi bi-check-lg me-1"></i><?= _t('Submit', 'Καταχώρηση') ?>
                     </button>
                 </div>
             </form>

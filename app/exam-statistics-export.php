@@ -61,14 +61,14 @@ $query = "
     SELECT 
         u.name as member_name,
         YEAR(u.created_at) as cohort_year,
-        'Διαγώνισμα' as type,
+        'EXAM' as type,
         te.title as exam_title,
         tc.name as category_name,
         ea.submitted_at as completed_at,
         ea.score,
         te.questions_per_attempt as total_questions,
         ROUND((ea.score / NULLIF(te.questions_per_attempt, 0) * 100), 2) as percentage,
-        CASE WHEN ea.passed = 1 THEN 'Επιτυχία' ELSE 'Αποτυχία' END as status,
+        CASE WHEN ea.passed = 1 THEN 'PASSED' ELSE 'FAILED' END as status,
         FLOOR(ea.time_taken_seconds / 60) as time_minutes,
         (ea.time_taken_seconds % 60) as time_seconds
     FROM exam_attempts ea
@@ -85,14 +85,14 @@ if ($filterType === 'quizzes') {
         SELECT 
             u.name as member_name,
             YEAR(u.created_at) as cohort_year,
-            'Κουίζ' as type,
+            'QUIZ' as type,
             tq.title as exam_title,
             tc.name as category_name,
             qa.submitted_at as completed_at,
             qa.score,
             (SELECT COUNT(*) FROM training_quiz_questions tqqc WHERE tqqc.quiz_id = qa.quiz_id) as total_questions,
             ROUND((qa.score / NULLIF((SELECT COUNT(*) FROM training_quiz_questions tqqc2 WHERE tqqc2.quiz_id = qa.quiz_id), 0) * 100), 2) as percentage,
-            'Κουίζ' as status,
+            'QUIZ' as status,
             FLOOR(qa.time_taken_seconds / 60) as time_minutes,
             (qa.time_taken_seconds % 60) as time_seconds
         FROM quiz_attempts qa
@@ -109,14 +109,14 @@ if ($filterType === 'quizzes') {
     SELECT 
         u.name as member_name,
         YEAR(u.created_at) as cohort_year,
-        'Κουίζ' as type,
+        'QUIZ' as type,
         tq.title as exam_title,
         tc.name as category_name,
         qa.submitted_at as completed_at,
         qa.score,
         (SELECT COUNT(*) FROM training_quiz_questions tqqc WHERE tqqc.quiz_id = qa.quiz_id) as total_questions,
         ROUND((qa.score / NULLIF((SELECT COUNT(*) FROM training_quiz_questions tqqc2 WHERE tqqc2.quiz_id = qa.quiz_id), 0) * 100), 2) as percentage,
-        'Κουίζ' as status,
+        'QUIZ' as status,
         FLOOR(qa.time_taken_seconds / 60) as time_minutes,
         (qa.time_taken_seconds % 60) as time_seconds
     FROM quiz_attempts qa
@@ -145,34 +145,44 @@ echo "\xEF\xBB\xBF";
 // Create output stream
 $output = fopen('php://output', 'w');
 
-// CSV Headers in Greek
+// CSV Headers
 fputcsv($output, [
-    'Ονοματεπώνυμο',
-    'Χρονιά Σειράς',
-    'Τύπος',
-    'Τίτλος Εξέτασης',
-    'Κατηγορία',
-    'Ημερομηνία',
-    'Βαθμός',
-    'Σύνολο Ερωτήσεων',
-    'Ποσοστό %',
-    'Κατάσταση',
-    'Χρόνος (Λεπτά:Δευτερόλεπτα)'
+    _t('Full Name', 'Ονοματεπώνυμο'),
+    _t('Cohort Year', 'Χρονιά Σειράς'),
+    _t('Type', 'Τύπος'),
+    _t('Exam Title', 'Τίτλος Εξέτασης'),
+    _t('Category', 'Κατηγορία'),
+    _t('Date', 'Ημερομηνία'),
+    _t('Score', 'Βαθμός'),
+    _t('Total Questions', 'Σύνολο Ερωτήσεων'),
+    _t('Percentage %', 'Ποσοστό %'),
+    _t('Status', 'Κατάσταση'),
+    _t('Time (Minutes:Seconds)', 'Χρόνος (Λεπτά:Δευτερόλεπτα)')
 ]);
+
+$typeLabels = [
+    'EXAM' => _t('Exam', 'Διαγώνισμα'),
+    'QUIZ' => _t('Quiz', 'Κουίζ'),
+];
+$statusLabels = [
+    'PASSED' => _t('Passed', 'Επιτυχία'),
+    'FAILED' => _t('Failed', 'Αποτυχία'),
+    'QUIZ' => _t('Quiz', 'Κουίζ'),
+];
 
 // Output data rows
 foreach ($results as $row) {
     fputcsv($output, [
         $row['member_name'],
-        $row['cohort_year'] ?? 'Χωρίς Χρονιά',
-        $row['type'],
+        $row['cohort_year'] ?? _t('No Year', 'Χωρίς Χρονιά'),
+        $typeLabels[$row['type']] ?? $row['type'],
         $row['exam_title'],
         $row['category_name'],
         date('d/m/Y H:i', strtotime($row['completed_at'])),
         $row['score'],
         $row['total_questions'],
         $row['percentage'] . '%',
-        $row['status'],
+        $statusLabels[$row['status']] ?? $row['status'],
         sprintf('%d:%02d', $row['time_minutes'], $row['time_seconds'])
     ]);
 }

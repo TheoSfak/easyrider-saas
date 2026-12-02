@@ -17,7 +17,7 @@ $nl = dbFetchOne("
     WHERE n.id = ?
 ", [$id]);
 if (!$nl) {
-    setFlash('error', 'Το δελτίο δεν βρέθηκε.');
+    setFlash('error', _t('Newsletter not found.', 'Το δελτίο δεν βρέθηκε.'));
     redirect('newsletters.php');
 }
 
@@ -37,9 +37,9 @@ if (isPost()) {
         $body    = wrapNewsletterBody(replaceNewsletterTags($nl['body_html'], $testUser, $token), $nl['title'], (int)($nl['template_id'] ?? 0) ?: null);
         $result  = sendEmail($testUser['email'], $subject, $body);
         if ($result['success']) {
-            setFlash('success', 'Δοκιμαστικό email στάλθηκε στο ' . h($testUser['email']));
+            setFlash('success', _t('Test email sent to ', 'Δοκιμαστικό email στάλθηκε στο ') . h($testUser['email']));
         } else {
-            setFlash('error', 'Αποτυχία: ' . h($result['message']));
+            setFlash('error', _t('Failure: ', 'Αποτυχία: ') . h($result['message']));
         }
         redirect("newsletter-view.php?id={$id}");
     }
@@ -112,7 +112,10 @@ if (isPost()) {
             [$sentCount, $failedCount, $id]);
 
         logAudit('newsletter_send', 'newsletters', $id);
-        setFlash('success', "Αποστολή ολοκληρώθηκε: {$sentCount} emails στάλθηκαν" . ($failedCount ? ", {$failedCount} αποτυχίες." : '.'));
+        setFlash('success', _t(
+            "Send completed: {$sentCount} emails sent" . ($failedCount ? ", {$failedCount} failed." : '.'),
+            "Αποστολή ολοκληρώθηκε: {$sentCount} emails στάλθηκαν" . ($failedCount ? ", {$failedCount} αποτυχίες." : '.')
+        ));
         redirect("newsletter-view.php?id={$id}");
     }
 
@@ -145,7 +148,10 @@ if (isPost()) {
         $newSent   = dbFetchValue("SELECT COUNT(*) FROM newsletter_sends WHERE newsletter_id=? AND status='sent'", [$id]);
         $newFailed = dbFetchValue("SELECT COUNT(*) FROM newsletter_sends WHERE newsletter_id=? AND status='failed'", [$id]);
         dbExecute("UPDATE newsletters SET sent_count=?, failed_count=? WHERE id=?", [$newSent, $newFailed, $id]);
-        setFlash('success', "Επανάληψη: {$fixed} από " . count($failed) . " εστάλησαν.");
+        setFlash('success', _t(
+            "Retry: {$fixed} of " . count($failed) . " sent.",
+            "Επανάληψη: {$fixed} από " . count($failed) . " εστάλησαν."
+        ));
         redirect("newsletter-view.php?id={$id}");
     }
 }
@@ -162,11 +168,11 @@ $nl = dbFetchOne("
 // Decode roles filter for display
 $filterRoles   = !empty($nl['filter_roles']) ? json_decode($nl['filter_roles'], true) : [];
 $roleLabels    = [
-    ROLE_MEMBER        => 'Μέλη',
+    ROLE_MEMBER        => _t('Members', 'Μέλη'),
     ROLE_SHIFT_LEADER     => 'Road Captains',
-    ROLE_SYSTEM_ADMIN     => 'Διαχ. Συστήματος',
+    ROLE_SYSTEM_ADMIN     => _t('System Admins', 'Διαχ. Συστήματος'),
 ];
-$rolesDisplay  = empty($filterRoles) ? 'Όλοι' : implode(', ', array_map(fn($r) => $roleLabels[$r] ?? $r, $filterRoles));
+$rolesDisplay  = empty($filterRoles) ? _t('All', 'Όλοι') : implode(', ', array_map(fn($r) => $roleLabels[$r] ?? $r, $filterRoles));
 
 // Recipient count estimate
 [$estCount,] = buildRecipientQuery($filterRoles, 0, true);
@@ -198,13 +204,13 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <a href="newsletters.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Ενημερωτικά</a>
+        <a href="newsletters.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i><?= _t('Newsletters', 'Ενημερωτικά') ?></a>
         <h1 class="h3 mb-0 mt-1"><?= h($nl['title']) ?></h1>
     </div>
     <?php if ($nl['status'] === 'draft'): ?>
     <div class="d-flex gap-2">
         <a href="newsletter-form.php?id=<?= $id ?>" class="btn btn-outline-secondary">
-            <i class="bi bi-pencil me-1"></i>Επεξεργασία
+            <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
         </a>
     </div>
     <?php endif; ?>
@@ -221,35 +227,35 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <div class="row g-3">
                     <div class="col-sm-6">
-                        <small class="text-muted d-block">Θέμα email</small>
+                        <small class="text-muted d-block"><?= _t('Email subject', 'Θέμα email') ?></small>
                         <strong><?= h($nl['subject']) ?></strong>
                     </div>
                     <div class="col-sm-3">
-                        <small class="text-muted d-block">Κατάσταση</small>
+                        <small class="text-muted d-block"><?= _t('Status', 'Κατάσταση') ?></small>
                         <?php
                         $badges = ['draft'=>'secondary','sending'=>'warning','sent'=>'success','failed'=>'danger'];
-                        $labels = ['draft'=>'Πρόχειρο','sending'=>'Αποστέλλεται…','sent'=>'Εστάλη','failed'=>'Αποτυχία'];
+                        $labels = ['draft'=>_t('Draft', 'Πρόχειρο'),'sending'=>_t('Sending…', 'Αποστέλλεται…'),'sent'=>_t('Sent', 'Εστάλη'),'failed'=>_t('Failed', 'Αποτυχία')];
                         $b = $badges[$nl['status']] ?? 'secondary';
                         $l = $labels[$nl['status']] ?? $nl['status'];
                         ?><span class="badge bg-<?= $b ?> fs-6"><?= $l ?></span>
                     </div>
                     <div class="col-sm-3">
-                        <small class="text-muted d-block">Δημιουργός</small>
+                        <small class="text-muted d-block"><?= _t('Created by', 'Δημιουργός') ?></small>
                         <?= h($nl['creator_name'] ?? '—') ?>
                     </div>
                     <div class="col-sm-6">
-                        <small class="text-muted d-block">Αποδέκτες (Φίλτρο)</small>
+                        <small class="text-muted d-block"><?= _t('Recipients (Filter)', 'Αποδέκτες (Φίλτρο)') ?></small>
                         <i class="bi bi-person-check me-1 text-primary"></i><?= h($rolesDisplay) ?>
                         <?php if ($extraEmailCount > 0): ?>
-                            <br><i class="bi bi-envelope-plus me-1 text-info"></i><span class="text-info"><?= $extraEmailCount ?> χειροκίνητα email</span>
+                            <br><i class="bi bi-envelope-plus me-1 text-info"></i><span class="text-info"><?= _t($extraEmailCount . ' manual emails', $extraEmailCount . ' χειροκίνητα email') ?></span>
                         <?php endif; ?>
                     </div>
                     <div class="col-sm-3">
-                        <small class="text-muted d-block">Χρόνος αποστολής</small>
+                        <small class="text-muted d-block"><?= _t('Sent at', 'Χρόνος αποστολής') ?></small>
                         <?= $nl['sent_at'] ? formatDateTime($nl['sent_at']) : '—' ?>
                     </div>
                     <div class="col-sm-3">
-                        <small class="text-muted d-block">Δημιουργήθηκε</small>
+                        <small class="text-muted d-block"><?= _t('Created at', 'Δημιουργήθηκε') ?></small>
                         <?= formatDateTime($nl['created_at']) ?>
                     </div>
                 </div>
@@ -259,8 +265,8 @@ include __DIR__ . '/includes/header.php';
         <!-- Body preview -->
         <div class="card shadow-sm mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Προεπισκόπηση</strong>
-                <small class="text-muted">Τα {tags} εμφανίζονται ως έχουν στην προεπισκόπηση</small>
+                <strong><?= _t('Preview', 'Προεπισκόπηση') ?></strong>
+                <small class="text-muted"><?= _t('{tags} are shown as-is in the preview', 'Τα {tags} εμφανίζονται ως έχουν στην προεπισκόπηση') ?></small>
             </div>
             <div class="card-body p-0">
                 <iframe id="previewFrame" style="width:100%;height:450px;border:0;" srcdoc="" sandbox="allow-same-origin"></iframe>
@@ -271,13 +277,13 @@ include __DIR__ . '/includes/header.php';
         <?php if (!empty($sendLog)): ?>
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Αρχείο αποστολής</strong>
-                <small class="text-muted"><?= count($sendLog) ?> εγγραφές (max 200)</small>
+                <strong><?= _t('Send Log', 'Αρχείο αποστολής') ?></strong>
+                <small class="text-muted"><?= _t(count($sendLog) . ' records (max 200)', count($sendLog) . ' εγγραφές (max 200)') ?></small>
             </div>
             <div class="table-responsive" style="max-height:360px;overflow-y:auto;">
                 <table class="table table-sm align-middle mb-0">
                     <thead class="table-light sticky-top">
-                        <tr><th>Παραλήπτης</th><th>Email</th><th>Κατάσταση</th><th>Ώρα</th></tr>
+                        <tr><th><?= _t('Recipient', 'Παραλήπτης') ?></th><th>Email</th><th><?= _t('Status', 'Κατάσταση') ?></th><th><?= _t('Time', 'Ώρα') ?></th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($sendLog as $row): ?>
@@ -286,14 +292,14 @@ include __DIR__ . '/includes/header.php';
                             <td><?= h($row['email']) ?></td>
                             <td>
                                 <?php if ($row['status'] === 'sent'): ?>
-                                    <span class="badge bg-success">Εστάλη</span>
+                                    <span class="badge bg-success"><?= _t('Sent', 'Εστάλη') ?></span>
                                 <?php elseif ($row['status'] === 'failed'): ?>
-                                    <span class="badge bg-danger" title="<?= h($row['error_msg'] ?? '') ?>">Αποτυχία</span>
+                                    <span class="badge bg-danger" title="<?= h($row['error_msg'] ?? '') ?>"><?= _t('Failed', 'Αποτυχία') ?></span>
                                     <?php if ($row['error_msg']): ?>
                                         <small class="text-danger d-block"><?= h(mb_strimwidth($row['error_msg'], 0, 80, '…')) ?></small>
                                     <?php endif; ?>
                                 <?php else: ?>
-                                    <span class="badge bg-secondary">Εκκρεμεί</span>
+                                    <span class="badge bg-secondary"><?= _t('Pending', 'Εκκρεμεί') ?></span>
                                 <?php endif; ?>
                             </td>
                             <td class="text-muted small"><?= $row['sent_at'] ? formatDateTime($row['sent_at']) : '—' ?></td>
@@ -312,20 +318,20 @@ include __DIR__ . '/includes/header.php';
         <!-- Stats -->
         <?php if (in_array($nl['status'], ['sent','sending','failed'])): ?>
         <div class="card shadow-sm mb-3">
-            <div class="card-header"><strong>Αποτελέσματα</strong></div>
+            <div class="card-header"><strong><?= _t('Results', 'Αποτελέσματα') ?></strong></div>
             <div class="card-body">
                 <div class="row text-center g-3">
                     <div class="col-4">
                         <div class="fs-3 fw-bold text-muted"><?= $nl['total_recipients'] ?></div>
-                        <small class="text-muted">Σύνολο</small>
+                        <small class="text-muted"><?= _t('Total', 'Σύνολο') ?></small>
                     </div>
                     <div class="col-4">
                         <div class="fs-3 fw-bold text-success"><?= $nl['sent_count'] ?></div>
-                        <small class="text-muted">Εστάλησαν</small>
+                        <small class="text-muted"><?= _t('Sent', 'Εστάλησαν') ?></small>
                     </div>
                     <div class="col-4">
                         <div class="fs-3 fw-bold text-danger"><?= $nl['failed_count'] ?></div>
-                        <small class="text-muted">Αποτυχίες</small>
+                        <small class="text-muted"><?= _t('Failures', 'Αποτυχίες') ?></small>
                     </div>
                 </div>
                 <?php if ($nl['total_recipients'] > 0): ?>
@@ -334,7 +340,7 @@ include __DIR__ . '/includes/header.php';
                         <?php $pct = round(($nl['sent_count'] / $nl['total_recipients']) * 100) ?>
                         <div class="progress-bar bg-success" style="width:<?= $pct ?>%"></div>
                     </div>
-                    <small class="text-muted"><?= $pct ?>% παραδόθηκαν</small>
+                    <small class="text-muted"><?= $pct ?>% <?= _t('delivered', 'παραδόθηκαν') ?></small>
                 </div>
                 <?php endif; ?>
             </div>
@@ -343,16 +349,16 @@ include __DIR__ . '/includes/header.php';
 
         <!-- Actions -->
         <div class="card shadow-sm">
-            <div class="card-header"><strong>Ενέργειες</strong></div>
+            <div class="card-header"><strong><?= _t('Actions', 'Ενέργειες') ?></strong></div>
             <div class="card-body d-grid gap-2">
 
                 <?php if ($nl['status'] === 'draft'): ?>
                 <!-- Estimated recipients -->
                 <div class="alert alert-info py-2 text-center mb-2">
                     <div class="fs-5 fw-bold"><?= $totalEstCount ?></div>
-                    <small>εκτιμώμενοι αποδέκτες</small>
+                    <small><?= _t('estimated recipients', 'εκτιμώμενοι αποδέκτες') ?></small>
                     <?php if ($extraEmailCount > 0): ?>
-                        <br><small class="text-info">(<?= $estCount ?> από φίλτρα + <?= $extraEmailCount ?> χειροκίνητα)</small>
+                        <br><small class="text-info"><?= _t("({$estCount} from filters + {$extraEmailCount} manual)", "({$estCount} από φίλτρα + {$extraEmailCount} χειροκίνητα)") ?></small>
                     <?php endif; ?>
                 </div>
 
@@ -361,13 +367,13 @@ include __DIR__ . '/includes/header.php';
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="test_send">
                     <button type="submit" class="btn btn-outline-info w-100">
-                        <i class="bi bi-send-check me-1"></i>Δοκιμαστική αποστολή (σε μένα)
+                        <i class="bi bi-send-check me-1"></i><?= _t('Test send (to me)', 'Δοκιμαστική αποστολή (σε μένα)') ?>
                     </button>
                 </form>
 
                 <!-- Real send -->
                 <button class="btn btn-success w-100" data-bs-toggle="modal" data-bs-target="#sendModal">
-                    <i class="bi bi-send-fill me-1"></i>Αποστολή σε <?= $totalEstCount ?> αποδέκτες
+                    <i class="bi bi-send-fill me-1"></i><?= _t("Send to {$totalEstCount} recipients", "Αποστολή σε {$totalEstCount} αποδέκτες") ?>
                 </button>
                 <?php endif; ?>
 
@@ -376,19 +382,19 @@ include __DIR__ . '/includes/header.php';
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="resend_failed">
                     <button type="submit" class="btn btn-warning w-100">
-                        <i class="bi bi-arrow-repeat me-1"></i>Επανάληψη αποτυχιών (<?= $failedCount ?>)
+                        <i class="bi bi-arrow-repeat me-1"></i><?= _t("Retry failed ({$failedCount})", "Επανάληψη αποτυχιών ({$failedCount})") ?>
                     </button>
                 </form>
                 <?php endif; ?>
 
                 <?php if ($nl['status'] === 'draft'): ?>
                 <a href="newsletter-form.php?id=<?= $id ?>" class="btn btn-outline-secondary">
-                    <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                    <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
                 </a>
                 <?php endif; ?>
 
                 <a href="newsletters.php" class="btn btn-outline-secondary">
-                    <i class="bi bi-arrow-left me-1"></i>Πίσω στη λίστα
+                    <i class="bi bi-arrow-left me-1"></i><?= _t('Back to list', 'Πίσω στη λίστα') ?>
                 </a>
             </div>
         </div>
@@ -400,19 +406,22 @@ include __DIR__ . '/includes/header.php';
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="bi bi-send-fill me-2"></i>Επιβεβαίωση Αποστολής</h5>
+                <h5 class="modal-title"><i class="bi bi-send-fill me-2"></i><?= _t('Confirm Send', 'Επιβεβαίωση Αποστολής') ?></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="post">
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="send">
                 <div class="modal-body">
-                    <p>Πρόκειται να σταλεί το δελτίο <strong><?= h($nl['title']) ?></strong> σε <strong><?= $totalEstCount ?> αποδέκτες</strong>.</p>
-                    <p class="text-muted small mb-0">Η αποστολή θα ξεκινήσει αμέσως. Μην κλείσετε τον browser μέχρι να ολοκληρωθεί.</p>
+                    <p><?= _t(
+                        'You are about to send the newsletter <strong>' . h($nl['title']) . '</strong> to <strong>' . $totalEstCount . ' recipients</strong>.',
+                        'Πρόκειται να σταλεί το δελτίο <strong>' . h($nl['title']) . '</strong> σε <strong>' . $totalEstCount . ' αποδέκτες</strong>.'
+                    ) ?></p>
+                    <p class="text-muted small mb-0"><?= _t('Sending will start immediately. Do not close your browser until it finishes.', 'Η αποστολή θα ξεκινήσει αμέσως. Μην κλείσετε τον browser μέχρι να ολοκληρωθεί.') ?></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-success"><i class="bi bi-send-fill me-1"></i>Αποστολή τώρα</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-send-fill me-1"></i><?= _t('Send now', 'Αποστολή τώρα') ?></button>
                 </div>
             </form>
         </div>

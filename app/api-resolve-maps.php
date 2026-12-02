@@ -10,24 +10,24 @@ requireLogin();
 header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['error' => 'Μη έγκυρη μέθοδος']);
+    echo json_encode(['error' => _t('Invalid method', 'Μη έγκυρη μέθοδος')]);
     exit;
 }
 
 $url = trim($_POST['url'] ?? '');
 if (empty($url)) {
-    echo json_encode(['error' => 'Δεν δόθηκε σύνδεσμος']);
+    echo json_encode(['error' => _t('No link provided', 'Δεν δόθηκε σύνδεσμος')]);
     exit;
 }
 
 // Basic sanity — only allow google maps domains
 if (!preg_match('#^https?://(maps\.app\.goo\.gl|goo\.gl|www\.google\.com/maps|maps\.google\.com)#i', $url)) {
-    echo json_encode(['error' => 'Μη αποδεκτός σύνδεσμος']);
+    echo json_encode(['error' => _t('Unacceptable link', 'Μη αποδεκτός σύνδεσμος')]);
     exit;
 }
 
 if (!function_exists('curl_init')) {
-    echo json_encode(['error' => 'cURL δεν είναι διαθέσιμο']);
+    echo json_encode(['error' => _t('cURL is not available', 'cURL δεν είναι διαθέσιμο')]);
     exit;
 }
 
@@ -51,7 +51,7 @@ $curlError = curl_error($ch);
 curl_close($ch);
 
 if ($curlError || empty($finalUrl)) {
-    echo json_encode(['error' => 'Αποτυχία επεξεργασίας συνδέσμου: ' . $curlError]);
+    echo json_encode(['error' => _t('Failed to resolve link: ' . $curlError, 'Αποτυχία επεξεργασίας συνδέσμου: ' . $curlError)]);
     exit;
 }
 
@@ -81,7 +81,7 @@ if (preg_match('/!3d(-?\d+\.?\d*)!4d(-?\d+\.?\d*)/', $finalUrl, $m)) {
 }
 
 if ($lat === null || $lng === null) {
-    echo json_encode(['error' => 'Δεν βρέθηκαν συντεταγμένα στον σύνδεσμο. Χρησιμοποιήστε τον κανονικό σύνδεσμο από Google Maps.']);
+    echo json_encode(['error' => _t('No coordinates found in the link. Please use a standard Google Maps link.', 'Δεν βρέθηκαν συντεταγμένα στον σύνδεσμο. Χρησιμοποιήστε τον κανονικό σύνδεσμο από Google Maps.')]);
     exit;
 }
 

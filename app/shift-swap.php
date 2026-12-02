@@ -7,12 +7,12 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Αίτημα Αντικατάστασης';
+$pageTitle = _t('Swap Request', 'Αίτημα Αντικατάστασης');
 $user = getCurrentUser();
 
 $prId = (int) get('participation_id');
 if (!$prId) {
-    setFlash('error', 'Μη έγκυρη αίτηση συμμετοχής.');
+    setFlash('error', _t('Invalid participation request.', 'Μη έγκυρη αίτηση συμμετοχής.'));
     redirect('my-participations.php');
 }
 
@@ -28,12 +28,12 @@ $participation = dbFetchOne(
 );
 
 if (!$participation) {
-    setFlash('error', 'Δεν βρέθηκε εγκεκριμένη αίτηση συμμετοχής.');
+    setFlash('error', _t('Approved participation request not found.', 'Δεν βρέθηκε εγκεκριμένη αίτηση συμμετοχής.'));
     redirect('my-participations.php');
 }
 
 if (strtotime($participation['start_time']) <= time()) {
-    setFlash('error', 'Δεν μπορείτε να ζητήσετε αντικατάσταση για Κύκλο Συμμετοχών που έχει ήδη ξεκινήσει.');
+    setFlash('error', _t('You cannot request a swap for a participation round that has already started.', 'Δεν μπορείτε να ζητήσετε αντικατάσταση για Κύκλο Συμμετοχών που έχει ήδη ξεκινήσει.'));
     redirect('my-participations.php');
 }
 
@@ -44,7 +44,7 @@ $existingSwap = dbFetchOne(
 );
 
 if ($existingSwap) {
-    setFlash('warning', 'Υπάρχει ήδη ενεργό αίτημα αντικατάστασης για αυτόν τον Κύκλο Συμμετοχών.');
+    setFlash('warning', _t('An active swap request already exists for this participation round.', 'Υπάρχει ήδη ενεργό αίτημα αντικατάστασης για αυτόν τον Κύκλο Συμμετοχών.'));
     redirect('my-participations.php');
 }
 
@@ -55,7 +55,7 @@ if (isPost()) {
     $message       = trim(post('message', ''));
 
     if (!$toMemberId) {
-        setFlash('error', 'Παρακαλώ επιλέξτε μέλος.');
+        setFlash('error', _t('Please select a member.', 'Παρακαλώ επιλέξτε μέλος.'));
         redirect('shift-swap.php?participation_id=' . $prId);
     }
 
@@ -65,7 +65,7 @@ if (isPost()) {
     );
 
     if (!$replacement) {
-        setFlash('error', 'Μη έγκυρο μέλος.');
+        setFlash('error', _t('Invalid member.', 'Μη έγκυρο μέλος.'));
         redirect('shift-swap.php?participation_id=' . $prId);
     }
 
@@ -76,7 +76,7 @@ if (isPost()) {
     );
 
     if ($alreadyIn) {
-        setFlash('error', 'Ο/Η ' . h($replacement['name']) . ' συμμετέχει ήδη σε αυτόν τον Κύκλο Συμμετοχών.');
+        setFlash('error', _t(h($replacement['name']) . ' is already participating in this participation round.', 'Ο/Η ' . h($replacement['name']) . ' συμμετέχει ήδη σε αυτόν τον Κύκλο Συμμετοχών.'));
         redirect('shift-swap.php?participation_id=' . $prId);
     }
 
@@ -101,7 +101,7 @@ if (isPost()) {
             'mission_title'  => $participation['mission_title'],
             'shift_date'     => formatDateTime($participation['start_time'], 'd/m/Y'),
             'shift_time'     => formatDateTime($participation['start_time'], 'H:i') . ' - ' . formatDateTime($participation['end_time'], 'H:i'),
-            'location'       => $participation['location'] ?: 'Θα ανακοινωθεί',
+            'location'       => $participation['location'] ?: _t('To be announced', 'Θα ανακοινωθεί'),
             'message'        => $message,
             'action_url'     => $actionUrl,
         ]);
@@ -110,13 +110,13 @@ if (isPost()) {
     // In-app notification to replacement member
     sendNotification(
         $toMemberId,
-        'Αίτημα Αντικατάστασης',
-        'Ο/Η ' . $user['name'] . ' σας ζητά να τον/την αντικαταστήσετε στον Κύκλο Συμμετοχών: ' .
-        $participation['mission_title'] . ' (' . formatDateTime($participation['start_time']) . ')',
+        _t('Swap Request', 'Αίτημα Αντικατάστασης'),
+        _t($user['name'] . ' is asking you to replace them in the participation round: ' . $participation['mission_title'] . ' (' . formatDateTime($participation['start_time']) . ')', 'Ο/Η ' . $user['name'] . ' σας ζητά να τον/την αντικαταστήσετε στον Κύκλο Συμμετοχών: ' .
+        $participation['mission_title'] . ' (' . formatDateTime($participation['start_time']) . ')'),
         'info', '', 'my-participations.php'
     );
 
-    setFlash('success', 'Το αίτημα στάλθηκε στον/ην ' . h($replacement['name']) . ' και αναμένει την αποδοχή του/της.');
+    setFlash('success', _t('The request was sent to ' . h($replacement['name']) . ' and is awaiting their acceptance.', 'Το αίτημα στάλθηκε στον/ην ' . h($replacement['name']) . ' και αναμένει την αποδοχή του/της.'));
     redirect('my-participations.php');
 }
 
@@ -140,11 +140,11 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="h3 mb-0"><i class="bi bi-arrow-left-right me-2 text-purple"></i>Αίτημα Αντικατάστασης</h1>
+        <h1 class="h3 mb-0"><i class="bi bi-arrow-left-right me-2 text-purple"></i><?= _t('Swap Request', 'Αίτημα Αντικατάστασης') ?></h1>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="my-participations.php">Οι Αιτήσεις μου</a></li>
-                <li class="breadcrumb-item active">Αντικατάσταση</li>
+                <li class="breadcrumb-item"><a href="my-participations.php"><?= _t('My Participations', 'Οι Αιτήσεις μου') ?></a></li>
+                <li class="breadcrumb-item active"><?= _t('Swap', 'Αντικατάσταση') ?></li>
             </ol>
         </nav>
     </div>
@@ -155,25 +155,25 @@ include __DIR__ . '/includes/header.php';
 <!-- Shift info card -->
 <div class="card mb-4 border-success">
     <div class="card-header bg-success text-white">
-        <h6 class="mb-0"><i class="bi bi-calendar-check me-1"></i>Ο Κύκλος Συμμετοχών σας</h6>
+        <h6 class="mb-0"><i class="bi bi-calendar-check me-1"></i><?= _t('Your Participation Round', 'Ο Κύκλος Συμμετοχών σας') ?></h6>
     </div>
     <div class="card-body">
         <div class="row g-3">
             <div class="col-sm-6">
-                <div class="text-muted small text-uppercase fw-semibold mb-1">Αποστολή</div>
+                <div class="text-muted small text-uppercase fw-semibold mb-1"><?= _t('Ride', 'Αποστολή') ?></div>
                 <strong><?= h($participation['mission_title']) ?></strong>
             </div>
             <div class="col-sm-3">
-                <div class="text-muted small text-uppercase fw-semibold mb-1">Ημερομηνία</div>
+                <div class="text-muted small text-uppercase fw-semibold mb-1"><?= _t('Date', 'Ημερομηνία') ?></div>
                 <strong><?= formatDateTime($participation['start_time'], 'd/m/Y') ?></strong>
             </div>
             <div class="col-sm-3">
-                <div class="text-muted small text-uppercase fw-semibold mb-1">Ώρες</div>
+                <div class="text-muted small text-uppercase fw-semibold mb-1"><?= _t('Time', 'Ώρες') ?></div>
                 <strong><?= formatDateTime($participation['start_time'], 'H:i') ?> – <?= formatDateTime($participation['end_time'], 'H:i') ?></strong>
             </div>
             <?php if ($participation['location']): ?>
             <div class="col-sm-6">
-                <div class="text-muted small text-uppercase fw-semibold mb-1">Τοποθεσία</div>
+                <div class="text-muted small text-uppercase fw-semibold mb-1"><?= _t('Location', 'Τοποθεσία') ?></div>
                 <?= h($participation['location']) ?>
             </div>
             <?php endif; ?>
@@ -183,43 +183,43 @@ include __DIR__ . '/includes/header.php';
 
 <div class="card">
     <div class="card-header" style="background:linear-gradient(135deg,#ede7f6,#f3e5f5);border-bottom:2px solid #8e44ad">
-        <h5 class="mb-0" style="color:#6a1b9a"><i class="bi bi-person-fill-gear me-2"></i>Επιλογή Αντικαταστάτη</h5>
+        <h5 class="mb-0" style="color:#6a1b9a"><i class="bi bi-person-fill-gear me-2"></i><?= _t('Select Replacement', 'Επιλογή Αντικαταστάτη') ?></h5>
     </div>
     <div class="card-body">
         <?php if (empty($eligibleMembers)): ?>
             <div class="alert alert-warning">
                 <i class="bi bi-exclamation-triangle me-1"></i>
-                Δεν υπάρχουν διαθέσιμα μέλη για αντικατάσταση σε αυτόν τον Κύκλο Συμμετοχών.
+                <?= _t('There are no available members for replacement in this participation round.', 'Δεν υπάρχουν διαθέσιμα μέλη για αντικατάσταση σε αυτόν τον Κύκλο Συμμετοχών.') ?>
             </div>
         <?php else: ?>
         <div class="alert alert-info d-flex gap-2">
             <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
             <div>
-                Επιλέξτε ένα μέλος και στείλτε του αίτημα. Αν αποδεχτεί, ο διαχειριστής θα εγκρίνει τελικά την αλλαγή.
+                <?= _t('Select a member and send them a request. If they accept, an administrator will give final approval for the change.', 'Επιλέξτε ένα μέλος και στείλτε του αίτημα. Αν αποδεχτεί, ο διαχειριστής θα εγκρίνει τελικά την αλλαγή.') ?>
             </div>
         </div>
         <form method="post">
             <?= csrfField() ?>
             <div class="mb-3">
-                <label for="to_member_id" class="form-label fw-semibold">Μέλος αντικατάστασης <span class="text-danger">*</span></label>
+                <label for="to_member_id" class="form-label fw-semibold"><?= _t('Replacement member', 'Μέλος αντικατάστασης') ?> <span class="text-danger">*</span></label>
                 <select name="to_member_id" id="to_member_id" class="form-select" required>
-                    <option value="">— Επιλέξτε μέλος —</option>
+                    <option value=""><?= _t('— Select member —', '— Επιλέξτε μέλος —') ?></option>
                     <?php foreach ($eligibleMembers as $v): ?>
                         <option value="<?= $v['id'] ?>"><?= h($v['name']) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <div class="form-text">Εμφανίζονται μόνο ενεργοί μέλη που δεν συμμετέχουν ήδη στον Κύκλο Συμμετοχών.</div>
+                <div class="form-text"><?= _t('Only active members who are not already participating in this participation round are shown.', 'Εμφανίζονται μόνο ενεργοί μέλη που δεν συμμετέχουν ήδη στον Κύκλο Συμμετοχών.') ?></div>
             </div>
             <div class="mb-4">
-                <label for="message" class="form-label fw-semibold">Μήνυμα <span class="text-muted">(προαιρετικό)</span></label>
+                <label for="message" class="form-label fw-semibold"><?= _t('Message', 'Μήνυμα') ?> <span class="text-muted"><?= _t('(optional)', '(προαιρετικό)') ?></span></label>
                 <textarea name="message" id="message" class="form-control" rows="3"
-                          placeholder="π.χ. Έχω έκτακτη ανάγκη — ευχαριστώ αν μπορέσεις να με καλύψεις!"></textarea>
+                          placeholder="<?= h(_t('e.g. I have an emergency — thanks if you can cover for me!', 'π.χ. Έχω έκτακτη ανάγκη — ευχαριστώ αν μπορέσεις να με καλύψεις!')) ?>"></textarea>
             </div>
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary" style="background:#8e44ad;border-color:#8e44ad">
-                    <i class="bi bi-send me-1"></i>Αποστολή Αιτήματος
+                    <i class="bi bi-send me-1"></i><?= _t('Send Request', 'Αποστολή Αιτήματος') ?>
                 </button>
-                <a href="my-participations.php" class="btn btn-outline-secondary">Ακύρωση</a>
+                <a href="my-participations.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
             </div>
         </form>
         <?php endif; ?>

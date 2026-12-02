@@ -11,7 +11,7 @@ $user = getCurrentUser();
 
 // Only custom-role users see this page
 if (empty($user['custom_role_id'])) {
-    setFlash('error', 'Αυτή η σελίδα είναι διαθέσιμη μόνο για χρήστες με προσαρμοσμένο ρόλο.');
+    setFlash('error', _t('This page is only available for users with a custom role.', 'Αυτή η σελίδα είναι διαθέσιμη μόνο για χρήστες με προσαρμοσμένο ρόλο.'));
     redirect('dashboard.php');
 }
 
@@ -21,7 +21,7 @@ $role = dbFetchOne(
 );
 
 if (!$role) {
-    setFlash('error', 'Ο ρόλος σας δεν βρέθηκε. Επικοινωνήστε με τον διαχειριστή.');
+    setFlash('error', _t('Your role was not found. Please contact the administrator.', 'Ο ρόλος σας δεν βρέθηκε. Επικοινωνήστε με τον διαχειριστή.'));
     redirect('dashboard.php');
 }
 
@@ -33,7 +33,7 @@ $grantedDirect = filterCurrentPermissionSlugs(array_column($grantedRows, 'page_s
 $grantedEffective = expandPermissionSlugs($grantedDirect);
 
 $permissionMap = getPermissionMap();
-$pageTitle = 'Τα Δικαιώματά μου';
+$pageTitle = _t('My Permissions', 'Τα Δικαιώματά μου');
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -41,8 +41,8 @@ include __DIR__ . '/includes/header.php';
 <div class="container-fluid py-4" style="max-width: 900px;">
     <div class="d-flex align-items-center mb-4 gap-3">
         <div>
-            <h1 class="h3 mb-1"><i class="bi bi-shield-check me-2"></i>Τα Δικαιώματά μου</h1>
-            <p class="text-muted mb-0">Δείτε σε ποιες ενότητες έχετε πρόσβαση με τον τρέχοντα ρόλο σας.</p>
+            <h1 class="h3 mb-1"><i class="bi bi-shield-check me-2"></i><?= _t('My Permissions', 'Τα Δικαιώματά μου') ?></h1>
+            <p class="text-muted mb-0"><?= _t('View which sections you have access to with your current role.', 'Δείτε σε ποιες ενότητες έχετε πρόσβαση με τον τρέχοντα ρόλο σας.') ?></p>
         </div>
     </div>
 
@@ -57,7 +57,7 @@ include __DIR__ . '/includes/header.php';
                 <span class="text-muted"><?= h($role['description']) ?></span>
             <?php endif; ?>
             <span class="ms-auto badge bg-light text-dark border">
-                <?= count($grantedDirect) ?> δικαιώματα
+                <?= count($grantedDirect) ?> <?= _t('permissions', 'δικαιώματα') ?>
             </span>
         </div>
     </div>
@@ -95,7 +95,7 @@ include __DIR__ . '/includes/header.php';
                                     <?php endif; ?>
                                     <span class="<?= $isGranted ? '' : 'text-muted' ?>"><?= h($perm['label']) ?></span>
                                     <?php if ($isImplied): ?>
-                                        <span class="badge bg-info bg-opacity-75 text-dark ms-auto" title="Χορηγείται αυτόματα από άλλο δικαίωμα" style="font-size:.7rem;">implied</span>
+                                        <span class="badge bg-info bg-opacity-75 text-dark ms-auto" title="<?= _t('Automatically granted by another permission', 'Χορηγείται αυτόματα από άλλο δικαίωμα') ?>" style="font-size:.7rem;">implied</span>
                                     <?php endif; ?>
                                 </div>
                             <?php endforeach; ?>
@@ -108,7 +108,7 @@ include __DIR__ . '/includes/header.php';
 
     <p class="text-muted small mt-4 text-center">
         <i class="bi bi-info-circle me-1"></i>
-        Για αλλαγή δικαιωμάτων, επικοινωνήστε με τον Διαχειριστή Συστήματος.
+        <?= _t('To change permissions, contact the System Administrator.', 'Για αλλαγή δικαιωμάτων, επικοινωνήστε με τον Διαχειριστή Συστήματος.') ?>
     </p>
 </div>
 

@@ -5,7 +5,7 @@ requireModuleEnabled('training_nav_enabled');
 
 $examId = get('exam_id');
 if (empty($examId)) {
-    setFlash('error', 'Μη έγκυρο διαγώνισμα.');
+    setFlash('error', _t('Invalid exam.', 'Μη έγκυρο διαγώνισμα.'));
     redirect('exam-admin.php');
 }
 
@@ -18,7 +18,7 @@ $exam = dbFetchOne("
 ", [$examId]);
 
 if (!$exam) {
-    setFlash('error', 'Το διαγώνισμα δεν βρέθηκε.');
+    setFlash('error', _t('Exam not found.', 'Το διαγώνισμα δεν βρέθηκε.'));
     redirect('exam-admin.php');
 }
 
@@ -52,14 +52,14 @@ if (isPost()) {
         ", [$examId, $exam['category_id'], $type, $text, $optionA, $optionB, $optionC, $optionD, $correctOption, $explanation]);
         
         logAudit('create', 'training_exam_questions', $newId);
-        setFlash('success', 'Η ερώτηση προστέθηκε.');
+        setFlash('success', _t('Question added.', 'Η ερώτηση προστέθηκε.'));
         redirect('exam-questions-admin.php?exam_id=' . $examId);
         
     } elseif ($action === 'delete_question') {
         $id = post('id');
         dbExecute("DELETE FROM training_exam_questions WHERE id = ?", [$id]);
         logAudit('delete', 'training_exam_questions', $id);
-        setFlash('success', 'Η ερώτηση διαγράφηκε.');
+        setFlash('success', _t('Question deleted.', 'Η ερώτηση διαγράφηκε.'));
         redirect('exam-questions-admin.php?exam_id=' . $examId);
     }
 }
@@ -71,7 +71,7 @@ $questions = dbFetchAll("
     ORDER BY id
 ", [$examId]);
 
-$pageTitle = 'Ερωτήσεις: ' . h($exam['title']);
+$pageTitle = _t('Questions: ', 'Ερωτήσεις: ') . h($exam['title']);
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -84,11 +84,11 @@ include __DIR__ . '/includes/header.php';
                 <i class="bi bi-question-circle me-2"></i><?= h($exam['title']) ?>
             </h1>
             <p class="text-muted mb-0">
-                <?= h($exam['category_name']) ?> | <?= count($questions) ?> ερωτήσεις (Χρησιμ: <?= $exam['questions_per_attempt'] ?>)
+                <?= h($exam['category_name']) ?> | <?= _t(count($questions) . ' questions (Used: ' . $exam['questions_per_attempt'] . ')', count($questions) . ' ερωτήσεις (Χρησιμ: ' . $exam['questions_per_attempt'] . ')') ?>
             </p>
         </div>
         <a href="exam-admin.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> Επιστροφή
+            <i class="bi bi-arrow-left"></i> <?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
     
@@ -96,11 +96,11 @@ include __DIR__ . '/includes/header.php';
     <?php if (!empty($exam['use_random_pool'])): ?>
         <div class="alert alert-primary mb-4">
             <i class="bi bi-shuffle me-2"></i>
-            <strong>Τυχαία επιλογή από pool είναι ενεργή.</strong>
-            Κατά την έναρξη του διαγωνίσματος, ο συστημζ θα επιλέξει αυτόματα
-            <strong><?= $exam['questions_per_attempt'] ?> τυχαίες ερωτήσεις</strong> από
-            <em>όλες τις ερωτήσεις της κατηγορίας "<?= h($exam['category_name']) ?>"</em>.
-            Μπορείτε να προσθέσετε ερωτήσεις εδώ ή από το <a href="questions-pool.php">σύνολο pool ερωτήσεων</a> — θα συμπεριληφθούν άμεσα.
+            <strong><?= _t('Random pool selection is active.', 'Τυχαία επιλογή από pool είναι ενεργή.') ?></strong>
+            <?= _t(
+                'When the exam starts, the system will automatically select <strong>' . $exam['questions_per_attempt'] . ' random questions</strong> from <em>all questions in the "' . h($exam['category_name']) . '" category</em>. You can add questions here or from the <a href="questions-pool.php">question pool</a> — they will be included immediately.',
+                'Κατά την έναρξη του διαγωνίσματος, ο συστημζ θα επιλέξει αυτόματα <strong>' . $exam['questions_per_attempt'] . ' τυχαίες ερωτήσεις</strong> από <em>όλες τις ερωτήσεις της κατηγορίας "' . h($exam['category_name']) . '"</em>. Μπορείτε να προσθέσετε ερωτήσεις εδώ ή από το <a href="questions-pool.php">σύνολο pool ερωτήσεων</a> — θα συμπεριληφθούν άμεσα.'
+            ) ?>
         </div>
     <?php endif; ?>
 
@@ -108,7 +108,7 @@ include __DIR__ . '/includes/header.php';
     <div class="card mb-4">
         <div class="card-body text-center">
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addQuestionModal">
-                <i class="bi bi-plus-lg"></i> Προσθήκη Ερώτησης
+                <i class="bi bi-plus-lg"></i> <?= _t('Add Question', 'Προσθήκη Ερώτησης') ?>
             </button>
         </div>
     </div>
@@ -116,7 +116,7 @@ include __DIR__ . '/includes/header.php';
     <!-- Questions List -->
     <?php if (empty($questions)): ?>
         <div class="alert alert-warning">
-            <i class="bi bi-exclamation-triangle"></i> Δεν υπάρχουν ερωτήσεις. Προσθέστε τουλάχιστον <?= $exam['questions_per_attempt'] ?> ερωτήσεις.
+            <i class="bi bi-exclamation-triangle"></i> <?= _t('No questions yet. Add at least ' . $exam['questions_per_attempt'] . ' questions.', 'Δεν υπάρχουν ερωτήσεις. Προσθέστε τουλάχιστον ' . $exam['questions_per_attempt'] . ' ερωτήσεις.') ?>
         </div>
     <?php else: ?>
         <?php foreach ($questions as $index => $q): ?>
@@ -126,12 +126,12 @@ include __DIR__ . '/includes/header.php';
                         <span class="badge bg-secondary me-2">#<?= $index + 1 ?></span>
                         <?= questionTypeBadge($q['question_type']) ?>
                     </div>
-                    <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή ερώτησης;');">
+                    <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('Delete question?', 'Διαγραφή ερώτησης;'), JSON_UNESCAPED_UNICODE)) ?>);">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="delete_question">
                         <input type="hidden" name="id" value="<?= $q['id'] ?>">
                         <button type="submit" class="btn btn-sm btn-danger">
-                            <i class="bi bi-trash"></i> Διαγραφή
+                            <i class="bi bi-trash"></i> <?= _t('Delete', 'Διαγραφή') ?>
                         </button>
                     </form>
                 </div>
@@ -156,22 +156,22 @@ include __DIR__ . '/includes/header.php';
                     <?php elseif ($q['question_type'] === QUESTION_TYPE_TF): ?>
                         <!-- True/False -->
                         <div class="mb-2 <?= $q['correct_option'] === 'T' ? 'text-success fw-bold' : '' ?>">
-                            Σωστό <?= $q['correct_option'] === 'T' ? '✓' : '' ?>
+                            <?= _t('True', 'Σωστό') ?> <?= $q['correct_option'] === 'T' ? '✓' : '' ?>
                         </div>
                         <div class="mb-2 <?= $q['correct_option'] === 'F' ? 'text-success fw-bold' : '' ?>">
-                            Λάθος <?= $q['correct_option'] === 'F' ? '✓' : '' ?>
+                            <?= _t('False', 'Λάθος') ?> <?= $q['correct_option'] === 'F' ? '✓' : '' ?>
                         </div>
                     
                     <?php elseif ($q['question_type'] === QUESTION_TYPE_OPEN): ?>
                         <!-- Open Ended -->
                         <div class="alert alert-info">
-                            <i class="bi bi-info-circle"></i> Ανοιχτή ερώτηση - Απαιτεί χειροκίνητη αξιολόγηση
+                            <i class="bi bi-info-circle"></i> <?= _t('Open-ended question - Requires manual grading', 'Ανοιχτή ερώτηση - Απαιτεί χειροκίνητη αξιολόγηση') ?>
                         </div>
                     <?php endif; ?>
                     
                     <?php if (!empty($q['explanation'])): ?>
                         <div class="alert alert-light mt-3">
-                            <strong><i class="bi bi-lightbulb"></i> Επεξήγηση:</strong>
+                            <strong><i class="bi bi-lightbulb"></i> <?= _t('Explanation:', 'Επεξήγηση:') ?></strong>
                             <p class="mb-0 mt-2"><?= nl2br(h($q['explanation'])) ?></p>
                         </div>
                     <?php endif; ?>
@@ -189,48 +189,48 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="add_question">
                 <div class="modal-header">
-                    <h5 class="modal-title">Νέα Ερώτηση</h5>
+                    <h5 class="modal-title"><?= _t('New Question', 'Νέα Ερώτηση') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Τύπος Ερώτησης *</label>
+                        <label class="form-label"><?= _t('Question Type *', 'Τύπος Ερώτησης *') ?></label>
                         <select name="question_type" id="questionType" class="form-select" required>
-                            <option value="">-- Επιλέξτε --</option>
-                            <option value="<?= QUESTION_TYPE_MC ?>">Πολλαπλής Επιλογής (4 επιλογές, 1 σωστή)</option>
-                            <option value="<?= QUESTION_TYPE_TF ?>">Σωστό / Λάθος</option>
-                            <option value="<?= QUESTION_TYPE_OPEN ?>">Ανοιχτή Ερώτηση (χειροκίνητη βαθμολόγηση)</option>
+                            <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
+                            <option value="<?= QUESTION_TYPE_MC ?>"><?= _t('Multiple Choice (4 options, 1 correct)', 'Πολλαπλής Επιλογής (4 επιλογές, 1 σωστή)') ?></option>
+                            <option value="<?= QUESTION_TYPE_TF ?>"><?= _t('True / False', 'Σωστό / Λάθος') ?></option>
+                            <option value="<?= QUESTION_TYPE_OPEN ?>"><?= _t('Open-ended Question (manual grading)', 'Ανοιχτή Ερώτηση (χειροκίνητη βαθμολόγηση)') ?></option>
                         </select>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Κείμενο Ερώτησης *</label>
+                        <label class="form-label"><?= _t('Question Text *', 'Κείμενο Ερώτησης *') ?></label>
                         <textarea name="question_text" class="form-control" rows="3" required></textarea>
                     </div>
                     
                     <!-- Multiple Choice Options -->
                     <div id="mcOptions" style="display: none;">
                         <div class="alert alert-info mb-3">
-                            <i class="bi bi-info-circle"></i> <strong>Πολλαπλή Επιλογή:</strong> Συμπληρώστε 4 πιθανές απαντήσεις. Το μέλος θα επιλέξει μία.
+                            <i class="bi bi-info-circle"></i> <strong><?= _t('Multiple Choice:', 'Πολλαπλή Επιλογή:') ?></strong> <?= _t('Fill in 4 possible answers. The member will choose one.', 'Συμπληρώστε 4 πιθανές απαντήσεις. Το μέλος θα επιλέξει μία.') ?>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Επιλογή A</label>
+                            <label class="form-label"><?= _t('Option A', 'Επιλογή A') ?></label>
                             <input type="text" name="option_a" class="form-control">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Επιλογή B</label>
+                            <label class="form-label"><?= _t('Option B', 'Επιλογή B') ?></label>
                             <input type="text" name="option_b" class="form-control">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Επιλογή C</label>
+                            <label class="form-label"><?= _t('Option C', 'Επιλογή C') ?></label>
                             <input type="text" name="option_c" class="form-control">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Επιλογή D</label>
+                            <label class="form-label"><?= _t('Option D', 'Επιλογή D') ?></label>
                             <input type="text" name="option_d" class="form-control">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Σωστή Απάντηση (MC)</label>
+                            <label class="form-label"><?= _t('Correct Answer (MC)', 'Σωστή Απάντηση (MC)') ?></label>
                             <select name="correct_option" id="correctOptionMC" class="form-select">
                                 <option value="A">A</option>
                                 <option value="B">B</option>
@@ -243,13 +243,13 @@ include __DIR__ . '/includes/header.php';
                     <!-- True/False Options -->
                     <div id="tfOptions" style="display: none;">
                         <div class="alert alert-info mb-3">
-                            <i class="bi bi-info-circle"></i> <strong>Σωστό/Λάθος:</strong> Το μέλος θα επιλέξει αν η πρόταση είναι σωστή ή λανθασμένη.
+                            <i class="bi bi-info-circle"></i> <strong><?= _t('True/False:', 'Σωστό/Λάθος:') ?></strong> <?= _t('The member will choose whether the statement is true or false.', 'Το μέλος θα επιλέξει αν η πρόταση είναι σωστή ή λανθασμένη.') ?>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Σωστή Απάντηση (T/F)</label>
+                            <label class="form-label"><?= _t('Correct Answer (T/F)', 'Σωστή Απάντηση (T/F)') ?></label>
                             <select name="correct_option_tf" id="correctOptionTF" class="form-select">
-                                <option value="T">Σωστό</option>
-                                <option value="F">Λάθος</option>
+                                <option value="T"><?= _t('True', 'Σωστό') ?></option>
+                                <option value="F"><?= _t('False', 'Λάθος') ?></option>
                             </select>
                         </div>
                     </div>
@@ -257,18 +257,18 @@ include __DIR__ . '/includes/header.php';
                     <!-- Open-ended Note -->
                     <div id="openNote" style="display: none;">
                         <div class="alert alert-warning">
-                            <i class="bi bi-exclamation-triangle"></i> <strong>Ανοιχτή Ερώτηση:</strong> Τα μέλη θα γράψουν ελεύθερο κείμενο. <strong>Απαιτείται χειροκίνητη βαθμολόγηση</strong> από τον διαχειριστή.
+                            <i class="bi bi-exclamation-triangle"></i> <strong><?= _t('Open-ended Question:', 'Ανοιχτή Ερώτηση:') ?></strong> <?= _t('Members will write free text. <strong>Manual grading is required</strong> by an administrator.', 'Τα μέλη θα γράψουν ελεύθερο κείμενο. <strong>Απαιτείται χειροκίνητη βαθμολόγηση</strong> από τον διαχειριστή.') ?>
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Επεξήγηση (προαιρετικό)</label>
+                        <label class="form-label"><?= _t('Explanation (optional)', 'Επεξήγηση (προαιρετικό)') ?></label>
                         <textarea name="explanation" class="form-control" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Προσθήκη</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Add', 'Προσθήκη') ?></button>
                 </div>
             </form>
         </div>

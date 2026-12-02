@@ -22,44 +22,74 @@ define('BOOKING_RETURNED', 'returned');
 define('BOOKING_LOST', 'lost');
 
 // =============================================
-// GREEK LABELS
+// BILINGUAL LABELS (EN default / EL)
 // =============================================
-const INVENTORY_STATUS_LABELS = [
+$__invEl = (strtolower((string)($_GET['lang'] ?? $_COOKIE['app_lang'] ?? $_SESSION['app_lang'] ?? 'en')) === 'el');
+
+define('INVENTORY_STATUS_LABELS', $__invEl ? [
     'available'   => 'Διαθέσιμο',
     'booked'      => 'Χρεωμένο',
     'maintenance' => 'Συντήρηση',
     'damaged'     => 'Χαλασμένο',
-];
+] : [
+    'available'   => 'Available',
+    'booked'      => 'Checked Out',
+    'maintenance' => 'Maintenance',
+    'damaged'     => 'Damaged',
+]);
 
-const BOOKING_STATUS_LABELS = [
+define('BOOKING_STATUS_LABELS', $__invEl ? [
     'active'   => 'Ενεργή',
     'overdue'  => 'Εκπρόθεσμη',
     'returned' => 'Επιστράφηκε',
     'lost'     => 'Χαμένο',
-];
+] : [
+    'active'   => 'Active',
+    'overdue'  => 'Overdue',
+    'returned' => 'Returned',
+    'lost'     => 'Lost',
+]);
 
-const NOTE_TYPE_LABELS = [
+define('NOTE_TYPE_LABELS', $__invEl ? [
     'booking'     => 'Κράτηση',
     'return'      => 'Επιστροφή',
     'maintenance' => 'Συντήρηση',
     'damage'      => 'Βλάβη',
     'general'     => 'Γενικό',
-];
+] : [
+    'booking'     => 'Booking',
+    'return'      => 'Return',
+    'maintenance' => 'Maintenance',
+    'damage'      => 'Damage',
+    'general'     => 'General',
+]);
 
-const NOTE_PRIORITY_LABELS = [
+define('NOTE_PRIORITY_LABELS', $__invEl ? [
     'low'    => 'Χαμηλή',
     'medium' => 'Μεσαία',
     'high'   => 'Υψηλή',
     'urgent' => 'Επείγον',
-];
+] : [
+    'low'    => 'Low',
+    'medium' => 'Medium',
+    'high'   => 'High',
+    'urgent' => 'Urgent',
+]);
 
-const NOTE_STATUS_LABELS = [
+define('NOTE_STATUS_LABELS', $__invEl ? [
     'pending'      => 'Εκκρεμεί',
     'acknowledged' => 'Αναγνωρίσθηκε',
     'in_progress'  => 'Σε Εξέλιξη',
     'resolved'     => 'Επιλύθηκε',
     'archived'     => 'Αρχειοθετήθηκε',
-];
+] : [
+    'pending'      => 'Pending',
+    'acknowledged' => 'Acknowledged',
+    'in_progress'  => 'In Progress',
+    'resolved'     => 'Resolved',
+    'archived'     => 'Archived',
+]);
+unset($__invEl);
 
 // =============================================
 // TABLE EXISTENCE CHECK
@@ -88,7 +118,7 @@ function inventoryTablesExist() {
  */
 function requireInventoryTables() {
     if (!inventoryTablesExist()) {
-        setFlash('error', 'Οι πίνακες αποθέματος δεν έχουν δημιουργηθεί. Εκτελέστε πρώτα: php scripts/oneoff/migrate_v3.php');
+        setFlash('error', _t('Inventory tables have not been created yet. Run first: php scripts/oneoff/migrate_v3.php', 'Οι πίνακες αποθέματος δεν έχουν δημιουργηθεί. Εκτελέστε πρώτα: php scripts/oneoff/migrate_v3.php'));
         redirect('dashboard.php');
     }
 }
@@ -295,11 +325,11 @@ function createInventoryBooking($itemId, $userId, $data = []) {
         );
 
         if (!$item) {
-            throw new Exception('Το υλικό δεν είναι διαθέσιμο για χρέωση.');
+            throw new Exception(_t('Item is not available for checkout.', 'Το υλικό δεν είναι διαθέσιμο για χρέωση.'));
         }
 
         if (!checkInventoryAccess($itemId, $userId)) {
-            throw new Exception('Δεν έχετε πρόσβαση σε αυτό το υλικό.');
+            throw new Exception(_t('You do not have access to this item.', 'Δεν έχετε πρόσβαση σε αυτό το υλικό.'));
         }
 
         $member = dbFetchOne("SELECT name, phone, email FROM users WHERE id = ?", [$userId]);
@@ -351,7 +381,7 @@ function returnInventoryItem($bookingId, $returnNotes = '') {
         ", [$bookingId]);
 
         if (!$booking) {
-            throw new Exception('Η χρέωση δεν βρέθηκε ή έχει ήδη ολοκληρωθεί.');
+            throw new Exception(_t('Checkout record not found or already completed.', 'Η χρέωση δεν βρέθηκε ή έχει ήδη ολοκληρωθεί.'));
         }
 
         // Calculate hours
@@ -478,10 +508,10 @@ function generateInventoryBarcode($prefix = null) {
  */
 function validateBarcode($barcode, $excludeId = null) {
     if (empty($barcode)) {
-        return 'Το barcode είναι υποχρεωτικό.';
+        return _t('Barcode is required.', 'Το barcode είναι υποχρεωτικό.');
     }
     if (!preg_match('/^[A-Za-z0-9\-_]{3,50}$/', $barcode)) {
-        return 'Μη έγκυρη μορφή barcode (3-50 χαρακτήρες, μόνο γράμματα, αριθμοί, -, _).';
+        return _t('Invalid barcode format (3-50 characters, letters, numbers, -, _ only).', 'Μη έγκυρη μορφή barcode (3-50 χαρακτήρες, μόνο γράμματα, αριθμοί, -, _).');
     }
 
     $query  = "SELECT id FROM inventory_items WHERE barcode = ?";
@@ -492,7 +522,7 @@ function validateBarcode($barcode, $excludeId = null) {
     }
     $existing = dbFetchOne($query, $params);
     if ($existing) {
-        return 'Αυτό το barcode χρησιμοποιείται ήδη.';
+        return _t('This barcode is already in use.', 'Αυτό το barcode χρησιμοποιείται ήδη.');
     }
 
     return null; // Valid
@@ -527,8 +557,8 @@ function calculateOverdueStatus($bookingDate, $expectedReturn = null) {
         'days_overdue' => $daysOverdue,
         'status_class' => $isOverdue ? 'danger' : 'success',
         'status_label' => $isOverdue
-            ? "Εκπρόθεσμο ({$daysOverdue}η)"
-            : "Εντός ({$daysPassed}η)",
+            ? _t('Overdue (' . $daysOverdue . 'd)', 'Εκπρόθεσμο (' . $daysOverdue . 'η)')
+            : _t('On time (' . $daysPassed . 'd)', 'Εντός (' . $daysPassed . 'η)'),
     ];
 }
 
@@ -609,7 +639,7 @@ function createInventoryKit($data, $itemIds) {
         return ['success' => true, 'id' => $kitId];
     } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        return ['success' => false, 'error' => 'Σφάλμα κατά τη δημιουργία του σετ: ' . $e->getMessage()];
+        return ['success' => false, 'error' => _t('Error creating kit: ', 'Σφάλμα κατά τη δημιουργία του σετ: ') . $e->getMessage()];
     }
 }
 
@@ -640,7 +670,7 @@ function updateInventoryKit($id, $data, $itemIds) {
         return ['success' => true];
     } catch (Exception $e) {
         if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-        return ['success' => false, 'error' => 'Σφάλμα κατά την ενημέρωση του σετ: ' . $e->getMessage()];
+        return ['success' => false, 'error' => _t('Error updating kit: ', 'Σφάλμα κατά την ενημέρωση του σετ: ') . $e->getMessage()];
     }
 }
 
@@ -652,7 +682,7 @@ function deleteInventoryKit($id) {
         dbExecute("DELETE FROM inventory_kits WHERE id = ?", [$id]);
         return ['success' => true];
     } catch (Exception $e) {
-        return ['success' => false, 'error' => 'Σφάλμα κατά τη διαγραφή του σετ: ' . $e->getMessage()];
+        return ['success' => false, 'error' => _t('Error deleting kit: ', 'Σφάλμα κατά τη διαγραφή του σετ: ') . $e->getMessage()];
     }
 }
 
@@ -661,7 +691,7 @@ function deleteInventoryKit($id) {
  */
 function bookInventoryKit($kitId, $userId, $data) {
     $kit = getInventoryKit($kitId);
-    if (!$kit) return ['success' => false, 'error' => 'Το σετ δεν βρέθηκε.'];
+    if (!$kit) return ['success' => false, 'error' => _t('Kit not found.', 'Το σετ δεν βρέθηκε.')];
     
     $bookedCount = 0;
     $failedCount = 0;
@@ -678,19 +708,24 @@ function bookInventoryKit($kitId, $userId, $data) {
             }
         } else {
             $failedCount++;
-            $statusLabel = $item['status'] === 'booked' ? 'Χρεωμένο' : ($item['status'] === 'maintenance' ? 'Συντήρηση' : 'Φθορά');
-            $messages[] = "{$item['name']}: Μη διαθέσιμο ($statusLabel)";
+            $statusLabel = $item['status'] === 'booked'
+                ? _t('Checked Out', 'Χρεωμένο')
+                : ($item['status'] === 'maintenance' ? _t('Maintenance', 'Συντήρηση') : _t('Damaged', 'Φθορά'));
+            $messages[] = $item['name'] . ': ' . _t('Unavailable (' . $statusLabel . ')', 'Μη διαθέσιμο (' . $statusLabel . ')');
         }
     }
     
     if ($bookedCount > 0) {
-        $msg = "Χρεώθηκαν επιτυχώς $bookedCount υλικά από το σετ '{$kit['name']}'.";
+        $msg = _t(
+            'Successfully checked out ' . $bookedCount . ' items from kit \'' . $kit['name'] . '\'.',
+            'Χρεώθηκαν επιτυχώς ' . $bookedCount . ' υλικά από το σετ \'' . $kit['name'] . '\'.'
+        );
         if ($failedCount > 0) {
-            $msg .= " Δεν χρεώθηκαν $failedCount υλικά: " . implode(', ', $messages);
+            $msg .= ' ' . _t('Could not check out ' . $failedCount . ' items: ', 'Δεν χρεώθηκαν ' . $failedCount . ' υλικά: ') . implode(', ', $messages);
         }
         return ['success' => true, 'message' => $msg];
     } else {
-        return ['success' => false, 'error' => "Κανένα υλικό από το σετ δεν ήταν διαθέσιμο για χρέωση. Λεπτομέρειες: " . implode(', ', $messages)];
+        return ['success' => false, 'error' => _t('No items from the kit were available for checkout. Details: ', 'Κανένα υλικό από το σετ δεν ήταν διαθέσιμο για χρέωση. Λεπτομέρειες: ') . implode(', ', $messages)];
     }
 }
 
@@ -699,7 +734,7 @@ function bookInventoryKit($kitId, $userId, $data) {
  */
 function returnInventoryKit($kitId, $userId, $returnNotes = '') {
     $kit = getInventoryKit($kitId);
-    if (!$kit) return ['success' => false, 'error' => 'Το σετ δεν βρέθηκε.'];
+    if (!$kit) return ['success' => false, 'error' => _t('Kit not found.', 'Το σετ δεν βρέθηκε.')];
     
     $returnedCount = 0;
     $failedCount = 0;
@@ -729,20 +764,23 @@ function returnInventoryKit($kitId, $userId, $returnNotes = '') {
                     }
                 } else {
                     $failedCount++;
-                    $messages[] = "{$item['name']}: Χρεωμένο σε άλλο μέλος";
+                    $messages[] = $item['name'] . ': ' . _t('Checked out to another member', 'Χρεωμένο σε άλλο μέλος');
                 }
             }
         }
     }
     
     if ($returnedCount > 0) {
-        $msg = "Επιστράφηκαν επιτυχώς $returnedCount υλικά από το σετ '{$kit['name']}'.";
+        $msg = _t(
+            'Successfully returned ' . $returnedCount . ' items from kit \'' . $kit['name'] . '\'.',
+            'Επιστράφηκαν επιτυχώς ' . $returnedCount . ' υλικά από το σετ \'' . $kit['name'] . '\'.'
+        );
         if ($failedCount > 0) {
-            $msg .= " Δεν επιστράφηκαν $failedCount υλικά: " . implode(', ', $messages);
+            $msg .= ' ' . _t('Could not return ' . $failedCount . ' items: ', 'Δεν επιστράφηκαν ' . $failedCount . ' υλικά: ') . implode(', ', $messages);
         }
         return ['success' => true, 'message' => $msg];
     } else {
-        return ['success' => false, 'error' => "Κανένα υλικό από το σετ δεν ήταν χρεωμένο (ή δεν έχετε δικαίωμα επιστροφής)."];
+        return ['success' => false, 'error' => _t('No items from the kit were checked out (or you do not have permission to return them).', 'Κανένα υλικό από το σετ δεν ήταν χρεωμένο (ή δεν έχετε δικαίωμα επιστροφής).')];
     }
 }
 

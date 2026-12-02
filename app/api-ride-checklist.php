@@ -20,7 +20,7 @@ if (!isPost()) {
 }
 
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
 }
 
 $missionId = (int)post('mission_id');
@@ -30,11 +30,11 @@ $mission = $missionId > 0 ? getRideMission($missionId) : null;
 $user = getCurrentUser();
 
 if (!$mission || !isRideController($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε δικαίωμα αλλαγής checklist.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have permission to update the checklist.', 'Δεν έχετε δικαίωμα αλλαγής checklist.')], 403);
 }
 
 if (!setRideChecklistItem($missionId, $itemKey, $completed, (int)$user['id'])) {
-    $respond(['ok' => false, 'error' => 'Το checklist δεν ενημερώθηκε.'], 422);
+    $respond(['ok' => false, 'error' => _t('The checklist was not updated.', 'Το checklist δεν ενημερώθηκε.')], 422);
 }
 
 logAudit('update_ride_checklist', 'missions', $missionId, ['item_key' => $itemKey, 'completed' => $completed]);

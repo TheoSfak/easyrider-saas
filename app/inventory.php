@@ -10,7 +10,7 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
@@ -23,7 +23,7 @@ $search     = get('search');
 $page       = max(1, (int)get('page', 1));
 $perPage    = 20;
 
-$pageTitle = 'Υλικά & Εξοπλισμός';
+$pageTitle = _t('Inventory & Equipment', 'Υλικά & Εξοπλισμός');
 
 // Build filters array
 $filters = [];
@@ -51,16 +51,16 @@ include __DIR__ . '/includes/header.php';
     </h1>
     <div class="d-flex gap-2">
         <?php if (canManageInventory()): ?>
-            <button type="button" class="btn btn-outline-primary" id="btnPrintSelected" style="display:none;" onclick="printSelected()" title="Εκτύπωση ετικετών για επιλεγμένα υλικά">
-                <i class="bi bi-qr-code me-1"></i>Εκτύπωση επιλεγμένων (<span id="selectedCount">0</span>)
+            <button type="button" class="btn btn-outline-primary" id="btnPrintSelected" style="display:none;" onclick="printSelected()" title="<?= _t('Print labels for selected items', 'Εκτύπωση ετικετών για επιλεγμένα υλικά') ?>">
+                <i class="bi bi-qr-code me-1"></i><?= _t('Print selected', 'Εκτύπωση επιλεγμένων') ?> (<span id="selectedCount">0</span>)
             </button>
         <?php endif; ?>
-        <button type="button" class="btn btn-outline-secondary" onclick="printInventoryList()" title="Εκτύπωση λίστας υλικών">
-            <i class="bi bi-printer me-1"></i>Εκτύπωση Λίστας
+        <button type="button" class="btn btn-outline-secondary" onclick="printInventoryList()" title="<?= _t('Print inventory list', 'Εκτύπωση λίστας υλικών') ?>">
+            <i class="bi bi-printer me-1"></i><?= _t('Print List', 'Εκτύπωση Λίστας') ?>
         </button>
         <?php if (canManageInventory()): ?>
             <a href="inventory-form.php" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-1"></i>Νέο Υλικό
+                <i class="bi bi-plus-lg me-1"></i><?= _t('New Item', 'Νέο Υλικό') ?>
             </a>
         <?php endif; ?>
     </div>
@@ -72,7 +72,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body text-center py-2">
                 <div class="fs-5 fw-bold text-dark"><?= $stats['total'] ?></div>
-                <small class="text-muted" style="font-size:0.75rem;">Σύνολο</small>
+                <small class="text-muted" style="font-size:0.75rem;"><?= _t('Total', 'Σύνολο') ?></small>
             </div>
         </div>
     </div>
@@ -80,7 +80,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body text-center py-2">
                 <div class="fs-5 fw-bold text-success"><?= $stats['available'] ?></div>
-                <small class="text-muted" style="font-size:0.75rem;">Διαθέσιμα</small>
+                <small class="text-muted" style="font-size:0.75rem;"><?= _t('Available', 'Διαθέσιμα') ?></small>
             </div>
         </div>
     </div>
@@ -88,7 +88,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body text-center py-2">
                 <div class="fs-5 fw-bold text-primary"><?= $stats['booked'] ?></div>
-                <small class="text-muted" style="font-size:0.75rem;">Χρεωμένα</small>
+                <small class="text-muted" style="font-size:0.75rem;"><?= _t('Checked Out', 'Χρεωμένα') ?></small>
             </div>
         </div>
     </div>
@@ -96,7 +96,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body text-center py-2">
                 <div class="fs-5 fw-bold text-warning"><?= $stats['maintenance'] ?></div>
-                <small class="text-muted" style="font-size:0.75rem;">Συντήρηση</small>
+                <small class="text-muted" style="font-size:0.75rem;"><?= _t('Maintenance', 'Συντήρηση') ?></small>
             </div>
         </div>
     </div>
@@ -104,7 +104,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body text-center py-2">
                 <div class="fs-5 fw-bold text-danger"><?= $stats['damaged'] ?></div>
-                <small class="text-muted" style="font-size:0.75rem;">Χαλασμένα</small>
+                <small class="text-muted" style="font-size:0.75rem;"><?= _t('Damaged', 'Χαλασμένα') ?></small>
             </div>
         </div>
     </div>
@@ -115,12 +115,12 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body py-2">
         <form method="get" class="row g-3">
             <div class="col-md-3">
-                <input type="text" class="form-control" name="search" placeholder="Αναζήτηση (barcode, όνομα)..." 
+                <input type="text" class="form-control" name="search" placeholder="<?= _t('Search (barcode, name)...', 'Αναζήτηση (barcode, όνομα)...') ?>" 
                        value="<?= h($search) ?>">
             </div>
             <div class="col-md-2">
                 <select class="form-select" name="status">
-                    <option value="">Όλες οι καταστάσεις</option>
+                    <option value=""><?= _t('All statuses', 'Όλες οι καταστάσεις') ?></option>
                     <?php foreach (INVENTORY_STATUS_LABELS as $key => $label): ?>
                         <option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>>
                             <?= h($label) ?>
@@ -130,7 +130,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="col-md-3">
                 <select class="form-select" name="category_id">
-                    <option value="">Όλες οι κατηγορίες</option>
+                    <option value=""><?= _t('All categories', 'Όλες οι κατηγορίες') ?></option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= $cat['id'] ?>" <?= $categoryId == $cat['id'] ? 'selected' : '' ?>>
                             <?= $cat['icon'] ?> <?= h($cat['name']) ?>
@@ -140,11 +140,11 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-outline-primary w-100">
-                    <i class="bi bi-search me-1"></i>Φίλτρο
+                    <i class="bi bi-search me-1"></i><?= _t('Filter', 'Φίλτρο') ?>
                 </button>
             </div>
             <div class="col-md-2">
-                <a href="inventory.php" class="btn btn-outline-secondary w-100">Καθαρισμός</a>
+                <a href="inventory.php" class="btn btn-outline-secondary w-100"><?= _t('Clear', 'Καθαρισμός') ?></a>
             </div>
         </form>
     </div>
@@ -156,10 +156,10 @@ include __DIR__ . '/includes/header.php';
         <?php if (empty($items)): ?>
             <div class="text-center py-5">
                 <i class="bi bi-box-seam text-muted" style="font-size: 3rem;"></i>
-                <p class="text-muted mt-3">Δεν βρέθηκαν υλικά.</p>
+                <p class="text-muted mt-3"><?= _t('No items found.', 'Δεν βρέθηκαν υλικά.') ?></p>
                 <?php if (canManageInventory()): ?>
                     <a href="inventory-form.php" class="btn btn-primary">
-                        <i class="bi bi-plus-lg me-1"></i>Προσθήκη Υλικού
+                        <i class="bi bi-plus-lg me-1"></i><?= _t('Add Item', 'Προσθήκη Υλικού') ?>
                     </a>
                 <?php endif; ?>
             </div>
@@ -170,18 +170,18 @@ include __DIR__ . '/includes/header.php';
                         <tr>
                             <?php if (canManageInventory()): ?>
                             <th style="width:36px;">
-                                <input type="checkbox" class="form-check-input" id="chkAll" title="Επιλογή όλων">
+                                <input type="checkbox" class="form-check-input" id="chkAll" title="<?= _t('Select all', 'Επιλογή όλων') ?>">
                             </th>
                             <?php endif; ?>
                             <th>Barcode</th>
-                            <th>Όνομα</th>
-                            <th class="d-none d-xxl-table-cell">Εγγραφή</th>
-                            <th class="d-none d-xxl-table-cell">Α.Μ</th>
-                            <th>Κατηγορία</th>
-                            <th>Τοποθεσία</th>
-                            <th>Κατάσταση</th>
-                            <th>Χρεωμένο σε</th>
-                            <th class="text-end col-actions">Ενέργειες</th>
+                            <th><?= _t('Name', 'Όνομα') ?></th>
+                            <th class="d-none d-xxl-table-cell"><?= _t('Registered', 'Εγγραφή') ?></th>
+                            <th class="d-none d-xxl-table-cell"><?= _t('Reg. No.', 'Α.Μ') ?></th>
+                            <th><?= _t('Category', 'Κατηγορία') ?></th>
+                            <th><?= _t('Location', 'Τοποθεσία') ?></th>
+                            <th><?= _t('Status', 'Κατάσταση') ?></th>
+                            <th><?= _t('Checked Out To', 'Χρεωμένο σε') ?></th>
+                            <th class="text-end col-actions"><?= _t('Actions', 'Ενέργειες') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -201,9 +201,9 @@ include __DIR__ . '/includes/header.php';
                                     </a>
                                     <?php if (!empty($item['open_notes_count']) && $item['open_notes_count'] > 0): ?>
                                         <a href="inventory-view.php?id=<?= $item['id'] ?>#notes" class="text-decoration-none ms-1"
-                                           title="<?= $item['open_notes_count'] ?> ανοιχτό/ά σχόλιο/α" data-bs-toggle="tooltip">
+                                           title="<?= _t($item['open_notes_count'] . ' open note(s)', $item['open_notes_count'] . ' ανοιχτό/ά σχόλιο/α') ?>" data-bs-toggle="tooltip">
                                             <span class="badge bg-warning text-dark">
-                                                <i class="bi bi-exclamation-triangle-fill me-1"></i>ΣΧΟΛΙΟ!
+                                                <i class="bi bi-exclamation-triangle-fill me-1"></i><?= _t('NOTE!', 'ΣΧΟΛΙΟ!') ?>
                                             </span>
                                         </a>
                                     <?php endif; ?>
@@ -232,11 +232,11 @@ include __DIR__ . '/includes/header.php';
                                         <small>
                                             <i class="bi bi-person<?= $overdueInfo['is_overdue'] ? '-fill text-danger' : '' ?>"></i>
                                             <span class="<?= $overdueInfo['is_overdue'] ? 'text-danger fw-bold' : '' ?>"
-                                                  title="<?= formatDate($item['booking_date']) ?><?= !empty($item['expected_return_date']) ? ' · επ. ' . formatDate($item['expected_return_date']) : '' ?>" data-bs-toggle="tooltip">
+                                                  title="<?= formatDate($item['booking_date']) ?><?= !empty($item['expected_return_date']) ? ' · ' . _t('exp. ', 'επ. ') . formatDate($item['expected_return_date']) : '' ?>" data-bs-toggle="tooltip">
                                                 <?= h($item['booked_by_name']) ?>
                                             </span>
                                             <?php if ($overdueInfo['is_overdue']): ?>
-                                                <span class="badge bg-danger" style="font-size:0.65em;">Εκπρόθ.</span>
+                                                <span class="badge bg-danger" style="font-size:0.65em;"><?= _t('Overdue', 'Εκπρόθ.') ?></span>
                                             <?php endif; ?>
                                         </small>
                                     <?php else: ?>
@@ -245,17 +245,17 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td class="text-end col-actions">
                                     <div class="btn-group btn-group-sm">
-                                        <a href="inventory-view.php?id=<?= $item['id'] ?>" class="btn btn-outline-primary" title="Προβολή">
+                                        <a href="inventory-view.php?id=<?= $item['id'] ?>" class="btn btn-outline-primary" title="<?= _t('View', 'Προβολή') ?>">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         <button type="button" class="btn btn-outline-secondary dropdown-toggle dropdown-toggle-split px-1" data-bs-toggle="dropdown" aria-expanded="false"></button>
                                         <ul class="dropdown-menu dropdown-menu-end">
                                             <?php if ($item['status'] === 'available'): ?>
-                                                <li><a class="dropdown-item" href="inventory-book.php?item_id=<?= $item['id'] ?>"><i class="bi bi-box-arrow-right me-2"></i>Χρέωση</a></li>
+                                                <li><a class="dropdown-item" href="inventory-book.php?item_id=<?= $item['id'] ?>"><i class="bi bi-box-arrow-right me-2"></i><?= _t('Check Out', 'Χρέωση') ?></a></li>
                                             <?php endif; ?>
                                             <?php if (canManageInventory()): ?>
-                                                <li><a class="dropdown-item" href="inventory-form.php?id=<?= $item['id'] ?>"><i class="bi bi-pencil me-2"></i>Επεξεργασία</a></li>
-                                                <li><a class="dropdown-item" href="inventory-form.php?clone_id=<?= $item['id'] ?>"><i class="bi bi-copy me-2"></i>Κλωνοποίηση</a></li>
+                                                <li><a class="dropdown-item" href="inventory-form.php?id=<?= $item['id'] ?>"><i class="bi bi-pencil me-2"></i><?= _t('Edit', 'Επεξεργασία') ?></a></li>
+                                                <li><a class="dropdown-item" href="inventory-form.php?clone_id=<?= $item['id'] ?>"><i class="bi bi-copy me-2"></i><?= _t('Clone', 'Κλωνοποίηση') ?></a></li>
                                             <?php endif; ?>
                                         </ul>
                                     </div>
@@ -299,7 +299,7 @@ include __DIR__ . '/includes/header.php';
 .print-header { display: none; }
 .print-footer { display: none; }
 </style>
-<div class="print-footer">Εκτυπώθηκε: <script>document.write(new Date().toLocaleDateString('el-GR') + ' ' + new Date().toLocaleTimeString('el-GR', {hour:'2-digit',minute:'2-digit'}))</script></div>
+<div class="print-footer"><?= _t('Printed:', 'Εκτυπώθηκε:') ?> <script>document.write(new Date().toLocaleDateString(<?= json_encode(app_lang() === 'el' ? 'el-GR' : 'en-GB') ?>) + ' ' + new Date().toLocaleTimeString(<?= json_encode(app_lang() === 'el' ? 'el-GR' : 'en-GB') ?>, {hour:'2-digit',minute:'2-digit'}))</script></div>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>
 

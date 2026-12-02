@@ -13,7 +13,7 @@ if (!$id) {
 // Access control: members can only see their own report.
 $canViewMembers = isAdmin() || hasPagePermission('members_view');
 if (!$canViewMembers && !hasRole(ROLE_SHIFT_LEADER) && (int)getCurrentUserId() !== $id) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή την αναφορά.');
+    setFlash('error', _t('You do not have access to this report.', 'Δεν έχετε πρόσβαση σε αυτή την αναφορά.'));
     redirect('dashboard.php');
 }
 
@@ -25,7 +25,7 @@ $member = dbFetchOne(
     [$id]
 );
 if (!$member) {
-    setFlash('error', 'Το μέλος δεν βρέθηκε.');
+    setFlash('error', _t('Member not found.', 'Το μέλος δεν βρέθηκε.'));
     redirect('members.php');
 }
 
@@ -83,19 +83,19 @@ if (!empty($logoFile)) {
 $appName   = getSetting('app_name', APP_NAME);
 $printDate = date('d/m/Y H:i');
 
-$greekMonths = [
-    1  => 'Ιανουάριος', 2  => 'Φεβρουάριος', 3  => 'Μάρτιος',
-    4  => 'Απρίλιος',   5  => 'Μάιος',        6  => 'Ιούνιος',
-    7  => 'Ιούλιος',    8  => 'Αύγουστος',    9  => 'Σεπτέμβριος',
-    10 => 'Οκτώβριος',  11 => 'Νοέμβριος',   12 => 'Δεκέμβριος',
+$monthNames = [
+    1  => _t('January', 'Ιανουάριος'),   2  => _t('February', 'Φεβρουάριος'), 3  => _t('March', 'Μάρτιος'),
+    4  => _t('April', 'Απρίλιος'),       5  => _t('May', 'Μάιος'),            6  => _t('June', 'Ιούνιος'),
+    7  => _t('July', 'Ιούλιος'),         8  => _t('August', 'Αύγουστος'),     9  => _t('September', 'Σεπτέμβριος'),
+    10 => _t('October', 'Οκτώβριος'),    11 => _t('November', 'Νοέμβριος'),   12 => _t('December', 'Δεκέμβριος'),
 ];
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Αναφορά Μέλους — <?= h($member['name']) ?></title>
+    <title><?= _t('Member Report', 'Αναφορά Μέλους') ?> — <?= h($member['name']) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -194,20 +194,20 @@ $greekMonths = [
 <!-- Print toolbar (hidden on print) -->
 <div class="toolbar no-print">
     <button class="btn btn-primary btn-sm" onclick="window.print()">
-        <i class="bi bi-printer me-1"></i>Εκτύπωση / Αποθήκευση ως PDF
+        <i class="bi bi-printer me-1"></i><?= _t('Print / Save as PDF', 'Εκτύπωση / Αποθήκευση ως PDF') ?>
     </button>
     <?php if ($canViewMembers || hasRole(ROLE_SHIFT_LEADER)): ?>
         <a href="member-view.php?id=<?= $id ?>" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Πίσω στο Προφίλ
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back to Profile', 'Πίσω στο Προφίλ') ?>
         </a>
     <?php else: ?>
         <a href="my-participations.php" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i>Πίσω
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
         </a>
     <?php endif; ?>
     <span class="text-muted small ms-2">
         <i class="bi bi-info-circle me-1"></i>
-        Στο παράθυρο εκτύπωσης επιλέξτε «Αποθήκευση ως PDF» για να αποθηκεύσετε.
+        <?= _t('In the print dialog, choose "Save as PDF" to save.', 'Στο παράθυρο εκτύπωσης επιλέξτε «Αποθήκευση ως PDF» για να αποθηκεύσετε.') ?>
     </span>
 </div>
 
@@ -230,8 +230,8 @@ $greekMonths = [
                 </div>
             </div>
             <div class="text-end" style="opacity:.7; font-size:12px; min-width:130px;">
-                <div><strong>Αναφορά Δραστηριότητας</strong></div>
-                <div>Εκτυπώθηκε: <?= $printDate ?></div>
+                <div><strong><?= _t('Activity Report', 'Αναφορά Δραστηριότητας') ?></strong></div>
+                <div><?= _t('Printed:', 'Εκτυπώθηκε:') ?> <?= $printDate ?></div>
             </div>
         </div>
     </div>
@@ -243,46 +243,46 @@ $greekMonths = [
             <div class="col-6 col-md-3">
                 <div class="stat-card" style="background:#eff6ff;">
                     <div class="num" style="color:#1d4ed8;"><?= $totalShifts ?></div>
-                    <div class="lbl">Κύκλοι Συμμετοχών</div>
+                    <div class="lbl"><?= _t('Shifts', 'Κύκλοι Συμμετοχών') ?></div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card" style="background:#f0fdf4;">
                     <div class="num" style="color:#15803d;"><?= number_format($totalHours, 1) ?></div>
-                    <div class="lbl">Ώρες Προσφοράς</div>
+                    <div class="lbl"><?= _t('Hours Contributed', 'Ώρες Προσφοράς') ?></div>
                 </div>
             </div>
             <?php if (getSetting('points_enabled', '1') === '1'): ?>
             <div class="col-6 col-md-3">
                 <div class="stat-card" style="background:#fefce8;">
                     <div class="num" style="color:#b45309;"><?= number_format($totalPoints) ?></div>
-                    <div class="lbl">Πόντοι</div>
+                    <div class="lbl"><?= _t('Points', 'Πόντοι') ?></div>
                 </div>
             </div>
             <?php endif; ?>
             <div class="col-6 col-md-3">
                 <div class="stat-card" style="background:#fdf4ff;">
                     <div class="num" style="color:#7e22ce;"><?= $totalAchievements ?></div>
-                    <div class="lbl">Επιτεύγματα</div>
+                    <div class="lbl"><?= _t('Achievements', 'Επιτεύγματα') ?></div>
                 </div>
             </div>
         </div>
 
         <?php if (!empty($monthlyBreakdown)): ?>
         <!-- ── Monthly breakdown ── -->
-        <div class="section-title"><i class="bi bi-bar-chart me-1"></i>Ανάλυση ανά Μήνα</div>
+        <div class="section-title"><i class="bi bi-bar-chart me-1"></i><?= _t('Monthly Breakdown', 'Ανάλυση ανά Μήνα') ?></div>
         <table class="table table-sm table-hover report-table">
             <thead>
                 <tr>
-                    <th>Μήνας</th>
-                    <th class="text-center">Κύκλοι Συμμετοχών</th>
-                    <th class="text-center">Ώρες</th>
+                    <th><?= _t('Month', 'Μήνας') ?></th>
+                    <th class="text-center"><?= _t('Shifts', 'Κύκλοι Συμμετοχών') ?></th>
+                    <th class="text-center"><?= _t('Hours', 'Ώρες') ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($monthlyBreakdown as $row): ?>
                 <tr>
-                    <td><?= h($greekMonths[(int)$row['mo']] ?? $row['mo']) ?> <?= $row['yr'] ?></td>
+                    <td><?= h($monthNames[(int)$row['mo']] ?? $row['mo']) ?> <?= $row['yr'] ?></td>
                     <td class="text-center"><?= $row['shifts_count'] ?></td>
                     <td class="text-center"><?= number_format($row['total_hours'], 1) ?></td>
                 </tr>
@@ -290,7 +290,7 @@ $greekMonths = [
             </tbody>
             <tfoot>
                 <tr class="fw-bold">
-                    <td>Σύνολο</td>
+                    <td><?= _t('Total', 'Σύνολο') ?></td>
                     <td class="text-center"><?= $totalShifts ?></td>
                     <td class="text-center"><?= number_format($totalHours, 1) ?></td>
                 </tr>
@@ -300,15 +300,15 @@ $greekMonths = [
 
         <?php if (!empty($attendedShifts)): ?>
         <!-- ── Detailed shift history ── -->
-        <div class="section-title page-break"><i class="bi bi-list-check me-1"></i>Αναλυτικό Ιστορικό Κύκλων Συμμετοχών</div>
+        <div class="section-title page-break"><i class="bi bi-list-check me-1"></i><?= _t('Detailed Shift History', 'Αναλυτικό Ιστορικό Κύκλων Συμμετοχών') ?></div>
         <table class="table table-sm table-hover report-table">
             <thead>
                 <tr>
-                    <th>Αποστολή</th>
-                    <th>Ημερομηνία</th>
-                    <th>Ώρες Κύκλου Συμμετοχών</th>
-                    <th class="text-center">Πραγμ. Ώρες</th>
-                    <th>Τοποθεσία</th>
+                    <th><?= _t('Ride', 'Αποστολή') ?></th>
+                    <th><?= _t('Date', 'Ημερομηνία') ?></th>
+                    <th><?= _t('Shift Hours', 'Ώρες Κύκλου Συμμετοχών') ?></th>
+                    <th class="text-center"><?= _t('Actual Hours', 'Πραγμ. Ώρες') ?></th>
+                    <th><?= _t('Location', 'Τοποθεσία') ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -336,13 +336,13 @@ $greekMonths = [
         <?php else: ?>
         <div class="text-muted text-center py-4">
             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
-            Δεν υπάρχουν καταγεγραμμένες παρουσίες ακόμα.
+            <?= _t('No attended shifts recorded yet.', 'Δεν υπάρχουν καταγεγραμμένες παρουσίες ακόμα.') ?>
         </div>
         <?php endif; ?>
 
         <?php if (!empty($achievements)): ?>
         <!-- ── Achievements ── -->
-        <div class="section-title"><i class="bi bi-trophy me-1"></i>Επιτεύγματα</div>
+        <div class="section-title"><i class="bi bi-trophy me-1"></i><?= _t('Achievements', 'Επιτεύγματα') ?></div>
         <div class="mb-3">
             <?php foreach ($achievements as $a): ?>
                 <span class="ach-badge" title="<?= h($a['description']) ?> — <?= formatDate($a['earned_at']) ?>">
@@ -357,8 +357,8 @@ $greekMonths = [
         <!-- ── Footer ── -->
         <div class="mt-5 pt-3 border-top text-muted" style="font-size:11px;">
             <div class="d-flex justify-content-between">
-                <span><?= h($appName) ?> &bull; Σύστημα Διαχείρισης Μελών</span>
-                <span>Αυτόματη αναφορά &bull; <?= $printDate ?></span>
+                <span><?= h($appName) ?> &bull; <?= _t('Member Management System', 'Σύστημα Διαχείρισης Μελών') ?></span>
+                <span><?= _t('Automated report', 'Αυτόματη αναφορά') ?> &bull; <?= $printDate ?></span>
             </div>
         </div>
 

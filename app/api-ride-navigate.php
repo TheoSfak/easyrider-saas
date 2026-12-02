@@ -20,7 +20,7 @@ if (!isPost()) {
 }
 
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
 }
 
 $user = getCurrentUser();
@@ -29,17 +29,17 @@ $missionId = (int)post('mission_id');
 $requestedShiftId = (int)post('shift_id', 0);
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to Ride Mode for this ride.', 'Δεν έχετε πρόσβαση στο Ride Mode αυτής της δράσης.')], 403);
 }
 
 $participation = getRideParticipation($missionId, $userId, $requestedShiftId > 0 ? $requestedShiftId : null);
 if (!$participation) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε εγκεκριμένη συμμετοχή.'], 403);
+    $respond(['ok' => false, 'error' => _t('No approved participation found.', 'Δεν βρέθηκε εγκεκριμένη συμμετοχή.')], 403);
 }
 
 dbExecute(

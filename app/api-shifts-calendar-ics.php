@@ -149,7 +149,7 @@ $lines[] = 'VERSION:2.0';
 $lines[] = 'PRODID:' . $prodId;
 $lines[] = 'CALSCALE:GREGORIAN';
 $lines[] = 'METHOD:PUBLISH';
-$lines[] = 'X-WR-CALNAME:' . icsText($appName . ' - Κύκλοι Συμμετοχών');
+$lines[] = 'X-WR-CALNAME:' . icsText($appName . ' - ' . _t('Shifts', 'Κύκλοι Συμμετοχών'));
 $lines[] = 'X-WR-TIMEZONE:' . $tzid;
 
 // VTIMEZONE block for Europe/Athens (EET/EEST)
@@ -172,7 +172,7 @@ $lines[] = 'END:DAYLIGHT';
 $lines[] = 'END:VTIMEZONE';
 
 foreach ($shifts as $s) {
-    $title       = ($s['is_urgent'] ? '[ΕΠΕΙΓΟΝ] ' : '') . $s['mission_title'] . ' — Κύκλος Συμμετοχών #' . $s['id'];
+    $title       = ($s['is_urgent'] ? _t('[URGENT] ', '[ΕΠΕΙΓΟΝ] ') : '') . $s['mission_title'] . ' — ' . _t('Shift #' . $s['id'], 'Κύκλος Συμμετοχών #' . $s['id']);
     $uid         = 'shift-' . $s['id'] . '@easyride';
     $dtstamp     = gmdate('Ymd\THis\Z');
     $dtstart     = icsDate($s['start_time']);
@@ -180,11 +180,11 @@ foreach ($shifts as $s) {
 
     // Build description
     $desc  = $s['mission_title'];
-    if ($s['type_name'])  $desc .= "\nΤύπος: " . $s['type_name'];
-    if ($s['dept_name'])  $desc .= "\nΤμήμα: " . $s['dept_name'];
-    $desc .= "\nΜέλη: " . $s['approved_count'] . '/' . $s['max_members'];
-    if ($s['notes'])      $desc .= "\nΣημειώσεις: " . $s['notes'];
-    $desc .= "\n\nΛεπτομέρειες: " . (isset($_SERVER['HTTP_HOST'])
+    if ($s['type_name'])  $desc .= "\n" . _t('Type: ', 'Τύπος: ') . $s['type_name'];
+    if ($s['dept_name'])  $desc .= "\n" . _t('Department: ', 'Τμήμα: ') . $s['dept_name'];
+    $desc .= "\n" . _t('Members: ', 'Μέλη: ') . $s['approved_count'] . '/' . $s['max_members'];
+    if ($s['notes'])      $desc .= "\n" . _t('Notes: ', 'Σημειώσεις: ') . $s['notes'];
+    $desc .= "\n\n" . _t('Details: ', 'Λεπτομέρειες: ') . (isset($_SERVER['HTTP_HOST'])
         ? 'http' . ((!empty($_SERVER['HTTPS'])) ? 's' : '') . '://' . $_SERVER['HTTP_HOST']
           . dirname($_SERVER['PHP_SELF']) . '/shift-view.php?id=' . $s['id']
         : 'shift-view.php?id=' . $s['id']);

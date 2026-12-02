@@ -10,7 +10,7 @@ if (!$id) {
 
 $mission = dbFetchOne("SELECT * FROM missions WHERE id = ? AND deleted_at IS NULL", [$id]);
 if (!$mission) {
-    setFlash('error', 'Η αποστολή δεν βρέθηκε.');
+    setFlash('error', _t('Mission not found.', 'Η αποστολή δεν βρέθηκε.'));
     redirect('missions.php');
 }
 
@@ -18,19 +18,19 @@ $currentUser = getCurrentUser();
 $isResponsibleForMission = !empty($mission['responsible_user_id']) && $mission['responsible_user_id'] == $currentUser['id'];
 $canManageMissions = isAdmin() || hasPagePermission('missions_manage');
 if (!$canManageMissions && !$isResponsibleForMission) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('You do not have permission to access this page.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('missions.php');
 }
 
 if (!in_array($mission['status'], [STATUS_CLOSED, STATUS_COMPLETED])) {
-    setFlash('error', 'Μόνο κλειστές ή ολοκληρωμένες αποστολές μπορούν να έχουν αναφορά.');
+    setFlash('error', _t('Only closed or completed missions can have a debrief report.', 'Μόνο κλειστές ή ολοκληρωμένες αποστολές μπορούν να έχουν αναφορά.'));
     redirect('mission-view.php?id=' . $id);
 }
 
 $existingDebrief = dbFetchOne("SELECT * FROM mission_debriefs WHERE mission_id = ?", [$id]);
 $isEdit = $existingDebrief !== null;
 
-$pageTitle = ($isEdit ? 'Επεξεργασία Αναφοράς: ' : 'Αναφορά Μετά την Αποστολή: ') . $mission['title'];
+$pageTitle = ($isEdit ? _t('Edit Debrief: ', 'Επεξεργασία Αναφοράς: ') : _t('After-Action Debrief: ', 'Αναφορά Μετά την Αποστολή: ')) . $mission['title'];
 $rideDebriefSuggestion = buildRideDebriefSuggestion($id);
 
 if (isPost()) {
@@ -43,9 +43,9 @@ if (isPost()) {
     $rating = (int) post('rating');
     
     $errors = [];
-    if (empty($summary)) $errors[] = 'Η σύνοψη είναι υποχρεωτική.';
-    if (!in_array($objectives_met, ['YES', 'PARTIAL', 'NO'])) $errors[] = 'Επιλέξτε αν επιτεύχθηκαν οι στόχοι.';
-    if ($rating < 1 || $rating > 5) $errors[] = 'Η βαθμολογία πρέπει να είναι από 1 έως 5.';
+    if (empty($summary)) $errors[] = _t('Summary is required.', 'Η σύνοψη είναι υποχρεωτική.');
+    if (!in_array($objectives_met, ['YES', 'PARTIAL', 'NO'])) $errors[] = _t('Please select whether the objectives were met.', 'Επιλέξτε αν επιτεύχθηκαν οι στόχοι.');
+    if ($rating < 1 || $rating > 5) $errors[] = _t('Rating must be between 1 and 5.', 'Η βαθμολογία πρέπει να είναι από 1 έως 5.');
     
     if (empty($errors)) {
         try {
@@ -95,22 +95,22 @@ if (isPost()) {
                         // In-app notification
                         sendNotification(
                             $p['member_id'],
-                            'Ολοκλήρωση Αποστολής: ' . $mission['title'],
-                            'Η αποστολή ολοκληρώθηκε επιτυχώς. Μπορείτε να δείτε την αναφορά (debrief) στη σελίδα της αποστολής.',
+                            _t('Mission Completed: ', 'Ολοκλήρωση Αποστολής: ') . $mission['title'],
+                            _t('The mission has been completed successfully. You can view the debrief report on the mission page.', 'Η αποστολή ολοκληρώθηκε επιτυχώς. Μπορείτε να δείτε την αναφορά (debrief) στη σελίδα της αποστολής.'),
                             'info', '', 'mission-view.php?id=' . $id
                         );
                         
                         // Email notification
                         if (!empty($p['email'])) {
-                            $subject = '[' . $appName . '] Ολοκλήρωση Αποστολής: ' . $mission['title'];
+                            $subject = '[' . $appName . '] ' . _t('Mission Completed: ', 'Ολοκλήρωση Αποστολής: ') . $mission['title'];
                             $body = '
 <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
-  <h2 style="color:#198754">Η Αποστολή Ολοκληρώθηκε</h2>
-  <p>Γεια σου <strong>' . htmlspecialchars($p['name']) . '</strong>,</p>
-  <p>Η αποστολή <strong>' . htmlspecialchars($mission['title']) . '</strong> ολοκληρώθηκε επιτυχώς.</p>
-  <p>Ο υπεύθυνος της αποστολής έχει υποβάλει την τελική αναφορά (debrief). Μπορείτε να τη διαβάσετε κάνοντας κλικ στον παρακάτω σύνδεσμο:</p>
+  <h2 style="color:#198754">' . _t('Mission Completed', 'Η Αποστολή Ολοκληρώθηκε') . '</h2>
+  <p>' . _t('Hello', 'Γεια σου') . ' <strong>' . htmlspecialchars($p['name']) . '</strong>,</p>
+  <p>' . _t('The mission <strong>' . htmlspecialchars($mission['title']) . '</strong> has been completed successfully.', 'Η αποστολή <strong>' . htmlspecialchars($mission['title']) . '</strong> ολοκληρώθηκε επιτυχώς.') . '</p>
+  <p>' . _t('The mission leader has submitted the final debrief report. You can read it by clicking the link below:', 'Ο υπεύθυνος της αποστολής έχει υποβάλει την τελική αναφορά (debrief). Μπορείτε να τη διαβάσετε κάνοντας κλικ στον παρακάτω σύνδεσμο:') . '</p>
   <p style="margin-top:20px;">
-    <a href="' . $missionUrl . '" style="background:#198754;color:#fff;padding:10px 20px;text-decoration:none;border-radius:5px;display:inline-block">Δείτε την Αναφορά</a>
+    <a href="' . $missionUrl . '" style="background:#198754;color:#fff;padding:10px 20px;text-decoration:none;border-radius:5px;display:inline-block">' . _t('View Report', 'Δείτε την Αναφορά') . '</a>
   </p>
   <p style="color:#6c757d;font-size:0.9em;margin-top:30px;">&mdash; ' . $appName . '</p>
 </div>';
@@ -122,14 +122,14 @@ if (isPost()) {
             
             $pdo->commit();
             
-            setFlash('success', $isEdit ? 'Η αναφορά ενημερώθηκε επιτυχώς.' : 'Η αναφορά υποβλήθηκε και η αποστολή ολοκληρώθηκε επιτυχώς.');
+            setFlash('success', $isEdit ? _t('The debrief report was updated successfully.', 'Η αναφορά ενημερώθηκε επιτυχώς.') : _t('The debrief report was submitted and the mission was completed successfully.', 'Η αναφορά υποβλήθηκε και η αποστολή ολοκληρώθηκε επιτυχώς.'));
             redirect('mission-view.php?id=' . $id);
             
         } catch (Exception $e) {
             if (isset($pdo) && $pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            $errors[] = 'Σφάλμα κατά την αποθήκευση: ' . $e->getMessage();
+            $errors[] = _t('Error while saving: ', 'Σφάλμα κατά την αποθήκευση: ') . $e->getMessage();
         }
     }
     
@@ -147,10 +147,10 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0 text-gray-800">
             <i class="bi bi-clipboard-check text-success me-2"></i>
-            Αναφορά Μετά την Αποστολή (Debrief)
+            <?= _t('After-Action Debrief Report', 'Αναφορά Μετά την Αποστολή (Debrief)') ?>
         </h1>
         <a href="mission-view.php?id=<?= $id ?>" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Επιστροφή
+            <i class="bi bi-arrow-left"></i> <?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
 
@@ -159,37 +159,37 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow mb-4">
                 <div class="card-header py-3 bg-light">
                     <h6 class="m-0 font-weight-bold text-primary">
-                        Αποστολή: <?= h($mission['title']) ?>
+                        <?= _t('Mission:', 'Αποστολή:') ?> <?= h($mission['title']) ?>
                     </h6>
                 </div>
                 <div class="card-body">
                     <div class="alert alert-info">
                         <i class="bi bi-info-circle me-2"></i>
-                        Η υποβολή αυτής της αναφοράς θα αλλάξει την κατάσταση της αποστολής σε <strong>ΟΛΟΚΛΗΡΩΜΕΝΗ</strong> και θα ειδοποιήσει όλους τους συμμετέχοντες.
+                        <?= _t('Submitting this report will change the mission status to <strong>COMPLETED</strong> and notify all participants.', 'Η υποβολή αυτής της αναφοράς θα αλλάξει την κατάσταση της αποστολής σε <strong>ΟΛΟΚΛΗΡΩΜΕΝΗ</strong> και θα ειδοποιήσει όλους τους συμμετέχοντες.') ?>
                     </div>
 
                     <?php if (($rideDebriefSuggestion['event_count'] ?? 0) > 0 || ($rideDebriefSuggestion['ping_stats']['total_pings'] ?? 0) > 0): ?>
                     <div class="card border-primary mb-4">
                         <div class="card-header bg-primary bg-opacity-10 d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0 text-primary"><i class="bi bi-broadcast-pin me-1"></i>Πρόταση από Ride Mode</h6>
+                            <h6 class="mb-0 text-primary"><i class="bi bi-broadcast-pin me-1"></i><?= _t('Ride Mode Suggestion', 'Πρόταση από Ride Mode') ?></h6>
                             <span class="badge bg-light text-dark border">
-                                <?= (int)$rideDebriefSuggestion['event_count'] ?> συμβάντα · <?= (int)$rideDebriefSuggestion['resolved_count'] ?> επιλυμένα
+                                <?= (int)$rideDebriefSuggestion['event_count'] ?> <?= _t('events', 'συμβάντα') ?> · <?= (int)$rideDebriefSuggestion['resolved_count'] ?> <?= _t('resolved', 'επιλυμένα') ?>
                             </span>
                         </div>
                         <div class="card-body">
                             <div class="mb-3">
-                                <div class="small text-muted fw-semibold mb-1">Προτεινόμενη σύνοψη</div>
+                                <div class="small text-muted fw-semibold mb-1"><?= _t('Suggested summary', 'Προτεινόμενη σύνοψη') ?></div>
                                 <pre class="bg-light border rounded p-2 mb-2 small" id="rideSummarySuggestion" style="white-space:pre-wrap;font-family:inherit;"><?= h($rideDebriefSuggestion['summary']) ?></pre>
                                 <button type="button" class="btn btn-sm btn-outline-primary" data-fill-target="summary" data-source="rideSummarySuggestion">
-                                    <i class="bi bi-arrow-down-square me-1"></i>Βάλε στη σύνοψη
+                                    <i class="bi bi-arrow-down-square me-1"></i><?= _t('Insert into summary', 'Βάλε στη σύνοψη') ?>
                                 </button>
                             </div>
                             <?php if (!empty($rideDebriefSuggestion['incidents'])): ?>
                             <div>
-                                <div class="small text-muted fw-semibold mb-1">Προτεινόμενα συμβάντα</div>
+                                <div class="small text-muted fw-semibold mb-1"><?= _t('Suggested incidents', 'Προτεινόμενα συμβάντα') ?></div>
                                 <pre class="bg-light border rounded p-2 mb-2 small" id="rideIncidentsSuggestion" style="white-space:pre-wrap;font-family:inherit;"><?= h($rideDebriefSuggestion['incidents']) ?></pre>
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-fill-target="incidents" data-source="rideIncidentsSuggestion">
-                                    <i class="bi bi-arrow-down-square me-1"></i>Βάλε στα συμβάντα
+                                    <i class="bi bi-arrow-down-square me-1"></i><?= _t('Insert into incidents', 'Βάλε στα συμβάντα') ?>
                                 </button>
                             </div>
                             <?php endif; ?>
@@ -201,65 +201,65 @@ include __DIR__ . '/includes/header.php';
                         <?= csrfField() ?>
                         
                         <div class="mb-3">
-                            <label for="summary" class="form-label fw-bold">Σύνοψη Αποστολής <span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="summary" name="summary" rows="4" required placeholder="Περιγράψτε συνοπτικά πώς εξελίχθηκε η αποστολή..."><?= h(post('summary')) ?></textarea>
-                            <div class="form-text">Τι πήγε καλά; Τι δυσκολίες αντιμετωπίσατε;</div>
+                            <label for="summary" class="form-label fw-bold"><?= _t('Mission Summary', 'Σύνοψη Αποστολής') ?> <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="summary" name="summary" rows="4" required placeholder="<?= _t('Briefly describe how the mission went...', 'Περιγράψτε συνοπτικά πώς εξελίχθηκε η αποστολή...') ?>"><?= h(post('summary')) ?></textarea>
+                            <div class="form-text"><?= _t('What went well? What difficulties did you face?', 'Τι πήγε καλά; Τι δυσκολίες αντιμετωπίσατε;') ?></div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold">Επιτεύχθηκαν οι στόχοι; <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold"><?= _t('Were objectives met?', 'Επιτεύχθηκαν οι στόχοι;') ?> <span class="text-danger">*</span></label>
                             <div class="d-flex gap-4">
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="objectives_met" id="obj_yes" value="YES" <?= post('objectives_met') === 'YES' ? 'checked' : '' ?> required>
                                     <label class="form-check-label text-success" for="obj_yes">
-                                        <i class="bi bi-check-circle-fill"></i> Ναι, πλήρως
+                                        <i class="bi bi-check-circle-fill"></i> <?= _t('Yes, fully', 'Ναι, πλήρως') ?>
                                     </label>
                                 </div>
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="objectives_met" id="obj_partial" value="PARTIAL" <?= post('objectives_met') === 'PARTIAL' ? 'checked' : '' ?>>
                                     <label class="form-check-label text-warning" for="obj_partial">
-                                        <i class="bi bi-exclamation-circle-fill"></i> Μερικώς
+                                        <i class="bi bi-exclamation-circle-fill"></i> <?= _t('Partially', 'Μερικώς') ?>
                                     </label>
                                 </div>
                                 <div class="form-check">
                                     <input class="form-check-input" type="radio" name="objectives_met" id="obj_no" value="NO" <?= post('objectives_met') === 'NO' ? 'checked' : '' ?>>
                                     <label class="form-check-label text-danger" for="obj_no">
-                                        <i class="bi bi-x-circle-fill"></i> Όχι
+                                        <i class="bi bi-x-circle-fill"></i> <?= _t('No', 'Όχι') ?>
                                     </label>
                                 </div>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="incidents" class="form-label fw-bold">Συμβάντα / Ατυχήματα</label>
-                            <textarea class="form-control" id="incidents" name="incidents" rows="3" placeholder="Αναφέρετε τυχόν τραυματισμούς, ζημιές ή απρόοπτα συμβάντα..."><?= h(post('incidents')) ?></textarea>
-                            <div class="form-text">Αφήστε κενό αν δεν υπήρξαν συμβάντα.</div>
+                            <label for="incidents" class="form-label fw-bold"><?= _t('Incidents / Accidents', 'Συμβάντα / Ατυχήματα') ?></label>
+                            <textarea class="form-control" id="incidents" name="incidents" rows="3" placeholder="<?= _t('Report any injuries, damages, or unexpected incidents...', 'Αναφέρετε τυχόν τραυματισμούς, ζημιές ή απρόοπτα συμβάντα...') ?>"><?= h(post('incidents')) ?></textarea>
+                            <div class="form-text"><?= _t('Leave blank if there were no incidents.', 'Αφήστε κενό αν δεν υπήρξαν συμβάντα.') ?></div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="equipment_issues" class="form-label fw-bold">Προβλήματα Εξοπλισμού</label>
-                            <textarea class="form-control" id="equipment_issues" name="equipment_issues" rows="3" placeholder="Αναφέρετε ελλείψεις, βλάβες ή απώλειες εξοπλισμού..."><?= h(post('equipment_issues')) ?></textarea>
-                            <div class="form-text">Αφήστε κενό αν δεν υπήρξαν προβλήματα.</div>
+                            <label for="equipment_issues" class="form-label fw-bold"><?= _t('Equipment Issues', 'Προβλήματα Εξοπλισμού') ?></label>
+                            <textarea class="form-control" id="equipment_issues" name="equipment_issues" rows="3" placeholder="<?= _t('Report any missing, damaged, or lost equipment...', 'Αναφέρετε ελλείψεις, βλάβες ή απώλειες εξοπλισμού...') ?>"><?= h(post('equipment_issues')) ?></textarea>
+                            <div class="form-text"><?= _t('Leave blank if there were no issues.', 'Αφήστε κενό αν δεν υπήρξαν προβλήματα.') ?></div>
                         </div>
 
                         <div class="mb-4">
-                            <label for="rating" class="form-label fw-bold">Συνολική Αξιολόγηση Αποστολής <span class="text-danger">*</span></label>
+                            <label for="rating" class="form-label fw-bold"><?= _t('Overall Mission Rating', 'Συνολική Αξιολόγηση Αποστολής') ?> <span class="text-danger">*</span></label>
                             <select class="form-select" id="rating" name="rating" required>
-                                <option value="">Επιλέξτε βαθμολογία...</option>
-                                <option value="5" <?= post('rating') == '5' ? 'selected' : '' ?>>⭐⭐⭐⭐⭐ (5/5) - Άριστη</option>
-                                <option value="4" <?= post('rating') == '4' ? 'selected' : '' ?>>⭐⭐⭐⭐ (4/5) - Πολύ Καλή</option>
-                                <option value="3" <?= post('rating') == '3' ? 'selected' : '' ?>>⭐⭐⭐ (3/5) - Ικανοποιητική</option>
-                                <option value="2" <?= post('rating') == '2' ? 'selected' : '' ?>>⭐⭐ (2/5) - Μέτρια (Με προβλήματα)</option>
-                                <option value="1" <?= post('rating') == '1' ? 'selected' : '' ?>>⭐ (1/5) - Κακή (Αποτυχία)</option>
+                                <option value=""><?= _t('Select rating...', 'Επιλέξτε βαθμολογία...') ?></option>
+                                <option value="5" <?= post('rating') == '5' ? 'selected' : '' ?>>⭐⭐⭐⭐⭐ (5/5) - <?= _t('Excellent', 'Άριστη') ?></option>
+                                <option value="4" <?= post('rating') == '4' ? 'selected' : '' ?>>⭐⭐⭐⭐ (4/5) - <?= _t('Very Good', 'Πολύ Καλή') ?></option>
+                                <option value="3" <?= post('rating') == '3' ? 'selected' : '' ?>>⭐⭐⭐ (3/5) - <?= _t('Satisfactory', 'Ικανοποιητική') ?></option>
+                                <option value="2" <?= post('rating') == '2' ? 'selected' : '' ?>>⭐⭐ (2/5) - <?= _t('Fair (With issues)', 'Μέτρια (Με προβλήματα)') ?></option>
+                                <option value="1" <?= post('rating') == '1' ? 'selected' : '' ?>>⭐ (1/5) - <?= _t('Poor (Failure)', 'Κακή (Αποτυχία)') ?></option>
                             </select>
                         </div>
 
                         <hr>
                         
                         <div class="d-flex justify-content-end gap-2">
-                            <a href="mission-view.php?id=<?= $id ?>" class="btn btn-light border">Ακύρωση</a>
+                            <a href="mission-view.php?id=<?= $id ?>" class="btn btn-light border"><?= _t('Cancel', 'Ακύρωση') ?></a>
                             <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check2-all"></i> Υποβολή & Ολοκλήρωση Αποστολής
+                                <i class="bi bi-check2-all"></i> <?= _t('Submit & Complete Mission', 'Υποβολή & Ολοκλήρωση Αποστολής') ?>
                             </button>
                         </div>
                     </form>

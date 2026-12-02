@@ -26,18 +26,18 @@ $userId = (int)$user['id'];
 $missionId = (int)get('mission_id', post('mission_id', 0));
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση σε αυτή τη δράση.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to this ride.', 'Δεν έχετε πρόσβαση σε αυτή τη δράση.')], 403);
 }
 $isController = isRideController($mission, $user);
 
 if (isPost()) {
     if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+        $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
     }
 
     $action = post('action', 'create');
@@ -46,7 +46,7 @@ if (isPost()) {
         $commandId = (int)post('command_id');
         $status = post('status', '');
         if (!in_array($status, ['received', 'completed'], true)) {
-            $respond(['ok' => false, 'error' => 'Μη έγκυρη κατάσταση.'], 422);
+            $respond(['ok' => false, 'error' => _t('Invalid status.', 'Μη έγκυρη κατάσταση.')], 422);
         }
 
         // Confirmed before touching the filesystem, not after — otherwise a
@@ -56,7 +56,7 @@ if (isPost()) {
             [$commandId, $userId]
         );
         if (!$recipientExists) {
-            $respond(['ok' => false, 'error' => 'Δεν βρέθηκε η εντολή για εσάς.'], 404);
+            $respond(['ok' => false, 'error' => _t('Command not found for you.', 'Δεν βρέθηκε η εντολή για εσάς.')], 404);
         }
 
         $photoPath = null;
@@ -68,10 +68,10 @@ if (isPost()) {
             finfo_close($finfo);
 
             if (!in_array($mime, $allowedMime, true)) {
-                $respond(['ok' => false, 'error' => 'Επιτρέπονται μόνο αρχεία εικόνας (JPG, PNG, WebP).'], 422);
+                $respond(['ok' => false, 'error' => _t('Only image files are allowed (JPG, PNG, WebP).', 'Επιτρέπονται μόνο αρχεία εικόνας (JPG, PNG, WebP).')], 422);
             }
             if ($file['size'] > 8 * 1024 * 1024) {
-                $respond(['ok' => false, 'error' => 'Το αρχείο δεν μπορεί να είναι μεγαλύτερο από 8MB.'], 422);
+                $respond(['ok' => false, 'error' => _t('File size cannot exceed 8MB.', 'Το αρχείο δεν μπορεί να είναι μεγαλύτερο από 8MB.')], 422);
             }
 
             $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime];
@@ -81,7 +81,7 @@ if (isPost()) {
                 mkdir($dir, 0755, true);
             }
             if (!move_uploaded_file($file['tmp_name'], $dir . $filename)) {
-                $respond(['ok' => false, 'error' => 'Η μεταφόρτωση απέτυχε.'], 500);
+                $respond(['ok' => false, 'error' => _t('Upload failed.', 'Η μεταφόρτωση απέτυχε.')], 500);
             }
             $photoPath = $filename;
             $status = 'completed';
@@ -101,22 +101,22 @@ if (isPost()) {
             $params
         );
         if (!$updated) {
-            $respond(['ok' => false, 'error' => 'Δεν βρέθηκε η εντολή για εσάς.'], 404);
+            $respond(['ok' => false, 'error' => _t('Command not found for you.', 'Δεν βρέθηκε η εντολή για εσάς.')], 404);
         }
         $respond(['ok' => true]);
     }
 
     if (!$isController) {
-        $respond(['ok' => false, 'error' => 'Μόνο ο ελεγκτής μπορεί να στείλει εντολή.'], 403);
+        $respond(['ok' => false, 'error' => _t('Only the controller can send a command.', 'Μόνο ο ελεγκτής μπορεί να στείλει εντολή.')], 403);
     }
 
     $commandType = post('command_type', '');
     if (!in_array($commandType, ['location', 'photo', 'free'], true)) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρος τύπος εντολής.'], 422);
+        $respond(['ok' => false, 'error' => _t('Invalid command type.', 'Μη έγκυρος τύπος εντολής.')], 422);
     }
     $instruction = mb_substr(trim((string)post('instruction', '')), 0, 500);
     if ($commandType === 'free' && $instruction === '') {
-        $respond(['ok' => false, 'error' => 'Γράψτε την οδηγία.'], 422);
+        $respond(['ok' => false, 'error' => _t('Please enter the instruction.', 'Γράψτε την οδηγία.')], 422);
     }
     $targetUserId = (int)post('target_user_id', 0);
 
@@ -149,7 +149,11 @@ if (isPost()) {
     $respond(['ok' => true, 'id' => $commandId]);
 }
 
-$typeLabels = ['location' => 'Θέση', 'photo' => 'Φωτογραφία', 'free' => 'Οδηγία'];
+$typeLabels = [
+    'location' => _t('Location', 'Θέση'),
+    'photo' => _t('Photo', 'Φωτογραφία'),
+    'free' => _t('Instruction', 'Οδηγία'),
+];
 
 if ($isController) {
     $rows = dbFetchAll(

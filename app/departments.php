@@ -9,10 +9,10 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-setFlash('info', 'Οι ομάδες έχουν αφαιρεθεί από το EasyRide.');
+setFlash('info', _t('Groups/corps have been removed from EasyRide.', 'Οι ομάδες έχουν αφαιρεθεί από το EasyRide.'));
 redirect('dashboard.php');
 
-$pageTitle = 'Σώματα';
+$pageTitle = _t('Corps / Units', 'Σώματα');
 
 // Get only functional departments (NOT warehouse/branch departments)
 $departments = dbFetchAll(
@@ -38,7 +38,7 @@ if (isPost()) {
             $isActive = isset($_POST['is_active']) ? 1 : 0;
             
             if (empty($name)) {
-                setFlash('error', 'Το όνομα είναι υποχρεωτικό.');
+                setFlash('error', _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.'));
             } else {
                 if ($id) {
                     dbExecute(
@@ -46,14 +46,14 @@ if (isPost()) {
                         [$name, $description, $isActive, $id]
                     );
                     logAudit('update', 'departments', $id);
-                    setFlash('success', 'Το σώμα ενημερώθηκε.');
+                    setFlash('success', _t('Unit updated.', 'Το σώμα ενημερώθηκε.'));
                 } else {
                     $newId = dbInsert(
                         "INSERT INTO departments (name, description, is_active, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())",
                         [$name, $description, $isActive]
                     );
                     logAudit('create', 'departments', $newId);
-                    setFlash('success', 'Το σώμα δημιουργήθηκε.');
+                    setFlash('success', _t('Unit created.', 'Το σώμα δημιουργήθηκε.'));
                 }
             }
             break;
@@ -68,11 +68,11 @@ if (isPost()) {
                 $missionsCount = dbFetchValue("SELECT COUNT(*) FROM missions WHERE department_id = ? AND deleted_at IS NULL", [$id]);
                 
                 if ($usersCount > 0 || $missionsCount > 0) {
-                    setFlash('error', 'Δεν μπορείτε να διαγράψετε σώμα με χρήστες ή αποστολές.');
+                    setFlash('error', _t('Cannot delete a unit that has users or missions.', 'Δεν μπορείτε να διαγράψετε σώμα με χρήστες ή αποστολές.'));
                 } else {
                     dbExecute("DELETE FROM departments WHERE id = ?", [$id]);
                     logAudit('delete', 'departments', $id);
-                    setFlash('success', 'Το σώμα διαγράφηκε.');
+                    setFlash('success', _t('Unit deleted.', 'Το σώμα διαγράφηκε.'));
                 }
             }
             break;
@@ -87,12 +87,12 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="h3 mb-0">
-            <i class="bi bi-shield me-2"></i>Σώματα
+            <i class="bi bi-shield me-2"></i><?= _t('Corps / Units', 'Σώματα') ?>
         </h1>
-        <p class="text-muted mb-0 mt-1">Λειτουργικά σώματα (π.χ. Διασωστών, Πρόνοιας). Τα τμήματα πόλεων διαχειρίζονται στα <a href="branches.php">Παραρτήματα</a>.</p>
+        <p class="text-muted mb-0 mt-1"><?= _t('Functional units (e.g., Rescue, Welfare). City branches are managed in', 'Λειτουργικά σώματα (π.χ. Διασωστών, Πρόνοιας). Τα τμήματα πόλεων διαχειρίζονται στα') ?> <a href="branches.php"><?= _t('Branches', 'Παραρτήματα') ?></a>.</p>
     </div>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#deptModal">
-        <i class="bi bi-plus-lg me-1"></i>Νέο Σώμα
+        <i class="bi bi-plus-lg me-1"></i><?= _t('New Unit', 'Νέο Σώμα') ?>
     </button>
 </div>
 
@@ -100,18 +100,18 @@ include __DIR__ . '/includes/header.php';
 
 <?php if (empty($departments)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν σώματα.
+        <i class="bi bi-info-circle me-2"></i><?= _t('No units found.', 'Δεν υπάρχουν σώματα.') ?>
     </div>
 <?php else: ?>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead>
                 <tr>
-                    <th>Όνομα</th>
-                    <th>Περιγραφή</th>
-                    <th class="text-center">Χρήστες</th>
-                    <th class="text-center">Αποστολές</th>
-                    <th>Κατάσταση</th>
+                    <th><?= _t('Name', 'Όνομα') ?></th>
+                    <th><?= _t('Description', 'Περιγραφή') ?></th>
+                    <th class="text-center"><?= _t('Users', 'Χρήστες') ?></th>
+                    <th class="text-center"><?= _t('Rides', 'Αποστολές') ?></th>
+                    <th><?= _t('Status', 'Κατάσταση') ?></th>
                     <th></th>
                 </tr>
             </thead>
@@ -128,9 +128,9 @@ include __DIR__ . '/includes/header.php';
                         </td>
                         <td>
                             <?php if ($d['is_active']): ?>
-                                <span class="badge bg-success">Ενεργό</span>
+                                <span class="badge bg-success"><?= _t('Active', 'Ενεργό') ?></span>
                             <?php else: ?>
-                                <span class="badge bg-secondary">Ανενεργό</span>
+                                <span class="badge bg-secondary"><?= _t('Inactive', 'Ανενεργό') ?></span>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -139,7 +139,7 @@ include __DIR__ . '/includes/header.php';
                                 <i class="bi bi-pencil"></i>
                             </button>
                             <?php if ($d['users_count'] == 0 && $d['missions_count'] == 0): ?>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή σώματος;')">
+                                <form method="post" class="d-inline" onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Delete unit?', 'Διαγραφή σώματος;')), ENT_QUOTES, 'UTF-8') ?>)">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="id" value="<?= $d['id'] ?>">
@@ -166,26 +166,26 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="id" id="deptId">
                 
                 <div class="modal-header">
-                    <h5 class="modal-title" id="deptModalTitle">Νέο Σώμα</h5>
+                    <h5 class="modal-title" id="deptModalTitle"><?= _t('New Unit', 'Νέο Σώμα') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Όνομα *</label>
+                        <label class="form-label"><?= _t('Name *', 'Όνομα *') ?></label>
                         <input type="text" class="form-control" name="name" id="deptName" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Περιγραφή</label>
+                        <label class="form-label"><?= _t('Description', 'Περιγραφή') ?></label>
                         <textarea class="form-control" name="description" id="deptDesc" rows="2"></textarea>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" name="is_active" id="deptActive" checked>
-                        <label class="form-check-label" for="deptActive">Ενεργό</label>
+                        <label class="form-check-label" for="deptActive"><?= _t('Active', 'Ενεργό') ?></label>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>
@@ -199,7 +199,7 @@ function editDept(dept) {
     document.getElementById('deptName').value = dept.name;
     document.getElementById('deptDesc').value = dept.description || '';
     document.getElementById('deptActive').checked = dept.is_active == 1;
-    document.getElementById('deptModalTitle').textContent = 'Επεξεργασία Σώματος';
+    document.getElementById('deptModalTitle').textContent = <?= json_encode(_t('Edit Unit', 'Επεξεργασία Σώματος')) ?>;
     
     new bootstrap.Modal(document.getElementById('deptModal')).show();
 }
@@ -209,7 +209,7 @@ document.getElementById('deptModal').addEventListener('hidden.bs.modal', functio
     document.getElementById('deptAction').value = 'create';
     document.getElementById('deptId').value = '';
     document.getElementById('deptForm').reset();
-    document.getElementById('deptModalTitle').textContent = 'Νέο Σώμα';
+    document.getElementById('deptModalTitle').textContent = <?= json_encode(_t('New Unit', 'Νέο Σώμα')) ?>;
 });
 </script>
 

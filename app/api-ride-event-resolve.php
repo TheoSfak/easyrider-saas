@@ -20,23 +20,23 @@ if (!isPost()) {
 }
 
 if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-    $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
 }
 
 $eventId = (int)post('event_id');
 if ($eventId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε συμβάν.'], 422);
+    $respond(['ok' => false, 'error' => _t('Event not found.', 'Δεν βρέθηκε συμβάν.')], 422);
 }
 
 $event = getRideEvent($eventId);
 if (!$event) {
-    $respond(['ok' => false, 'error' => 'Το συμβάν δεν βρέθηκε.'], 404);
+    $respond(['ok' => false, 'error' => _t('Event not found.', 'Το συμβάν δεν βρέθηκε.')], 404);
 }
 
 $mission = getRideMission((int)$event['mission_id']);
 $user = getCurrentUser();
 if (!$mission || !isRideController($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Μόνο admin, road captain ή υπεύθυνος δράσης μπορεί να επιλύσει συμβάντα.'], 403);
+    $respond(['ok' => false, 'error' => _t('Only an admin, road captain, or ride leader can resolve events.', 'Μόνο admin, road captain ή υπεύθυνος δράσης μπορεί να επιλύσει συμβάντα.')], 403);
 }
 
 resolveRideEvent($eventId, (int)$user['id']);

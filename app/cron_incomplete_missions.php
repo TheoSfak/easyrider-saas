@@ -52,10 +52,10 @@ foreach ($incompleteShifts as $shift) {
     // Check if we already sent this alert recently (don't spam)
     $alreadySent = dbFetchValue(
         "SELECT COUNT(*) FROM notifications 
-         WHERE title = ? 
+         WHERE title IN (?, ?) 
          AND message LIKE ?
          AND created_at > DATE_SUB(NOW(), INTERVAL 24 HOUR)",
-        ['Αποστολή Χρειάζεται Μέλη', '%' . $shift['mission_title'] . '%']
+        ['Mission Needs Members', 'Αποστολή Χρειάζεται Μέλη', '%' . $shift['mission_title'] . '%']
     );
     
     if ($alreadySent > 0) {
@@ -88,8 +88,11 @@ foreach ($incompleteShifts as $shift) {
         // In-app notification
         sendNotification(
             $user['id'],
-            'Αποστολή Χρειάζεται Μέλη',
-            "Η αποστολή '{$shift['mission_title']}' χρειάζεται {$shift['available_spots']} ακόμα μέλη! Ημερομηνία: " . formatDate($shift['start_time']),
+            _t('Mission Needs Members', 'Αποστολή Χρειάζεται Μέλη'),
+            _t(
+                "Mission '{$shift['mission_title']}' needs {$shift['available_spots']} more members! Date: " . formatDate($shift['start_time']),
+                "Η αποστολή '{$shift['mission_title']}' χρειάζεται {$shift['available_spots']} ακόμα μέλη! Ημερομηνία: " . formatDate($shift['start_time'])
+            ),
             'info', '', 'mission-view.php?id=' . $shift['mission_id']
         );
     }

@@ -89,18 +89,18 @@ function exportMissionsToCsv($filters = []) {
     // CSV headers
     fputcsv($output, [
         'ID',
-        'Τίτλος',
-        'Περιγραφή',
-        'Τύπος',
-        'Τμήμα',
-        'Τοποθεσία',
-        'Έναρξη',
-        'Λήξη',
-        'Κατάσταση',
-        'Υπεύθυνος',
-        'Κύκλοι Συμμετοχών',
-        'Εγκεκριμένα Μέλη',
-        'Δημιουργήθηκε'
+        _t('Title', 'Τίτλος'),
+        _t('Description', 'Περιγραφή'),
+        _t('Type', 'Τύπος'),
+        _t('Department', 'Τμήμα'),
+        _t('Location', 'Τοποθεσία'),
+        _t('Start', 'Έναρξη'),
+        _t('End', 'Λήξη'),
+        _t('Status', 'Κατάσταση'),
+        _t('Responsible', 'Υπεύθυνος'),
+        _t('Shifts', 'Κύκλοι Συμμετοχών'),
+        _t('Approved Members', 'Εγκεκριμένα Μέλη'),
+        _t('Created', 'Δημιουργήθηκε'),
     ]);
     
     // Data rows
@@ -194,17 +194,36 @@ function exportMembersToCsv($filters = []) {
     $vtypes = ['VOLUNTEER' => 'VOLUNTEER', 'TRAINEE_RESCUER' => 'TRAINEE_RESCUER', 'RESCUER' => 'RESCUER'];
 
     fputcsv($out, [
-        'ID', 'Όνομα', 'Email', 'Τηλέφωνο', 'Ταυτότητα', 'ΑΦΜ', 'ΑΜΚΑ',
-        'Δίπλωμα Οδήγησης', 'Πινακίδα Οχήματος', 'Αρ. Μητρώου Λέσχης',
-        'Ρόλος', 'Τύπος Μέλους', 'Ενεργός', 'Πόντοι',
-        'Διεύθυνση', 'Πόλη', 'ΤΚ',
-        'Επαφή Έκτακτης Ανάγκης', 'Τηλ. Επαφής Έκτακτης',
-        'Ομάδα Αίματος', 'Βιογραφικό', 'Ιατρικές Σημειώσεις',
-        'Διαθ. Καθημερινές', 'Διαθ. Σαββ/κα', 'Διαθ. Βράδια',
-        'Έχει Δίπλωμα Οδήγησης', 'Έχει Πρώτες Βοήθειες',
+        'ID',
+        _t('Name', 'Όνομα'),
+        'Email',
+        _t('Phone', 'Τηλέφωνο'),
+        _t('ID Card', 'Ταυτότητα'),
+        _t('Tax ID', 'ΑΦΜ'),
+        _t('AMKA', 'ΑΜΚΑ'),
+        _t('Driving License', 'Δίπλωμα Οδήγησης'),
+        _t('Vehicle Plate', 'Πινακίδα Οχήματος'),
+        _t('Club Registry No.', 'Αρ. Μητρώου Λέσχης'),
+        _t('Role', 'Ρόλος'),
+        _t('Member Type', 'Τύπος Μέλους'),
+        _t('Active', 'Ενεργός'),
+        _t('Points', 'Πόντοι'),
+        _t('Address', 'Διεύθυνση'),
+        _t('City', 'Πόλη'),
+        _t('Postal Code', 'ΤΚ'),
+        _t('Emergency Contact', 'Επαφή Έκτακτης Ανάγκης'),
+        _t('Emergency Phone', 'Τηλ. Επαφής Έκτακτης'),
+        _t('Blood Type', 'Ομάδα Αίματος'),
+        _t('Bio', 'Βιογραφικό'),
+        _t('Medical Notes', 'Ιατρικές Σημειώσεις'),
+        _t('Avail. Weekdays', 'Διαθ. Καθημερινές'),
+        _t('Avail. Weekends', 'Διαθ. Σαββ/κα'),
+        _t('Avail. Nights', 'Διαθ. Βράδια'),
+        _t('Has Driving License', 'Έχει Δίπλωμα Οδήγησης'),
+        _t('Has First Aid', 'Έχει Πρώτες Βοήθειες'),
     ]);
 
-    $yn = fn($v) => $v ? 'Ναι' : 'Όχι';
+    $yn = fn($v) => $v ? _t('Yes', 'Ναι') : _t('No', 'Όχι');
 
     foreach ($members as $v) {
         fputcsv($out, [
@@ -305,17 +324,17 @@ function exportParticipationsToCsv($filters = []) {
     
     fputcsv($output, [
         'ID',
-        'Μέλος',
+        _t('Member', 'Μέλος'),
         'Email',
-        'Αποστολή',
-        'Έναρξη Κύκλου Συμμετοχών',
-        'Λήξη Κύκλου Συμμετοχών',
-        'Κατάσταση',
-        'Παρουσία',
-        'Ώρες',
-        'Σημειώσεις Μέλους',
-        'Σημειώσεις Admin',
-        'Αίτηση'
+        _t('Ride', 'Αποστολή'),
+        _t('Shift Start', 'Έναρξη Κύκλου Συμμετοχών'),
+        _t('Shift End', 'Λήξη Κύκλου Συμμετοχών'),
+        _t('Status', 'Κατάσταση'),
+        _t('Attended', 'Παρουσία'),
+        _t('Hours', 'Ώρες'),
+        _t('Member Notes', 'Σημειώσεις Μέλους'),
+        _t('Admin Notes', 'Σημειώσεις Admin'),
+        _t('Applied', 'Αίτηση'),
     ]);
     
     foreach ($participations as $p) {
@@ -327,7 +346,7 @@ function exportParticipationsToCsv($filters = []) {
             formatDateTime($p['start_time']),
             formatDateTime($p['end_time']),
             $GLOBALS['PARTICIPATION_LABELS'][$p['status']] ?? $p['status'],
-            $p['attended'] ? 'Ναι' : 'Όχι',
+            $p['attended'] ? _t('Yes', 'Ναι') : _t('No', 'Όχι'),
             $p['actual_hours'] ?? '-',
             $p['notes'] ?? '',
             $p['admin_notes'] ?? '',
@@ -395,12 +414,12 @@ function exportStatisticsToCsv($period = 'monthly', $deptId = null) {
     fprintf($output, chr(0xEF).chr(0xBB).chr(0xBF));
     
     fputcsv($output, [
-        'Περίοδος',
-        'Αποστολές',
-        'Συμμετοχές',
-        'Παρουσίες',
-        'Ώρες',
-        'Μοναδικά Μέλη'
+        _t('Period', 'Περίοδος'),
+        _t('Rides', 'Αποστολές'),
+        _t('Participations', 'Συμμετοχές'),
+        _t('Attendances', 'Παρουσίες'),
+        _t('Hours', 'Ώρες'),
+        _t('Unique Members', 'Μοναδικά Μέλη'),
     ]);
     
     foreach ($stats as $stat) {

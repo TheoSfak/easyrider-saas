@@ -3,7 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requirePermission('training_view');
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Διαχείριση Διαγωνισμάτων & Κουίζ';
+$pageTitle = _t('Exam & Quiz Management', 'Διαχείριση Διαγωνισμάτων & Κουίζ');
 
 // Handle delete actions
 if (isPost()) {
@@ -11,7 +11,7 @@ if (isPost()) {
     $action = post('action');
 
     if (!hasPagePermission('training_manage')) {
-        setFlash('error', 'Δεν έχετε δικαίωμα διαχείρισης διαγωνισμάτων.');
+        setFlash('error', _t('You do not have permission to manage exams.', 'Δεν έχετε δικαίωμα διαχείρισης διαγωνισμάτων.'));
         redirect('exam-admin.php');
     }
 
@@ -19,7 +19,7 @@ if (isPost()) {
         $id = post('id');
         dbExecute("DELETE FROM training_exams WHERE id = ?", [$id]);
         logAudit('delete', 'training_exams', $id);
-        setFlash('success', 'Το διαγώνισμα διαγράφηκε.');
+        setFlash('success', _t('Exam deleted.', 'Το διαγώνισμα διαγράφηκε.'));
         redirect('exam-admin.php');
         
     } elseif ($action === 'launch_exam') {
@@ -28,7 +28,7 @@ if (isPost()) {
         if ($exam) {
             $timeLimit = (int)$exam['time_limit_minutes'];
             if ($timeLimit <= 0) {
-                setFlash('error', 'Δεν μπορείτε να ξεκινήσετε διαγώνισμα χωρίς όριο χρόνου. Ορίστε πρώτα χρονικό όριο.');
+                setFlash('error', _t('Cannot launch an exam without a time limit. Please set a time limit first.', 'Δεν μπορείτε να ξεκινήσετε διαγώνισμα χωρίς όριο χρόνου. Ορίστε πρώτα χρονικό όριο.'));
                 redirect('exam-admin.php');
             }
             if (!empty($exam['use_random_pool'])) {
@@ -37,7 +37,7 @@ if (isPost()) {
                 $questionCount = dbFetchValue("SELECT COUNT(*) FROM training_exam_questions WHERE exam_id = ?", [$id]);
             }
             if ($questionCount < $exam['questions_per_attempt']) {
-                setFlash('error', 'Δεν υπάρχουν αρκετές ερωτήσεις στο pool (χρειάζονται τουλάχιστον ' . $exam['questions_per_attempt'] . ', υπάρχουν ' . $questionCount . ').');
+                setFlash('error', _t('Not enough questions in the pool (need at least ' . $exam['questions_per_attempt'] . ', found ' . $questionCount . ').', 'Δεν υπάρχουν αρκετές ερωτήσεις στο pool (χρειάζονται τουλάχιστον ' . $exam['questions_per_attempt'] . ', υπάρχουν ' . $questionCount . ').'));
                 redirect('exam-admin.php');
             }
             // Set available_from = NOW, available_until = NOW + time_limit, is_active = 1
@@ -53,13 +53,13 @@ if (isPost()) {
             foreach ($members as $vol) {
                 sendNotification(
                     $vol['id'],
-                    '📝 Νέο Διαγώνισμα Ξεκίνησε!',
-                    'Το διαγώνισμα "' . $exam['title'] . '" είναι τώρα διαθέσιμο! Έχετε ' . $timeLimit . ' λεπτά. Πηγαίνετε στα Διαγωνίσματα για να ξεκινήσετε.',
+                    _t('📝 New Exam Launched!', '📝 Νέο Διαγώνισμα Ξεκίνησε!'),
+                    _t('The exam "' . $exam['title'] . '" is now available! You have ' . $timeLimit . ' minutes. Go to Exams to start.', 'Το διαγώνισμα "' . $exam['title'] . '" είναι τώρα διαθέσιμο! Έχετε ' . $timeLimit . ' λεπτά. Πηγαίνετε στα Διαγωνίσματα για να ξεκινήσετε.'),
                     'warning', '', 'training-exams.php'
                 );
             }
             
-            setFlash('success', 'Το διαγώνισμα "' . h($exam['title']) . '" ξεκίνησε! Λήγει σε ' . $timeLimit . ' λεπτά. Ειδοποιήθηκαν ' . count($members) . ' μέλη.');
+            setFlash('success', _t('Exam "' . h($exam['title']) . '" launched! Expires in ' . $timeLimit . ' minutes. ' . count($members) . ' members notified.', 'Το διαγώνισμα "' . h($exam['title']) . '" ξεκίνησε! Λήγει σε ' . $timeLimit . ' λεπτά. Ειδοποιήθηκαν ' . count($members) . ' μέλη.'));
         }
         redirect('exam-admin.php');
         
@@ -71,14 +71,14 @@ if (isPost()) {
             WHERE id = ?
         ", [$id]);
         logAudit('stop', 'training_exams', $id);
-        setFlash('success', 'Το διαγώνισμα σταμάτησε.');
+        setFlash('success', _t('Exam stopped.', 'Το διαγώνισμα σταμάτησε.'));
         redirect('exam-admin.php');
         
     } elseif ($action === 'delete_quiz') {
         $id = post('id');
         dbExecute("DELETE FROM training_quizzes WHERE id = ?", [$id]);
         logAudit('delete', 'training_quizzes', $id);
-        setFlash('success', 'Το κουίζ διαγράφηκε.');
+        setFlash('success', _t('Quiz deleted.', 'Το κουίζ διαγράφηκε.'));
         redirect('exam-admin.php');
     }
 }
@@ -116,7 +116,7 @@ include __DIR__ . '/includes/header.php';
     
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-file-earmark-text me-2"></i>Διαχείριση Διαγωνισμάτων & Κουίζ
+            <i class="bi bi-file-earmark-text me-2"></i><?= _t('Exam & Quiz Management', 'Διαχείριση Διαγωνισμάτων & Κουίζ') ?>
         </h1>
     </div>
     
@@ -126,26 +126,26 @@ include __DIR__ . '/includes/header.php';
             <div class="card border-primary shadow-sm h-100">
                 <div class="card-body text-center">
                     <i class="bi bi-award text-primary" style="font-size: 3rem;"></i>
-                    <h5 class="mt-3">Διαχείριση Ερωτήσεων Διαγωνισμάτων</h5>
-                    <p class="text-muted">Προσθέστε, επεξεργαστείτε ή διαγράψτε ερωτήσεις για τα διαγωνίσματά σας</p>
+                    <h5 class="mt-3"><?= _t('Manage Exam Questions', 'Διαχείριση Ερωτήσεων Διαγωνισμάτων') ?></h5>
+                    <p class="text-muted"><?= _t('Add, edit, or delete questions for your exams', 'Προσθέστε, επεξεργαστείτε ή διαγράψτε ερωτήσεις για τα διαγωνίσματά σας') ?></p>
                     <?php if (!empty($exams)): ?>
                         <div class="list-group list-group-flush mt-3">
                             <?php foreach (array_slice($exams, 0, 5) as $exam): ?>
                                 <a href="exam-questions-admin.php?exam_id=<?= $exam['id'] ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                     <span><?= h($exam['title']) ?></span>
-                                    <span class="badge bg-primary rounded-pill"><?= $exam['question_count'] ?> ερωτήσεις</span>
+                                    <span class="badge bg-primary rounded-pill"><?= _t($exam['question_count'] . ' questions', $exam['question_count'] . ' ερωτήσεις') ?></span>
                                 </a>
                             <?php endforeach; ?>
                         </div>
                         <?php if (count($exams) > 5): ?>
-                            <p class="text-muted small mt-2">Και άλλα <?= count($exams) - 5 ?> διαγωνίσματα παρακάτω...</p>
+                            <p class="text-muted small mt-2"><?= _t('And ' . (count($exams) - 5) . ' more exams below...', 'Και άλλα ' . (count($exams) - 5) . ' διαγωνίσματα παρακάτω...') ?></p>
                         <?php endif; ?>
                     <?php else: ?>
                         <div class="alert alert-info mt-3">
-                            <i class="bi bi-info-circle"></i> Πρώτα δημιουργήστε ένα διαγώνισμα
+                            <i class="bi bi-info-circle"></i> <?= _t('First create an exam', 'Πρώτα δημιουργήστε ένα διαγώνισμα') ?>
                         </div>
                         <a href="exam-form.php" class="btn btn-primary mt-2">
-                            <i class="bi bi-plus-lg"></i> Δημιουργία Διαγώνισματος
+                            <i class="bi bi-plus-lg"></i> <?= _t('Create Exam', 'Δημιουργία Διαγώνισματος') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -155,26 +155,26 @@ include __DIR__ . '/includes/header.php';
             <div class="card border-success shadow-sm h-100">
                 <div class="card-body text-center">
                     <i class="bi bi-puzzle text-success" style="font-size: 3rem;"></i>
-                    <h5 class="mt-3">Διαχείριση Ερωτήσεων Κουίζ</h5>
-                    <p class="text-muted">Προσθέστε, επεξεργαστείτε ή διαγράψτε ερωτήσεις για τα κουίζ σας</p>
+                    <h5 class="mt-3"><?= _t('Manage Quiz Questions', 'Διαχείριση Ερωτήσεων Κουίζ') ?></h5>
+                    <p class="text-muted"><?= _t('Add, edit, or delete questions for your quizzes', 'Προσθέστε, επεξεργαστείτε ή διαγράψτε ερωτήσεις για τα κουίζ σας') ?></p>
                     <?php if (!empty($quizzes)): ?>
                         <div class="list-group list-group-flush mt-3">
                             <?php foreach (array_slice($quizzes, 0, 5) as $quiz): ?>
                                 <a href="quiz-questions-admin.php?quiz_id=<?= $quiz['id'] ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                     <span><?= h($quiz['title']) ?></span>
-                                    <span class="badge bg-success rounded-pill"><?= $quiz['question_count'] ?> ερωτήσεις</span>
+                                    <span class="badge bg-success rounded-pill"><?= _t($quiz['question_count'] . ' questions', $quiz['question_count'] . ' ερωτήσεις') ?></span>
                                 </a>
                             <?php endforeach; ?>
                         </div>
                         <?php if (count($quizzes) > 5): ?>
-                            <p class="text-muted small mt-2">Και άλλα <?= count($quizzes) - 5 ?> κουίζ παρακάτω...</p>
+                            <p class="text-muted small mt-2"><?= _t('And ' . (count($quizzes) - 5) . ' more quizzes below...', 'Και άλλα ' . (count($quizzes) - 5) . ' κουίζ παρακάτω...') ?></p>
                         <?php endif; ?>
                     <?php else: ?>
                         <div class="alert alert-info mt-3">
-                            <i class="bi bi-info-circle"></i> Πρώτα δημιουργήστε ένα κουίζ
+                            <i class="bi bi-info-circle"></i> <?= _t('First create a quiz', 'Πρώτα δημιουργήστε ένα κουίζ') ?>
                         </div>
                         <a href="quiz-form.php" class="btn btn-success mt-2">
-                            <i class="bi bi-plus-lg"></i> Δημιουργία Κουίζ
+                            <i class="bi bi-plus-lg"></i> <?= _t('Create Quiz', 'Δημιουργία Κουίζ') ?>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -186,12 +186,12 @@ include __DIR__ . '/includes/header.php';
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
             <a class="nav-link <?= $activeTab === 'exams' ? 'active' : '' ?>" href="?tab=exams">
-                <i class="bi bi-award"></i> Διαγωνίσματα
+                <i class="bi bi-award"></i> <?= _t('Exams', 'Διαγωνίσματα') ?>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link <?= $activeTab === 'quizzes' ? 'active' : '' ?>" href="?tab=quizzes">
-                <i class="bi bi-puzzle"></i> Κουίζ
+                <i class="bi bi-puzzle"></i> <?= _t('Quizzes', 'Κουίζ') ?>
             </a>
         </li>
     </ul>
@@ -200,28 +200,28 @@ include __DIR__ . '/includes/header.php';
         <!-- Exams Tab -->
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Διαγωνίσματα</h5>
+                <h5 class="mb-0"><?= _t('Exams', 'Διαγωνίσματα') ?></h5>
                 <a href="exam-form.php" class="btn btn-primary">
-                    <i class="bi bi-plus-lg"></i> Νέο Διαγώνισμα
+                    <i class="bi bi-plus-lg"></i> <?= _t('New Exam', 'Νέο Διαγώνισμα') ?>
                 </a>
             </div>
             <div class="card-body">
                 <?php if (empty($exams)): ?>
                     <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Δεν υπάρχουν διαγωνίσματα.
+                        <i class="bi bi-info-circle"></i> <?= _t('No exams found.', 'Δεν υπάρχουν διαγωνίσματα.') ?>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
                                 <tr>
-                                    <th>Τίτλος</th>
-                                    <th>Κατηγορία</th>
-                                    <th>Ερωτήσεις</th>
-                                    <th>Προσπάθειες</th>                                    <th>Μέγ. Προσπάθειες</th>                                    <th>Όριο %</th>
-                                    <th>Χρόνος</th>
-                                    <th>Κατάσταση</th>
-                                    <th>Ενέργειες</th>
+                                    <th><?= _t('Title', 'Τίτλος') ?></th>
+                                    <th><?= _t('Category', 'Κατηγορία') ?></th>
+                                    <th><?= _t('Questions', 'Ερωτήσεις') ?></th>
+                                    <th><?= _t('Attempts', 'Προσπάθειες') ?></th>                                    <th><?= _t('Max Attempts', 'Μέγ. Προσπάθειες') ?></th>                                    <th><?= _t('Pass %', 'Όριο %') ?></th>
+                                    <th><?= _t('Time', 'Χρόνος') ?></th>
+                                    <th><?= _t('Status', 'Κατάσταση') ?></th>
+                                    <th><?= _t('Actions', 'Ενέργειες') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -232,20 +232,20 @@ include __DIR__ . '/includes/header.php';
                                                 <?= h($exam['title']) ?>
                                             </a>
                                             <?php if (!empty($exam['use_random_pool'])): ?>
-                                                <span class="badge bg-primary ms-1" title="Τυχαία επιλογή από pool"><i class="bi bi-shuffle"></i> Pool</span>
+                                                <span class="badge bg-primary ms-1" title="<?= h(_t('Random selection from pool', 'Τυχαία επιλογή από pool')) ?>"><i class="bi bi-shuffle"></i> Pool</span>
                                             <?php endif; ?>
                                         </td>
                                         <td><span class="badge bg-warning"><?= h($exam['category_name']) ?></span></td>
                                         <td>
                                             <span class="badge bg-info"><?= $exam['question_count'] ?></span>
-                                            (Χρησιμ: <?= $exam['questions_per_attempt'] ?>)
+                                            (<?= _t('Used: ' . $exam['questions_per_attempt'], 'Χρησιμ: ' . $exam['questions_per_attempt']) ?>)
                                         </td>
                                         <td><?= $exam['attempt_count'] ?></td>
                                         <td>
                                             <span class="badge bg-secondary"><?= $exam['max_attempts'] ?? 1 ?></span>
                                         </td>
                                         <td><?= $exam['passing_percentage'] ?>%</td>
-                                        <td><?= $exam['time_limit_minutes'] ? $exam['time_limit_minutes'] . '΄' : '<span class="text-muted">-</span>' ?></td>
+                                        <td><?= $exam['time_limit_minutes'] ? $exam['time_limit_minutes'] . _t('m', '΄') : '<span class="text-muted">-</span>' ?></td>
                                         <td>
                                             <?php
                                             $examAvail = isExamAvailable($exam);
@@ -256,11 +256,11 @@ include __DIR__ . '/includes/header.php';
                                                     echo ' <span class="badge bg-warning text-dark" data-countdown="' . $untilTs . '">...</span>';
                                                 }
                                             } elseif ($exam['is_active'] && $examAvail['status'] === 'expired') {
-                                                echo '<span class="badge bg-secondary"><i class="bi bi-clock-history"></i> Έληξε</span>';
+                                                echo '<span class="badge bg-secondary"><i class="bi bi-clock-history"></i> ' . _t('Expired', 'Έληξε') . '</span>';
                                             } elseif ($exam['is_active']) {
-                                                echo '<span class="badge bg-info"><i class="bi bi-hourglass"></i> Αναμονή</span>';
+                                                echo '<span class="badge bg-info"><i class="bi bi-hourglass"></i> ' . _t('Pending', 'Αναμονή') . '</span>';
                                             } else {
-                                                echo '<span class="badge bg-secondary">Ανενεργό</span>';
+                                                echo '<span class="badge bg-secondary">' . _t('Inactive', 'Ανενεργό') . '</span>';
                                             }
                                             ?>
                                         </td>
@@ -269,31 +269,31 @@ include __DIR__ . '/includes/header.php';
                                             $isLive = $exam['is_active'] && $examAvail['available'];
                                             ?>
                                             <?php if (!$isLive): ?>
-                                                <form method="post" class="d-inline" onsubmit="return confirm('Θα ξεκινήσει το διαγώνισμα ΤΩΡΑ και θα ειδοποιηθούν όλα τα μέλη. Συνέχεια;');">
+                                                <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('The exam will launch NOW and all members will be notified. Continue?', 'Θα ξεκινήσει το διαγώνισμα ΤΩΡΑ και θα ειδοποιηθούν όλα τα μέλη. Συνέχεια;'), JSON_UNESCAPED_UNICODE)) ?>);">
                                                     <?= csrfField() ?>
                                                     <input type="hidden" name="action" value="launch_exam">
                                                     <input type="hidden" name="id" value="<?= $exam['id'] ?>">
-                                                    <button type="submit" class="btn btn-sm btn-success" title="Έναρξη Τώρα">
+                                                    <button type="submit" class="btn btn-sm btn-success" title="<?= h(_t('Launch Now', 'Έναρξη Τώρα')) ?>">
                                                         <i class="bi bi-play-fill"></i>
                                                     </button>
                                                 </form>
                                             <?php else: ?>
-                                                <form method="post" class="d-inline" onsubmit="return confirm('Θα σταματήσει αμέσως το διαγώνισμα. Συνέχεια;');">
+                                                <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('The exam will be stopped immediately. Continue?', 'Θα σταματήσει αμέσως το διαγώνισμα. Συνέχεια;'), JSON_UNESCAPED_UNICODE)) ?>);">
                                                     <?= csrfField() ?>
                                                     <input type="hidden" name="action" value="stop_exam">
                                                     <input type="hidden" name="id" value="<?= $exam['id'] ?>">
-                                                    <button type="submit" class="btn btn-sm btn-danger" title="Διακοπή">
+                                                    <button type="submit" class="btn btn-sm btn-danger" title="<?= h(_t('Stop', 'Διακοπή')) ?>">
                                                         <i class="bi bi-stop-fill"></i>
                                                     </button>
                                                 </form>
                                             <?php endif; ?>
-                                            <a href="exam-questions-admin.php?exam_id=<?= $exam['id'] ?>" class="btn btn-sm btn-info" title="Ερωτήσεις">
+                                            <a href="exam-questions-admin.php?exam_id=<?= $exam['id'] ?>" class="btn btn-sm btn-info" title="<?= h(_t('Questions', 'Ερωτήσεις')) ?>">
                                                 <i class="bi bi-question-circle"></i>
                                             </a>
-                                            <a href="exam-form.php?id=<?= $exam['id'] ?>" class="btn btn-sm btn-warning" title="Επεξεργασία">
+                                            <a href="exam-form.php?id=<?= $exam['id'] ?>" class="btn btn-sm btn-warning" title="<?= h(_t('Edit', 'Επεξεργασία')) ?>">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή διαγωνίσματος;');">
+                                            <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('Delete exam?', 'Διαγραφή διαγωνίσματος;'), JSON_UNESCAPED_UNICODE)) ?>);">
                                                 <?= csrfField() ?>
                                                 <input type="hidden" name="action" value="delete_exam">
                                                 <input type="hidden" name="id" value="<?= $exam['id'] ?>">
@@ -315,28 +315,28 @@ include __DIR__ . '/includes/header.php';
         <!-- Quizzes Tab -->
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0">Κουίζ</h5>
+                <h5 class="mb-0"><?= _t('Quizzes', 'Κουίζ') ?></h5>
                 <a href="quiz-form.php" class="btn btn-primary">
-                    <i class="bi bi-plus-lg"></i> Νέο Κουίζ
+                    <i class="bi bi-plus-lg"></i> <?= _t('New Quiz', 'Νέο Κουίζ') ?>
                 </a>
             </div>
             <div class="card-body">
                 <?php if (empty($quizzes)): ?>
                     <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i> Δεν υπάρχουν κουίζ.
+                        <i class="bi bi-info-circle"></i> <?= _t('No quizzes found.', 'Δεν υπάρχουν κουίζ.') ?>
                     </div>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
                                 <tr>
-                                    <th>Τίτλος</th>
-                                    <th>Κατηγορία</th>
-                                    <th>Ερωτήσεις</th>
-                                    <th>Προσπάθειες</th>
-                                    <th>Όριο Χρόνου</th>
-                                    <th>Ενεργό</th>
-                                    <th>Ενέργειες</th>
+                                    <th><?= _t('Title', 'Τίτλος') ?></th>
+                                    <th><?= _t('Category', 'Κατηγορία') ?></th>
+                                    <th><?= _t('Questions', 'Ερωτήσεις') ?></th>
+                                    <th><?= _t('Attempts', 'Προσπάθειες') ?></th>
+                                    <th><?= _t('Time Limit', 'Όριο Χρόνου') ?></th>
+                                    <th><?= _t('Active', 'Ενεργό') ?></th>
+                                    <th><?= _t('Actions', 'Ενέργειες') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -347,22 +347,22 @@ include __DIR__ . '/includes/header.php';
                                                 <?= h($quiz['title']) ?>
                                             </a>
                                             <?php if (!empty($quiz['use_random_pool'])): ?>
-                                                <span class="badge bg-primary ms-1" title="Τυχαία επιλογή από pool"><i class="bi bi-shuffle"></i> Pool</span>
+                                                <span class="badge bg-primary ms-1" title="<?= h(_t('Random selection from pool', 'Τυχαία επιλογή από pool')) ?>"><i class="bi bi-shuffle"></i> Pool</span>
                                             <?php endif; ?>
                                         </td>
                                         <td><span class="badge bg-info"><?= h($quiz['category_name']) ?></span></td>
                                         <td><span class="badge bg-primary"><?= $quiz['question_count'] ?></span></td>
                                         <td><?= $quiz['attempt_count'] ?></td>
-                                        <td><?= $quiz['time_limit_minutes'] ? $quiz['time_limit_minutes'] . ' λεπτά' : 'Χωρίς' ?></td>
-                                        <td><?= $quiz['is_active'] ? '<span class="badge bg-success">Ναι</span>' : '<span class="badge bg-secondary">Όχι</span>' ?></td>
+                                        <td><?= $quiz['time_limit_minutes'] ? _t($quiz['time_limit_minutes'] . ' min', $quiz['time_limit_minutes'] . ' λεπτά') : _t('None', 'Χωρίς') ?></td>
+                                        <td><?= $quiz['is_active'] ? '<span class="badge bg-success">' . _t('Yes', 'Ναι') . '</span>' : '<span class="badge bg-secondary">' . _t('No', 'Όχι') . '</span>' ?></td>
                                         <td>
-                                            <a href="quiz-questions-admin.php?quiz_id=<?= $quiz['id'] ?>" class="btn btn-sm btn-info" title="Ερωτήσεις">
+                                            <a href="quiz-questions-admin.php?quiz_id=<?= $quiz['id'] ?>" class="btn btn-sm btn-info" title="<?= h(_t('Questions', 'Ερωτήσεις')) ?>">
                                                 <i class="bi bi-question-circle"></i>
                                             </a>
-                                            <a href="quiz-form.php?id=<?= $quiz['id'] ?>" class="btn btn-sm btn-warning" title="Επεξεργασία">
+                                            <a href="quiz-form.php?id=<?= $quiz['id'] ?>" class="btn btn-sm btn-warning" title="<?= h(_t('Edit', 'Επεξεργασία')) ?>">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
-                                            <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή κουίζ;');">
+                                            <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t('Delete quiz?', 'Διαγραφή κουίζ;'), JSON_UNESCAPED_UNICODE)) ?>);">
                                                 <?= csrfField() ?>
                                                 <input type="hidden" name="action" value="delete_quiz">
                                                 <input type="hidden" name="id" value="<?= $quiz['id'] ?>">
@@ -390,14 +390,14 @@ function updateCountdowns() {
         var now = Date.now();
         var diff = Math.max(0, until - now);
         if (diff <= 0) {
-            el.textContent = 'Έληξε';
+            el.textContent = <?= json_encode(_t('Expired', 'Έληξε'), JSON_UNESCAPED_UNICODE) ?>;
             el.className = 'badge bg-secondary';
             return;
         }
         var totalSecs = Math.floor(diff / 1000);
         var mins = Math.floor(totalSecs / 60);
         var secs = totalSecs % 60;
-        el.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs + ' απομένουν';
+        el.textContent = mins + ':' + (secs < 10 ? '0' : '') + secs + <?= json_encode(_t(' remaining', ' απομένουν'), JSON_UNESCAPED_UNICODE) ?>;
         // Color coding
         if (mins < 5) {
             el.className = 'badge bg-danger text-white';

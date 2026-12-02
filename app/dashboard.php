@@ -26,7 +26,7 @@ if (isPost() && post('action') === 'bulk_complete_overdue') {
     $completeMissions = post('complete_missions') ? true : false;
 
     if (empty($selectedMissionIds)) {
-        setFlash('warning', 'Επιλέξτε τουλάχιστον μία εκκρεμή δράση.');
+        setFlash('warning', _t('Select at least one pending ride.', 'Επιλέξτε τουλάχιστον μία εκκρεμή δράση.'));
         redirect('dashboard.php');
     }
 
@@ -52,7 +52,7 @@ if (isPost() && post('action') === 'bulk_complete_overdue') {
     );
 
     if (empty($bulkMissions)) {
-        setFlash('warning', 'Δεν βρέθηκαν έγκυρες εκκρεμείς δράσεις για μαζική ενέργεια.');
+        setFlash('warning', _t('No valid pending rides found for bulk action.', 'Δεν βρέθηκαν έγκυρες εκκρεμείς δράσεις για μαζική ενέργεια.'));
         redirect('dashboard.php');
     }
 
@@ -107,7 +107,7 @@ if (isPost() && post('action') === 'bulk_complete_overdue') {
                     dbInsert(
                         "INSERT INTO member_points (user_id, points, reason, description, pointable_type, pointable_id, created_at)
                          VALUES (?, ?, ?, ?, ?, ?, NOW())",
-                        [$pr['member_id'], $points, 'SHIFT_COMPLETED', 'Κύκλος Συμμετοχών: ' . $bulkMission['title'], 'App\\Models\\Shift', $pr['shift_id']]
+                        [$pr['member_id'], $points, 'SHIFT_COMPLETED', _t('Participation Round: ', 'Κύκλος Συμμετοχών: ') . $bulkMission['title'], 'App\\Models\\Shift', $pr['shift_id']]
                     );
                     dbExecute(
                         "UPDATE users SET total_points = total_points + ?, monthly_points = monthly_points + ? WHERE id = ?",
@@ -132,17 +132,16 @@ if (isPost() && post('action') === 'bulk_complete_overdue') {
         $pdo->commit();
     } catch (Exception $e) {
         $pdo->rollBack();
-        setFlash('error', 'Η μαζική ενέργεια απέτυχε: ' . $e->getMessage());
+        setFlash('error', _t('Bulk action failed: ', 'Η μαζική ενέργεια απέτυχε: ') . $e->getMessage());
         redirect('dashboard.php');
     }
 
     setFlash(
         'success',
-        'Μαζική ενέργεια ολοκληρώθηκε: ' .
-        count($bulkMissions) . ' δράσεις επεξεργάστηκαν, ' .
-        $attendanceRows . ' παρουσίες ενημερώθηκαν, ' .
-        $pointsRows . ' απονομές πόντων, ' .
-        $completedRows . ' δράσεις ολοκληρώθηκαν.'
+        _t(
+            'Bulk action completed: ' . count($bulkMissions) . ' rides processed, ' . $attendanceRows . ' attendances updated, ' . $pointsRows . ' point awards, ' . $completedRows . ' rides completed.',
+            'Μαζική ενέργεια ολοκληρώθηκε: ' . count($bulkMissions) . ' δράσεις επεξεργάστηκαν, ' . $attendanceRows . ' παρουσίες ενημερώθηκαν, ' . $pointsRows . ' απονομές πόντων, ' . $completedRows . ' δράσεις ολοκληρώθηκαν.'
+        )
     );
     redirect('dashboard.php');
 }
@@ -1140,27 +1139,28 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
                     </div>
                 <br>
                 <small>
-                    Λήξη: <?= formatDateTime($om['end_datetime']) ?>
+                    <?= _t('Ends:', 'Λήξη:') ?> <?= formatDateTime($om['end_datetime']) ?>
                     <?php
                     $elapsed = time() - strtotime($om['end_datetime']);
                     $days = floor($elapsed / 86400);
                     $hours = floor(($elapsed % 86400) / 3600);
                     $et = '';
-                    if ($days > 0) $et .= $days . ' μέρ' . ($days == 1 ? 'α' : 'ες');
-                    if ($hours > 0) $et .= ($days > 0 ? ' και ' : '') . $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες');
-                    if (!$et) $et = 'Μόλις τώρα';
+                    if ($days > 0) $et .= $days . ' ' . _t($days == 1 ? 'day' : 'days', 'μέρ' . ($days == 1 ? 'α' : 'ες'));
+                    if ($hours > 0) $et .= ($days > 0 ? _t(' and ', ' και ') : '') . $hours . ' ' . _t($hours == 1 ? 'hour' : 'hours', 'ώρ' . ($hours == 1 ? 'α' : 'ες'));
+                    if (!$et) $et = _t('Just now', 'Μόλις τώρα');
+                    $etDisplay = ($days > 0 || $hours > 0) ? _t($et . ' ago', 'πριν ' . $et) : $et;
                     ?>
-                    &middot; <strong class="text-danger">πριν <?= h($et) ?></strong>
+                    &middot; <strong class="text-danger"><?= h($etDisplay) ?></strong>
                 </small>
                     <div class="row g-2 mt-2">
                         <div class="col-sm-4">
-                            <span class="badge bg-secondary"><?= (int)$om['shift_count'] ?> κύκλοι συμμετοχών</span>
-                            <span class="badge bg-primary"><?= $approved ?> εγκεκριμένοι</span>
+                            <span class="badge bg-secondary"><?= (int)$om['shift_count'] ?> <?= _t('participation rounds', 'κύκλοι συμμετοχών') ?></span>
+                            <span class="badge bg-primary"><?= $approved ?> <?= _t('approved', 'εγκεκριμένοι') ?></span>
                         </div>
                         <div class="col-sm-4">
-                            <span class="badge bg-success"><?= $attended ?> παρόντες</span>
+                            <span class="badge bg-success"><?= $attended ?> <?= _t('present', 'παρόντες') ?></span>
                             <?php if ((int)$om['unconfirmed_count'] > 0): ?>
-                                <span class="badge bg-warning text-dark"><?= (int)$om['unconfirmed_count'] ?> χωρίς επιβεβαίωση</span>
+                                <span class="badge bg-warning text-dark"><?= (int)$om['unconfirmed_count'] ?> <?= _t('unconfirmed', 'χωρίς επιβεβαίωση') ?></span>
                             <?php endif; ?>
                         </div>
                         <div class="col-sm-4">
@@ -1233,8 +1233,8 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
                                 <div class="flex-grow-1">
                                     <strong class="d-block" style="font-size:.9rem"><?= h($vol['name']) ?></strong>
                                     <small class="text-muted">
-                                        <?= number_format($vol['total_hours'], 1) ?>ω · 
-                                        <?= $vol['shifts_count'] ?> κύκλοι συμμετοχών
+                                        <?= number_format($vol['total_hours'], 1) ?><?= _t('h', 'ω') ?> · 
+                                        <?= $vol['shifts_count'] ?> <?= _t('participation rounds', 'κύκλοι συμμετοχών') ?>
                                     </small>
                                 </div>
                                 <?php if (getSetting('points_enabled', '1') === '1'): ?>
@@ -1272,7 +1272,7 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
         <div class="card ds-widget accent-purple h-100 draggable-card">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5>
-                    <i class="bi bi-activity text-purple me-2" style="color:#8b5cf6"></i>Πρόσφατη Δραστηριότητα
+                    <i class="bi bi-activity text-purple me-2" style="color:#8b5cf6"></i><?= _t('Recent Activity', 'Πρόσφατη Δραστηριότητα') ?>
                 </h5>
                 <button class="btn btn-sm btn-link widget-toggle" onclick="toggleWidget(this)">
                     <i class="bi bi-eye-slash"></i>
@@ -1293,7 +1293,7 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
                     UNION ALL
                     SELECT 
                         'participation' as type,
-                        CONCAT(u.name, ' αιτήθηκε για κύκλο συμμετοχών') as description,
+                        CONCAT(u.name, ?) as description,
                         pr.created_at as timestamp,
                         pr.status
                     FROM participation_requests pr
@@ -1301,10 +1301,10 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
                     WHERE pr.created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)
                     ORDER BY timestamp DESC
                     LIMIT 10
-                ");
+                ", [_t(' applied for a participation round', ' αιτήθηκε για κύκλο συμμετοχών')]);
                 ?>
                 <?php if (empty($recentActivity)): ?>
-                    <p class="text-muted text-center">Δεν υπάρχει πρόσφατη δραστηριότητα.</p>
+                    <p class="text-muted text-center"><?= _t('No recent activity.', 'Δεν υπάρχει πρόσφατη δραστηριότητα.') ?></p>
                 <?php else: ?>
                     <div class="timeline">
                         <?php foreach ($recentActivity as $activity): ?>
@@ -1335,7 +1335,7 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5><i class="bi bi-flag-fill me-2" style="color:#06b6d4"></i><?= __('widget_recent_rides') ?></h5>
                 <div>
-                    <a href="missions.php" class="btn btn-sm btn-outline-info me-1">Όλες</a>
+                    <a href="missions.php" class="btn btn-sm btn-outline-info me-1"><?= _t('All', 'Όλες') ?></a>
                     <button type="button" class="btn btn-sm btn-link widget-toggle" onclick="toggleWidget(this, event)">
                         <i class="bi bi-eye-slash"></i>
                     </button>
@@ -1366,9 +1366,9 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
                                                 $days = floor($elapsed / 86400);
                                                 $hours = floor(($elapsed % 86400) / 3600);
                                                 $et = '';
-                                                if ($days > 0) $et .= $days . ' μέρ' . ($days == 1 ? 'α' : 'ες');
-                                                if ($hours > 0) $et .= ($days > 0 ? ' και ' : '') . $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες');
-                                                if (!$et) $et = 'Μόλις τώρα';
+                                                if ($days > 0) $et .= $days . ' ' . _t($days == 1 ? 'day' : 'days', 'μέρ' . ($days == 1 ? 'α' : 'ες'));
+                                                if ($hours > 0) $et .= ($days > 0 ? _t(' and ', ' και ') : '') . $hours . ' ' . _t($hours == 1 ? 'hour' : 'hours', 'ώρ' . ($hours == 1 ? 'α' : 'ες'));
+                                                if (!$et) $et = _t('Just now', 'Μόλις τώρα');
                                             ?>
                                                 <br><span class="badge bg-danger" title="<?= __('badge_expired') ?>" data-bs-toggle="tooltip">
                                                     <i class="bi bi-clock-history me-1"></i><?= __('badge_expired') ?>
@@ -1391,7 +1391,7 @@ $dashCanIris = subscriptionIrisIsEligible($dashSubscription);
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5><i class="bi bi-person-check-fill text-danger me-2"></i><?= __('widget_pending_requests') ?> <?php if ($stats['pending_requests'] > 0): ?><span class="badge bg-danger ms-1"><?= $stats['pending_requests'] ?></span><?php endif; ?></h5>
                 <div>
-                    <a href="participations.php" class="btn btn-sm btn-outline-danger me-1">Όλες</a>
+                    <a href="participations.php" class="btn btn-sm btn-outline-danger me-1"><?= _t('All', 'Όλες') ?></a>
                     <button type="button" class="btn btn-sm btn-link widget-toggle" onclick="toggleWidget(this, event)">
                         <i class="bi bi-eye-slash"></i>
                     </button>
@@ -1489,21 +1489,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 labels: <?= json_encode(array_column($monthlyStats, 'month_label')) ?>,
                 datasets: [
                     {
-                        label: 'Δράσεις',
+                        label: <?= json_encode(_t('Rides', 'Δράσεις'), JSON_UNESCAPED_UNICODE) ?>,
                         data: <?= json_encode(array_column($monthlyStats, 'missions')) ?>,
                         borderColor: 'rgb(54, 162, 235)',
                         backgroundColor: 'rgba(54, 162, 235, 0.1)',
                         tension: 0.4
                     },
                     {
-                        label: 'Μέλη',
+                        label: <?= json_encode(_t('Members', 'Μέλη'), JSON_UNESCAPED_UNICODE) ?>,
                         data: <?= json_encode(array_column($monthlyStats, 'members')) ?>,
                         borderColor: 'rgb(255, 159, 64)',
                         backgroundColor: 'rgba(255, 159, 64, 0.1)',
                         tension: 0.4
                     },
                     {
-                        label: 'Ώρες (x10)',
+                        label: <?= json_encode(_t('Hours (x10)', 'Ώρες (x10)'), JSON_UNESCAPED_UNICODE) ?>,
                         data: <?= json_encode(array_map(function($h) { return round($h/10); }, array_column($monthlyStats, 'hours'))) ?>,
                         borderColor: 'rgb(75, 192, 192)',
                         backgroundColor: 'rgba(75, 192, 192, 0.1)',
@@ -1539,7 +1539,7 @@ document.addEventListener('DOMContentLoaded', function() {
         new Chart(completionRateCtx, {
             type: 'doughnut',
             data: {
-                labels: ['Ολοκληρωμένες', 'Ανοιχτές', 'Άλλες'],
+                labels: [<?= json_encode(_t('Completed', 'Ολοκληρωμένες'), JSON_UNESCAPED_UNICODE) ?>, <?= json_encode(_t('Open', 'Ανοιχτές'), JSON_UNESCAPED_UNICODE) ?>, <?= json_encode(_t('Other', 'Άλλες'), JSON_UNESCAPED_UNICODE) ?>],
                 datasets: [{
                     data: [completed, open, other],
                     backgroundColor: [
@@ -1774,7 +1774,7 @@ document.getElementById('saveCustomizationBtn')?.addEventListener('click', funct
     const alert = document.createElement('div');
     alert.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
     alert.style.zIndex = '9999';
-    alert.innerHTML = '<i class="bi bi-check-circle me-2"></i>Οι προτιμήσεις αποθηκεύτηκαν! <button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+    alert.innerHTML = '<i class="bi bi-check-circle me-2"></i><?= _t('Preferences saved!', 'Οι προτιμήσεις αποθηκεύτηκαν!') ?> <button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
     document.body.appendChild(alert);
     setTimeout(() => alert.remove(), 3000);
 });
@@ -1794,7 +1794,7 @@ function selectFullyCoveredMissions() {
 function confirmBulkOverdueAction() {
     var selected = document.querySelectorAll('.overdue-mission-check:checked').length;
     if (!selected) {
-        alert('Επιλέξτε τουλάχιστον μία εκκρεμή δράση.');
+        alert(<?= json_encode(_t('Select at least one pending ride.', 'Επιλέξτε τουλάχιστον μία εκκρεμή δράση.'), JSON_UNESCAPED_UNICODE) ?>);
         return false;
     }
 
@@ -1802,16 +1802,16 @@ function confirmBulkOverdueAction() {
     var awardPoints = document.getElementById('bulkAwardPoints')?.checked;
     var completeMissions = document.getElementById('bulkCompleteMissions')?.checked;
     if (!markAttendance && !awardPoints && !completeMissions) {
-        alert('Επιλέξτε τουλάχιστον μία μαζική ενέργεια.');
+        alert(<?= json_encode(_t('Select at least one bulk action.', 'Επιλέξτε τουλάχιστον μία μαζική ενέργεια.'), JSON_UNESCAPED_UNICODE) ?>);
         return false;
     }
 
     var parts = [];
-    if (markAttendance) parts.push('να σημειωθούν παρόντες όλοι οι εγκεκριμένοι');
-    if (awardPoints) parts.push('να απονεμηθούν πόντοι όπου δεν έχουν δοθεί');
-    if (completeMissions) parts.push('να ολοκληρωθούν οι δράσεις');
+    if (markAttendance) parts.push(<?= json_encode(_t('mark all approved members present', 'να σημειωθούν παρόντες όλοι οι εγκεκριμένοι'), JSON_UNESCAPED_UNICODE) ?>);
+    if (awardPoints) parts.push(<?= json_encode(_t('award points where not yet awarded', 'να απονεμηθούν πόντοι όπου δεν έχουν δοθεί'), JSON_UNESCAPED_UNICODE) ?>);
+    if (completeMissions) parts.push(<?= json_encode(_t('complete the rides', 'να ολοκληρωθούν οι δράσεις'), JSON_UNESCAPED_UNICODE) ?>);
 
-    return confirm('Θα εφαρμοστεί μαζική ενέργεια σε ' + selected + ' δράσεις: ' + parts.join(', ') + '.\n\nΣυνέχεια;');
+    return confirm(<?= json_encode(_t('Bulk action will be applied to ', 'Θα εφαρμοστεί μαζική ενέργεια σε '), JSON_UNESCAPED_UNICODE) ?> + selected + <?= json_encode(_t(' rides: ', ' δράσεις: '), JSON_UNESCAPED_UNICODE) ?> + parts.join(', ') + <?= json_encode(_t(".\n\nContinue?", ".\n\nΣυνέχεια;"), JSON_UNESCAPED_UNICODE) ?>);
 }
 
 // Reset layout
@@ -1822,7 +1822,7 @@ document.getElementById('resetLayoutBtn')?.addEventListener('click', function() 
 
 // Clear all preferences
 document.getElementById('clearPreferencesBtn')?.addEventListener('click', function() {
-    if (confirm('Θέλετε σίγουρα να διαγράψετε όλες τις προτιμήσεις σας;')) {
+    if (confirm(<?= json_encode(_t('Are you sure you want to clear all your preferences?', 'Θέλετε σίγουρα να διαγράψετε όλες τις προτιμήσεις σας;'), JSON_UNESCAPED_UNICODE) ?>)) {
         localStorage.removeItem('dashboardWidgetOrder');
         localStorage.removeItem('hiddenWidgets');
         location.reload();
@@ -1859,7 +1859,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                     </div>
                 </div>
                 <?php if ($missionAttendance < $attendanceGoal): ?>
-                    <small class="text-muted mt-1 d-block">Απομένουν <strong><?= $attendanceGoal - $missionAttendance ?></strong> παρουσίες για τον στόχο του <?= $currentYear ?></small>
+                    <small class="text-muted mt-1 d-block"><?= _t('Remaining <strong>' . ($attendanceGoal - $missionAttendance) . '</strong> attendances for the ' . $currentYear . ' target', 'Απομένουν <strong>' . ($attendanceGoal - $missionAttendance) . '</strong> παρουσίες για τον στόχο του ' . $currentYear) ?></small>
                 <?php else: ?>
                     <small class="text-success mt-1 d-block"><i class="bi bi-check-lg"></i> <?= __('attendance_target_met_text', ['nextYear' => $currentYear + 1]) ?></small>
                 <?php endif; ?>
@@ -1875,16 +1875,16 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <div>
                         <i class="bi bi-hospital text-<?= $tepColor ?> me-1"></i>
-                        <strong>Ώρες Τ.Ε.Π.</strong>
-                        <span class="text-muted ms-2">(στόχος: <?= $tepGoal ?> ώρες)</span>
-                        <span class="badge bg-secondary ms-1">Τμήμα Επειγόντων</span>
+                        <strong><?= _t('ER Hours', 'Ώρες Τ.Ε.Π.') ?></strong>
+                        <span class="text-muted ms-2">(<?= _t('goal: ' . $tepGoal . ' hours', 'στόχος: ' . $tepGoal . ' ώρες') ?>)</span>
+                        <span class="badge bg-secondary ms-1"><?= _t('Emergency Dept.', 'Τμήμα Επειγόντων') ?></span>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-<?= $tepColor ?> fs-6"><?= number_format($tepHours, 1) ?> / <?= $tepGoal ?> ώρες</span>
+                        <span class="badge bg-<?= $tepColor ?> fs-6"><?= number_format($tepHours, 1) ?> / <?= $tepGoal ?> <?= _t('hours', 'ώρες') ?></span>
                         <?php if ($tepHours >= $tepGoal): ?>
-                            <i class="bi bi-check-circle-fill text-success" title="Ολοκλήρωσες τον στόχο!"></i>
+                            <i class="bi bi-check-circle-fill text-success" title="<?= h(_t('You completed the goal!', 'Ολοκλήρωσες τον στόχο!')) ?>"></i>
                         <?php endif; ?>
-                        <a href="my-participations.php" class="btn btn-sm btn-outline-secondary">Συμμετοχές</a>
+                        <a href="my-participations.php" class="btn btn-sm btn-outline-secondary"><?= _t('Participations', 'Συμμετοχές') ?></a>
                     </div>
                 </div>
                 <div class="progress" style="height: 20px;">
@@ -1895,9 +1895,9 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                     </div>
                 </div>
                 <?php if ($tepHours < $tepGoal): ?>
-                    <small class="text-muted mt-1 d-block">Απομένουν <strong><?= number_format($tepGoal - $tepHours, 1) ?></strong> ώρες από τις <?= $tepGoal ?> απαιτούμενες για ειδικές δράσεις.</small>
+                    <small class="text-muted mt-1 d-block"><?= _t('Remaining <strong>' . number_format($tepGoal - $tepHours, 1) . '</strong> hours out of ' . $tepGoal . ' required for special missions.', 'Απομένουν <strong>' . number_format($tepGoal - $tepHours, 1) . '</strong> ώρες από τις ' . $tepGoal . ' απαιτούμενες για ειδικές δράσεις.') ?></small>
                 <?php else: ?>
-                    <small class="text-success mt-1 d-block"><i class="bi bi-check-lg"></i> Έχετε ολοκληρώσει τον στόχο των <?= $tepGoal ?> ωρών Τ.Ε.Π.!</small>
+                    <small class="text-success mt-1 d-block"><i class="bi bi-check-lg"></i> <?= _t('You have completed the ' . $tepGoal . ' ER hours goal!', 'Έχετε ολοκληρώσει τον στόχο των ' . $tepGoal . ' ωρών Τ.Ε.Π.!') ?></small>
                 <?php endif; ?>
             </div>
         </div>
@@ -1916,7 +1916,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                 <?php if (getSetting('points_enabled', '1') === '1'): ?>
                 <div class="mt-3">
                     <span class="badge bg-warning text-dark fs-6">
-                        <i class="bi bi-star-fill me-1"></i><?= number_format($user['total_points'] ?? 0) ?> πόντοι
+                        <i class="bi bi-star-fill me-1"></i><?= number_format($user['total_points'] ?? 0) ?> <?= _t('points', 'πόντοι') ?>
                     </span>
                 </div>
                 <?php endif; ?>
@@ -1930,7 +1930,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
         <div class="card ds-widget accent-gold h-100">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5><i class="bi bi-award text-warning me-2"></i><?= __('achievements_title') ?></h5>
-                <a href="achievements.php" class="btn btn-sm btn-outline-warning">Όλα</a>
+                <a href="achievements.php" class="btn btn-sm btn-outline-warning"><?= _t('All', 'Όλα') ?></a>
             </div>
             <div class="card-body">
                 <?php if (empty($recentAchievements)): ?>
@@ -1953,7 +1953,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                         <span style="font-size:1.2rem; opacity:.45;"><?= h($nextAchievement['icon']) ?></span>
                         <div>
                             <div class="fw-semibold small text-muted"><?= h($nextAchievement['name']) ?></div>
-                            <div style="font-size:.75rem;" class="text-muted"><?= number_format($nextAchievement['required_points']) ?> πόντοι</div>
+                            <div style="font-size:.75rem;" class="text-muted"><?= number_format($nextAchievement['required_points']) ?> <?= _t('points', 'πόντοι') ?></div>
                         </div>
                         <?php $ptsNeeded = max(0, $nextAchievement['required_points'] - ($user['total_points'] ?? 0)); ?>
                         <span class="badge bg-light text-dark ms-auto"><?= __('pts_needed', ['pts' => number_format($ptsNeeded)]) ?></span>
@@ -1998,7 +1998,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
             <div class="card ds-widget accent-blue h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5><i class="bi bi-calendar-event text-primary me-2"></i><?= __('my_upcoming_shifts') ?></h5>
-                    <a href="my-participations.php" class="btn btn-sm btn-outline-primary">Όλες</a>
+                    <a href="my-participations.php" class="btn btn-sm btn-outline-primary"><?= _t('All', 'Όλες') ?></a>
                 </div>
                 <div class="card-body p-0">
                     <?php if (empty($myShifts)): ?>
@@ -2037,7 +2037,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
             <div class="card ds-widget accent-green h-100">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5><i class="bi bi-flag-fill text-success me-2"></i><?= __('available_rides_title') ?></h5>
-                    <a href="missions.php" class="btn btn-sm btn-outline-success">Όλες</a>
+                    <a href="missions.php" class="btn btn-sm btn-outline-success"><?= _t('All', 'Όλες') ?></a>
                 </div>
                 <div class="card-body p-0">
                     <?php if (empty($availableMissions)): ?>
@@ -2054,7 +2054,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                                             <strong><?= h($mission['title']) ?></strong>
                                             <br>
                                             <small class="text-muted">
-                                                <?= $mission['shift_count'] ?> κύκλοι συμμετοχών
+                                                <?= $mission['shift_count'] ?> <?= _t('participation rounds', 'κύκλοι συμμετοχών') ?>
                                             </small>
                                         </div>
                                         <span class="badge bg-success">

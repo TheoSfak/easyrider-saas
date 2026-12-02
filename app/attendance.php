@@ -8,7 +8,7 @@ requireLogin();
 
 $missionId = get('mission_id');
 if (!$missionId) {
-    setFlash('error', 'Δεν καθορίστηκε αποστολή.');
+    setFlash('error', _t('No ride specified.', 'Δεν καθορίστηκε αποστολή.'));
     redirect('missions.php');
 }
 
@@ -20,16 +20,16 @@ $mission = dbFetchOne(
 );
 
 if (!$mission) {
-    setFlash('error', 'Η αποστολή δεν βρέθηκε.');
+    setFlash('error', _t('Ride not found.', 'Η αποστολή δεν βρέθηκε.'));
     redirect('missions.php');
 }
 
-$pageTitle = 'Διαχείριση Παρουσιών - ' . $mission['title'];
+$pageTitle = _t('Attendance Management - ' . $mission['title'], 'Διαχείριση Παρουσιών - ' . $mission['title']);
 $user = getCurrentUser();
 
 $isResponsibleForMission = !empty($mission['responsible_user_id']) && $mission['responsible_user_id'] == $user['id'];
 if (!hasPagePermission('attendance_manage') && !$isResponsibleForMission) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('You do not have access permission.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('missions.php');
 }
 
@@ -115,7 +115,7 @@ if (isPost()) {
             [$participationId]
         );
         if (!$participation) {
-            setFlash('error', 'Η συμμετοχή δεν βρέθηκε.');
+            setFlash('error', _t('Participation not found.', 'Η συμμετοχή δεν βρέθηκε.'));
             redirect('attendance.php?mission_id=' . $missionId);
         }
 
@@ -150,12 +150,12 @@ if (isPost()) {
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
-            setFlash('error', 'Σφάλμα κατά την ενημέρωση παρουσίας.');
+            setFlash('error', _t('Error updating attendance.', 'Σφάλμα κατά την ενημέρωση παρουσίας.'));
             redirect('attendance.php?mission_id=' . $missionId);
         }
         
         logAudit('update_attendance', 'participation_requests', $participationId);
-        setFlash('success', 'Η παρουσία ενημερώθηκε.');
+        setFlash('success', _t('Attendance updated.', 'Η παρουσία ενημερώθηκε.'));
         redirect('attendance.php?mission_id=' . $missionId);
     }
     
@@ -212,12 +212,12 @@ if (isPost()) {
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
-            setFlash('error', 'Σφάλμα κατά τη μαζική ενημέρωση παρουσιών.');
+            setFlash('error', _t('Error during bulk attendance update.', 'Σφάλμα κατά τη μαζική ενημέρωση παρουσιών.'));
             redirect('attendance.php?mission_id=' . $missionId);
         }
         
         logAudit('bulk_attendance', 'shifts', $shiftId);
-        setFlash('success', 'Οι παρουσίες αποθηκεύτηκαν.');
+        setFlash('success', _t('Attendance records saved.', 'Οι παρουσίες αποθηκεύτηκαν.'));
         redirect('attendance.php?mission_id=' . $missionId);
     }
     
@@ -253,7 +253,7 @@ if (isPost()) {
             dbInsert(
                 "INSERT INTO member_points (user_id, points, reason, description, pointable_type, pointable_id, created_at)
                  VALUES (?, ?, ?, ?, ?, ?, NOW())",
-                [$pr['member_id'], $points, 'SHIFT_COMPLETED', 'Κύκλος Συμμετοχών: ' . $mission['title'], 'App\\Models\\Shift', $shiftId]
+                [$pr['member_id'], $points, 'SHIFT_COMPLETED', _t('Participation Round: ' . $mission['title'], 'Κύκλος Συμμετοχών: ' . $mission['title']), 'App\\Models\\Shift', $shiftId]
             );
             
             // Update user total points
@@ -271,14 +271,14 @@ if (isPost()) {
         $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
-            setFlash('error', 'Σφάλμα κατά την απονομή πόντων.');
+            setFlash('error', _t('Error awarding points.', 'Σφάλμα κατά την απονομή πόντων.'));
             redirect('attendance.php?mission_id=' . $missionId);
         }
 
         if ($pointsAwarded > 0) {
-            setFlash('success', "Απονεμήθηκαν πόντοι σε $pointsAwarded μέλη.");
+            setFlash('success', _t("Points awarded to $pointsAwarded members.", "Απονεμήθηκαν πόντοι σε $pointsAwarded μέλη."));
         } else {
-            setFlash('info', 'Δεν υπάρχουν μέλη για απονομή πόντων.');
+            setFlash('info', _t('There are no members eligible for points.', 'Δεν υπάρχουν μέλη για απονομή πόντων.'));
         }
         redirect('attendance.php?mission_id=' . $missionId);
     }
@@ -290,18 +290,18 @@ include __DIR__ . '/includes/header.php';
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="h3 mb-0">
-            <i class="bi bi-clipboard-check me-2"></i>Διαχείριση Παρουσιών
+            <i class="bi bi-clipboard-check me-2"></i><?= _t('Attendance Management', 'Διαχείριση Παρουσιών') ?>
         </h1>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="missions.php">Αποστολές</a></li>
+                <li class="breadcrumb-item"><a href="missions.php"><?= _t('Rides', 'Αποστολές') ?></a></li>
                 <li class="breadcrumb-item"><a href="mission-view.php?id=<?= $missionId ?>"><?= h($mission['title']) ?></a></li>
-                <li class="breadcrumb-item active">Παρουσίες</li>
+                <li class="breadcrumb-item active"><?= _t('Attendance', 'Παρουσίες') ?></li>
             </ol>
         </nav>
     </div>
     <a href="mission-view.php?id=<?= $missionId ?>" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
     </a>
 </div>
 
@@ -330,7 +330,7 @@ include __DIR__ . '/includes/header.php';
 <!-- Shifts Accordion -->
 <?php if (empty($shifts)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν κύκλοι συμμετοχών σε αυτή την αποστολή.
+        <i class="bi bi-info-circle me-2"></i><?= _t('There are no participation rounds in this ride.', 'Δεν υπάρχουν κύκλοι συμμετοχών σε αυτή την αποστολή.') ?>
     </div>
 <?php else: ?>
     <div class="accordion" id="shiftsAccordion">
@@ -352,11 +352,11 @@ include __DIR__ . '/includes/header.php';
                                 <span class="text-muted ms-2">
                                     <?= date('H:i', strtotime($shift['start_time'])) ?> - <?= date('H:i', strtotime($shift['end_time'])) ?>
                                 </span>
-                                <span class="badge bg-secondary ms-2"><?= $shiftHours ?> ώρες</span>
+                                <span class="badge bg-secondary ms-2"><?= $shiftHours ?> <?= _t('hours', 'ώρες') ?></span>
                             </div>
                             <div>
-                                <span class="badge bg-primary"><?= $shift['approved_count'] ?> εγκεκριμένοι</span>
-                                <span class="badge bg-success"><?= $shift['attended_count'] ?> παρόντες</span>
+                                <span class="badge bg-primary"><?= $shift['approved_count'] ?> <?= _t('approved', 'εγκεκριμένοι') ?></span>
+                                <span class="badge bg-success"><?= $shift['attended_count'] ?> <?= _t('present', 'παρόντες') ?></span>
                             </div>
                         </div>
                     </button>
@@ -364,7 +364,7 @@ include __DIR__ . '/includes/header.php';
                 <div id="shift<?= $shift['id'] ?>" class="accordion-collapse collapse <?= $index === 0 ? 'show' : '' ?>">
                     <div class="accordion-body">
                         <?php if (empty($shiftParticipants)): ?>
-                            <p class="text-muted text-center py-3">Δεν υπάρχουν εγκεκριμένες συμμετοχές.</p>
+                            <p class="text-muted text-center py-3"><?= _t('No approved participations.', 'Δεν υπάρχουν εγκεκριμένες συμμετοχές.') ?></p>
                         <?php else: ?>
                             <!-- Bulk Actions -->
                             <?php if ($isPast): ?>
@@ -375,8 +375,8 @@ include __DIR__ . '/includes/header.php';
                                     <input type="hidden" name="action" value="award_points">
                                     <input type="hidden" name="shift_id" value="<?= $shift['id'] ?>">
                                     <button type="submit" class="btn btn-warning btn-sm" 
-                                            onclick="return confirm('Απονομή πόντων σε όλους τους παρόντες;')">
-                                        <i class="bi bi-star me-1"></i>Απονομή Πόντων
+                                            onclick="return confirm(<?= h(json_encode(_t('Award points to all present members?', 'Απονομή πόντων σε όλους τους παρόντες;'))) ?>)">
+                                        <i class="bi bi-star me-1"></i><?= _t('Award Points', 'Απονομή Πόντων') ?>
                                     </button>
                                 </form>
                                 <?php endif; ?>
@@ -396,13 +396,13 @@ include __DIR__ . '/includes/header.php';
                                                 <input type="checkbox" class="form-check-input" 
                                                        onchange="toggleAll(this, <?= $shift['id'] ?>)">
                                             </th>
-                                            <th>Μέλος</th>
-                                            <th>Επικοινωνία</th>
-                                            <th>Παρουσία</th>
+                                            <th><?= _t('Member', 'Μέλος') ?></th>
+                                            <th><?= _t('Contact', 'Επικοινωνία') ?></th>
+                                            <th><?= _t('Attendance', 'Παρουσία') ?></th>
                                             <?php if (getSetting('points_enabled', '1') === '1'): ?>
-                                            <th>Πόντοι</th>
+                                            <th><?= _t('Points', 'Πόντοι') ?></th>
                                             <?php endif; ?>
-                                            <th>Ενέργειες</th>
+                                            <th><?= _t('Actions', 'Ενέργειες') ?></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -424,21 +424,21 @@ include __DIR__ . '/includes/header.php';
                                             </td>
                                             <td>
                                                 <?php if ($p['attended']): ?>
-                                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Παρών</span>
+                                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i><?= _t('Present', 'Παρών') ?></span>
                                                     <?php if ($p['actual_hours']): ?>
-                                                        <br><small class="text-muted"><?= $p['actual_hours'] ?> ώρες</small>
+                                                        <br><small class="text-muted"><?= $p['actual_hours'] ?> <?= _t('hours', 'ώρες') ?></small>
                                                     <?php endif; ?>
                                                 <?php elseif (!empty($p['attendance_confirmed_at'])): ?>
-                                                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Απών</span>
-                                                    <br><small class="text-muted">Ελέγχθηκε: <?= formatDateTime($p['attendance_confirmed_at']) ?></small>
+                                                    <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i><?= _t('Absent', 'Απών') ?></span>
+                                                    <br><small class="text-muted"><?= _t('Checked:', 'Ελέγχθηκε:') ?> <?= formatDateTime($p['attendance_confirmed_at']) ?></small>
                                                 <?php else: ?>
-                                                    <span class="badge bg-secondary">Εκκρεμεί</span>
+                                                    <span class="badge bg-secondary"><?= _t('Pending', 'Εκκρεμεί') ?></span>
                                                 <?php endif; ?>
                                             </td>
                                             <?php if (getSetting('points_enabled', '1') === '1'): ?>
                                             <td>
                                                 <?php if ($p['points_awarded']): ?>
-                                                    <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>Απονεμήθηκαν</span>
+                                                    <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i><?= _t('Awarded', 'Απονεμήθηκαν') ?></span>
                                                 <?php else: ?>
                                                     <span class="text-muted">-</span>
                                                 <?php endif; ?>
@@ -459,7 +459,7 @@ include __DIR__ . '/includes/header.php';
                                 <?php if ($isPast): ?>
                                 <div class="text-end">
                                     <button type="submit" class="btn btn-primary">
-                                        <i class="bi bi-save me-1"></i>Αποθήκευση Παρουσιών
+                                        <i class="bi bi-save me-1"></i><?= _t('Save Attendance', 'Αποθήκευση Παρουσιών') ?>
                                     </button>
                                 </div>
                                 <?php endif; ?>
@@ -482,7 +482,7 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="participation_id" id="editParticipationId">
                 
                 <div class="modal-header">
-                    <h5 class="modal-title">Επεξεργασία Παρουσίας</h5>
+                    <h5 class="modal-title"><?= _t('Edit Attendance', 'Επεξεργασία Παρουσίας') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
@@ -490,33 +490,33 @@ include __DIR__ . '/includes/header.php';
                     
                     <div class="form-check form-switch mb-3">
                         <input class="form-check-input" type="checkbox" name="attended" id="editAttended" value="1">
-                        <label class="form-check-label" for="editAttended">Παρών/Παρούσα</label>
+                        <label class="form-check-label" for="editAttended"><?= _t('Present', 'Παρών/Παρούσα') ?></label>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-4">
-                            <label class="form-label">Πραγματικές Ώρες</label>
+                            <label class="form-label"><?= _t('Actual Hours', 'Πραγματικές Ώρες') ?></label>
                             <input type="number" class="form-control" name="actual_hours" id="editActualHours" 
                                    step="0.5" min="0" max="24">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Ώρα Άφιξης</label>
+                            <label class="form-label"><?= _t('Arrival Time', 'Ώρα Άφιξης') ?></label>
                             <input type="time" class="form-control" name="actual_start_time" id="editStartTime">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Ώρα Αποχώρησης</label>
+                            <label class="form-label"><?= _t('Departure Time', 'Ώρα Αποχώρησης') ?></label>
                             <input type="time" class="form-control" name="actual_end_time" id="editEndTime">
                         </div>
                     </div>
                     
                     <div class="mt-3">
-                        <label class="form-label">Σημειώσεις Διαχειριστή</label>
+                        <label class="form-label"><?= _t('Admin Notes', 'Σημειώσεις Διαχειριστή') ?></label>
                         <textarea class="form-control" name="admin_notes" id="editNotes" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-primary">Αποθήκευση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-primary"><?= _t('Save', 'Αποθήκευση') ?></button>
                 </div>
             </form>
         </div>

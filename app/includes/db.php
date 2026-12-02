@@ -59,10 +59,10 @@ class Database {
         } catch (PDOException $e) {
             error_log('[EasyRide] DB connection failed: ' . $e->getMessage());
             if (DEBUG_MODE) {
-                die("Σφάλμα σύνδεσης: " . $e->getMessage());
+                die((function_exists('_t') ? _t('Connection error: ', 'Σφάλμα σύνδεσης: ') : 'Connection error: ') . $e->getMessage());
             }
             http_response_code(503);
-            die("Σφάλμα σύνδεσης βάσης δεδομένων. Παρακαλώ δοκιμάστε ξανά σε λίγο.");
+            die(function_exists('_t') ? _t('Database connection error. Please try again shortly.', 'Σφάλμα σύνδεσης βάσης δεδομένων. Παρακαλώ δοκιμάστε ξανά σε λίγο.') : 'Database connection error. Please try again shortly.');
         }
     }
     

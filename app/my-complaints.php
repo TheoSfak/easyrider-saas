@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Τα Παράπονά μου';
+$pageTitle = _t('My Complaints', 'Τα Παράπονά μου');
 $currentUser = getCurrentUser();
 $userId = getCurrentUserId();
 
@@ -29,9 +29,9 @@ include __DIR__ . '/includes/header.php';
 
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-chat-left-dots me-2"></i>Τα Παράπονά μου</h2>
+        <h2><i class="bi bi-chat-left-dots me-2"></i><?= _t('My Complaints', 'Τα Παράπονά μου') ?></h2>
         <a href="complaint-form.php" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>Νέο Παράπονο
+            <i class="bi bi-plus-lg me-1"></i><?= _t('New Complaint', 'Νέο Παράπονο') ?>
         </a>
     </div>
     
@@ -41,7 +41,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card shadow-sm">
             <div class="card-body text-center py-5">
                 <i class="bi bi-chat-left-dots text-muted" style="font-size: 3rem;"></i>
-                <p class="text-muted mt-3 mb-0">Δεν έχετε υποβάλει κανένα παράπονο.</p>
+                <p class="text-muted mt-3 mb-0"><?= _t('You have not submitted any complaints.', 'Δεν έχετε υποβάλει κανένα παράπονο.') ?></p>
             </div>
         </div>
     <?php else: ?>
@@ -51,12 +51,12 @@ include __DIR__ . '/includes/header.php';
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
-                            <th>Θέμα</th>
-                            <th>Κατηγορία</th>
-                            <th>Προτεραιότητα</th>
-                            <th>Αποστολή</th>
-                            <th>Κατάσταση</th>
-                            <th>Ημ/νία</th>
+                            <th><?= _t('Subject', 'Θέμα') ?></th>
+                            <th><?= _t('Category', 'Κατηγορία') ?></th>
+                            <th><?= _t('Priority', 'Προτεραιότητα') ?></th>
+                            <th><?= _t('Ride', 'Αποστολή') ?></th>
+                            <th><?= _t('Status', 'Κατάσταση') ?></th>
+                            <th><?= _t('Date', 'Ημ/νία') ?></th>
                             <th></th>
                         </tr>
                     </thead>
@@ -67,7 +67,7 @@ include __DIR__ . '/includes/header.php';
                                 <td>
                                     <strong><?= h($c['subject']) ?></strong>
                                     <?php if (!empty($c['admin_response'])): ?>
-                                        <br><small class="text-success"><i class="bi bi-reply"></i> Υπάρχει απάντηση</small>
+                                        <br><small class="text-success"><i class="bi bi-reply"></i> <?= _t('Response available', 'Υπάρχει απάντηση') ?></small>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= h(COMPLAINT_CATEGORY_LABELS[$c['category']] ?? $c['category']) ?></td>
@@ -90,7 +90,7 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td><small><?= formatDateTime($c['created_at']) ?></small></td>
                                 <td>
-                                    <a href="complaint-view.php?id=<?= $c['id'] ?>" class="btn btn-sm btn-outline-primary" title="Προβολή">
+                                    <a href="complaint-view.php?id=<?= $c['id'] ?>" class="btn btn-sm btn-outline-primary" title="<?= _t('View', 'Προβολή') ?>">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

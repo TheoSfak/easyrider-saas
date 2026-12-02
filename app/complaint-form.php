@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Αναφορά Παραπόνου';
+$pageTitle = _t('Report a Complaint', 'Αναφορά Παραπόνου');
 $currentUser = getCurrentUser();
 
 // Handle form submission
@@ -23,22 +23,22 @@ if (isPost()) {
     // Validation
     $errors = [];
     if (empty($subject)) {
-        $errors[] = 'Το θέμα είναι υποχρεωτικό.';
+        $errors[] = _t('Subject is required.', 'Το θέμα είναι υποχρεωτικό.');
     }
     if (empty($body)) {
-        $errors[] = 'Το κείμενο παραπόνου είναι υποχρεωτικό.';
+        $errors[] = _t('Complaint text is required.', 'Το κείμενο παραπόνου είναι υποχρεωτικό.');
     }
     if (!array_key_exists($category, COMPLAINT_CATEGORY_LABELS)) {
-        $errors[] = 'Μη έγκυρη κατηγορία.';
+        $errors[] = _t('Invalid category.', 'Μη έγκυρη κατηγορία.');
     }
     if (!array_key_exists($priority, COMPLAINT_PRIORITY_LABELS)) {
-        $errors[] = 'Μη έγκυρη προτεραιότητα.';
+        $errors[] = _t('Invalid priority.', 'Μη έγκυρη προτεραιότητα.');
     }
     // Validate mission_id if provided
     if ($missionId) {
         $mission = dbFetchOne("SELECT id FROM missions WHERE id = ?", [(int)$missionId]);
         if (!$mission) {
-            $errors[] = 'Η αποστολή δεν βρέθηκε.';
+            $errors[] = _t('Ride not found.', 'Η αποστολή δεν βρέθηκε.');
             $missionId = null;
         }
     }
@@ -61,8 +61,8 @@ if (isPost()) {
         foreach ($admins as $admin) {
             sendNotification(
                 $admin['id'],
-                'Νέο Παράπονο',
-                'Ο/Η ' . $currentUser['name'] . ' υπέβαλε παράπονο: ' . $subject,
+                _t('New Complaint', 'Νέο Παράπονο'),
+                _t($currentUser['name'] . ' submitted a complaint: ' . $subject, 'Ο/Η ' . $currentUser['name'] . ' υπέβαλε παράπονο: ' . $subject),
                 'complaint', '', 'complaint-view.php?id=' . $id
             );
             if (isNotificationEnabled('complaint_submitted')) {
@@ -79,7 +79,7 @@ if (isPost()) {
             }
         }
         
-        setFlash('success', 'Το παράπονό σας υποβλήθηκε επιτυχώς. Θα εξεταστεί από τη διοίκηση.');
+        setFlash('success', _t('Your complaint was submitted successfully. It will be reviewed by management.', 'Το παράπονό σας υποβλήθηκε επιτυχώς. Θα εξεταστεί από τη διοίκηση.'));
         redirect('my-complaints.php');
     }
 }
@@ -107,7 +107,7 @@ include __DIR__ . '/includes/header.php';
                 <a href="my-complaints.php" class="btn btn-outline-secondary me-3">
                     <i class="bi bi-arrow-left"></i>
                 </a>
-                <h2 class="mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Αναφορά Παραπόνου</h2>
+                <h2 class="mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i><?= _t('Report a Complaint', 'Αναφορά Παραπόνου') ?></h2>
             </div>
             
             <?= showFlash() ?>
@@ -119,7 +119,7 @@ include __DIR__ . '/includes/header.php';
                         
                         <div class="row mb-3">
                             <div class="col-md-6">
-                                <label for="category" class="form-label fw-semibold">Κατηγορία <span class="text-danger">*</span></label>
+                                <label for="category" class="form-label fw-semibold"><?= _t('Category', 'Κατηγορία') ?> <span class="text-danger">*</span></label>
                                 <select name="category" id="category" class="form-select" required>
                                     <?php foreach (COMPLAINT_CATEGORY_LABELS as $key => $label): ?>
                                         <option value="<?= h($key) ?>" <?= post('category') === $key ? 'selected' : '' ?>><?= h($label) ?></option>
@@ -127,7 +127,7 @@ include __DIR__ . '/includes/header.php';
                                 </select>
                             </div>
                             <div class="col-md-6">
-                                <label for="priority" class="form-label fw-semibold">Προτεραιότητα <span class="text-danger">*</span></label>
+                                <label for="priority" class="form-label fw-semibold"><?= _t('Priority', 'Προτεραιότητα') ?> <span class="text-danger">*</span></label>
                                 <select name="priority" id="priority" class="form-select" required>
                                     <?php foreach (COMPLAINT_PRIORITY_LABELS as $key => $label): ?>
                                         <option value="<?= h($key) ?>" <?= (post('priority', COMPLAINT_PRIORITY_MEDIUM) === $key) ? 'selected' : '' ?>><?= h($label) ?></option>
@@ -138,11 +138,11 @@ include __DIR__ . '/includes/header.php';
                         
                         <div class="mb-3">
                             <label for="mission_search" class="form-label fw-semibold">
-                                Σχετική Αποστολή <span class="text-muted fw-normal">(προαιρετικό)</span>
+                                <?= _t('Related Ride', 'Σχετική Αποστολή') ?> <span class="text-muted fw-normal">(<?= _t('optional', 'προαιρετικό') ?>)</span>
                             </label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text" id="mission_search" class="form-control" placeholder="Αναζήτηση αποστολής..." autocomplete="off">
+                                <input type="text" id="mission_search" class="form-control" placeholder="<?= _t('Search ride...', 'Αναζήτηση αποστολής...') ?>" autocomplete="off">
                             </div>
                             <input type="hidden" name="mission_id" id="mission_id" value="<?= h(post('mission_id')) ?>">
                             <div id="mission_selected" class="mt-2" style="display:none;">
@@ -155,25 +155,25 @@ include __DIR__ . '/includes/header.php';
                         </div>
                         
                         <div class="mb-3">
-                            <label for="subject" class="form-label fw-semibold">Θέμα <span class="text-danger">*</span></label>
+                            <label for="subject" class="form-label fw-semibold"><?= _t('Subject', 'Θέμα') ?> <span class="text-danger">*</span></label>
                             <input type="text" name="subject" id="subject" class="form-control" 
                                    value="<?= h(post('subject')) ?>" 
-                                   placeholder="Σύντομη περιγραφή του παραπόνου" required maxlength="255">
+                                   placeholder="<?= _t('Brief description of the complaint', 'Σύντομη περιγραφή του παραπόνου') ?>" required maxlength="255">
                         </div>
                         
                         <div class="mb-4">
-                            <label for="body" class="form-label fw-semibold">Κείμενο Παραπόνου <span class="text-danger">*</span></label>
+                            <label for="body" class="form-label fw-semibold"><?= _t('Complaint Text', 'Κείμενο Παραπόνου') ?> <span class="text-danger">*</span></label>
                             <textarea name="body" id="body" class="form-control" rows="8" 
-                                      placeholder="Περιγράψτε αναλυτικά το παράπονό σας..." required><?= h(post('body')) ?></textarea>
-                            <div class="form-text">Περιγράψτε λεπτομερώς το πρόβλημα ή την κατάσταση.</div>
+                                      placeholder="<?= _t('Describe your complaint in detail...', 'Περιγράψτε αναλυτικά το παράπονό σας...') ?>" required><?= h(post('body')) ?></textarea>
+                            <div class="form-text"><?= _t('Describe the issue or situation in detail.', 'Περιγράψτε λεπτομερώς το πρόβλημα ή την κατάσταση.') ?></div>
                         </div>
                         
                         <div class="d-flex justify-content-between">
                             <a href="my-complaints.php" class="btn btn-secondary">
-                                <i class="bi bi-x-lg me-1"></i>Ακύρωση
+                                <i class="bi bi-x-lg me-1"></i><?= _t('Cancel', 'Ακύρωση') ?>
                             </a>
                             <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-send me-1"></i>Υποβολή Παραπόνου
+                                <i class="bi bi-send me-1"></i><?= _t('Submit Complaint', 'Υποβολή Παραπόνου') ?>
                             </button>
                         </div>
                     </form>
@@ -213,7 +213,7 @@ searchInput.addEventListener('input', function() {
     ).slice(0, 10);
     
     if (filtered.length === 0) {
-        resultsDiv.innerHTML = '<div class="list-group-item text-muted">Δεν βρέθηκαν αποστολές</div>';
+        resultsDiv.innerHTML = '<div class="list-group-item text-muted">' + <?= json_encode(_t('No rides found', 'Δεν βρέθηκαν αποστολές')) ?> + '</div>';
     } else {
         resultsDiv.innerHTML = filtered.map(m => 
             `<a href="#" class="list-group-item list-group-item-action" data-id="${m.id}" data-title="${m.title}">

@@ -42,6 +42,24 @@ function logDebug($action, $status = 'info', $details = '') {
 
 session_start();
 
+if (isset($_GET['lang']) && in_array($_GET['lang'], ['en', 'el'], true)) {
+    $_SESSION['app_lang'] = $_GET['lang'];
+    if (!headers_sent()) {
+        setcookie('app_lang', $_GET['lang'], time() + (86400 * 365), '/', '', false, false);
+    }
+}
+if (!function_exists('app_lang')) {
+    function app_lang(): string {
+        $lang = $_SESSION['app_lang'] ?? $_COOKIE['app_lang'] ?? 'en';
+        return in_array($lang, ['en', 'el'], true) ? $lang : 'en';
+    }
+}
+if (!function_exists('_t')) {
+    function _t(string $en, string $el): string {
+        return app_lang() === 'el' ? $el : $en;
+    }
+}
+
 $step = isset($_GET['step']) ? (int)$_GET['step'] : 1;
 $error = '';
 $errorDetails = '';
@@ -57,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         switch ($step) {
             case 2: // Database configuration
-                logDebug('Ξεκινάει ρύθμιση βάσης δεδομένων');
+                logDebug(_t('Starting database configuration', 'Ξεκινάει ρύθμιση βάσης δεδομένων'));
                 
                 $dbHost = trim($_POST['db_host'] ?? 'localhost');
                 $dbPort = trim($_POST['db_port'] ?? '3306');
@@ -67,10 +85,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 // Validate database name against injection
                 if (!preg_match('/^[a-zA-Z0-9_]+$/', $dbName)) {
-                    throw new Exception('Το όνομα βάσης δεδομένων περιέχει μη έγκυρους χαρακτήρες.');
+                    throw new Exception(_t('Database name contains invalid characters.', 'Το όνομα βάσης δεδομένων περιέχει μη έγκυρους χαρακτήρες.'));
                 }
                 
-                logDebug("Παράμετροι: Host={$dbHost}, Port={$dbPort}, DB={$dbName}, User={$dbUser}");
+                logDebug(_t("Parameters: Host={$dbHost}, Port={$dbPort}, DB={$dbName}, User={$dbUser}", "Παράμετροι: Host={$dbHost}, Port={$dbPort}, DB={$dbName}, User={$dbUser}"));
                 
                 // Test connection
                 try {
@@ -81,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
                     ]);
-                    logDebug('Σύνδεση με MySQL επιτυχής', 'success');
+                    logDebug(_t('MySQL connection successful', 'Σύνδεση με MySQL επιτυχής'), 'success');
                     
                     // Get MySQL version
                     $version = $pdo->query("SELECT VERSION()")->fetchColumn();
@@ -89,21 +107,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     // Create database if not exists
                     $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-                    logDebug("Database '{$dbName}' δημιουργήθηκε/υπάρχει", 'success');
+                    logDebug(_t("Database '{$dbName}' created/exists", "Database '{$dbName}' δημιουργήθηκε/υπάρχει"), 'success');
                     
                     $pdo->exec("USE `{$dbName}`");
                     
                     // Check if schema.sql exists
                     $schemaFile = __DIR__ . '/sql/schema.sql';
                     if (!file_exists($schemaFile)) {
-                        throw new Exception("Το αρχείο schema.sql δεν βρέθηκε: {$schemaFile}");
+                        throw new Exception(_t("File schema.sql not found: {$schemaFile}", "Το αρχείο schema.sql δεν βρέθηκε: {$schemaFile}"));
                     }
-                    logDebug('Αρχείο schema.sql βρέθηκε', 'success');
+                    logDebug(_t('File schema.sql found', 'Αρχείο schema.sql βρέθηκε'), 'success');
                     
                     // Import schema
                     $sql = file_get_contents($schemaFile);
                     $sql = preg_replace('/^--.*$/m', '', $sql); // Remove comments
-                    logDebug('Φόρτωση schema.sql: ' . strlen($sql) . ' bytes');
+                    logDebug(_t('Loading schema.sql: ', 'Φόρτωση schema.sql: ') . strlen($sql) . ' bytes');
                     
                     // Split and execute
                     $pdo->exec("SET FOREIGN_KEY_CHECKS = 0");
@@ -128,12 +146,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
                     $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
                     
-                    logDebug("SQL εκτελέστηκε: {$executed} statements, {$skipped} παραλήφθηκαν", 'success');
+                    logDebug(_t("SQL executed: {$executed} statements, {$skipped} skipped", "SQL εκτελέστηκε: {$executed} statements, {$skipped} παραλήφθηκαν"), 'success');
                     
                     // Import inventory schema (v3.0.0+)
                     $inventorySchemaFile = __DIR__ . '/sql/inventory_schema.sql';
                     if (file_exists($inventorySchemaFile)) {
-                        logDebug('Αρχείο inventory_schema.sql βρέθηκε', 'success');
+                        logDebug(_t('File inventory_schema.sql found', 'Αρχείο inventory_schema.sql βρέθηκε'), 'success');
                         $invSql = file_get_contents($inventorySchemaFile);
                         $invSql = preg_replace('/^--.*$/m', '', $invSql); // Remove comments
                         
@@ -186,12 +204,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                         
                         $pdo->exec("SET FOREIGN_KEY_CHECKS = 1");
-                        logDebug("Inventory SQL: {$invExecuted} statements, {$invSkipped} παραλήφθηκαν", 'success');
+                        logDebug(_t("Inventory SQL: {$invExecuted} statements, {$invSkipped} skipped", "Inventory SQL: {$invExecuted} statements, {$invSkipped} παραλήφθηκαν"), 'success');
                     }
                     
                     // Verify tables exist
                     $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
-                    logDebug('Πίνακες στη βάση: ' . implode(', ', $tables), 'info');
+                    logDebug(_t('Database tables: ', 'Πίνακες στη βάση: ') . implode(', ', $tables), 'info');
                     
                     // Store in session for next step
                     $_SESSION['db'] = [
@@ -208,13 +226,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                 } catch (PDOException $e) {
                     logDebug('PDO Error: ' . $e->getMessage(), 'error');
-                    $error = 'Σφάλμα σύνδεσης βάσης δεδομένων';
+                    $error = _t('Database connection error', 'Σφάλμα σύνδεσης βάσης δεδομένων');
                     $errorDetails = $e->getMessage() . "\n\nTrace:\n" . $e->getTraceAsString();
                 }
                 break;
                 
             case 3: // Admin setup
-                logDebug('Ξεκινάει δημιουργία διαχειριστή');
+                logDebug(_t('Starting administrator creation', 'Ξεκινάει δημιουργία διαχειριστή'));
                 
                 $adminName = trim($_POST['admin_name'] ?? '');
                 $adminEmail = trim($_POST['admin_email'] ?? '');
@@ -224,13 +242,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 logDebug("Admin: {$adminName} <{$adminEmail}>");
                 
                 if (empty($adminName) || empty($adminEmail) || empty($adminPass)) {
-                    $error = 'Όλα τα πεδία είναι υποχρεωτικά.';
+                    $error = _t('All fields are required.', 'Όλα τα πεδία είναι υποχρεωτικά.');
                     logDebug($error, 'error');
                 } elseif ($adminPass !== $adminPassConfirm) {
-                    $error = 'Οι κωδικοί δεν ταιριάζουν.';
+                    $error = _t('Passwords do not match.', 'Οι κωδικοί δεν ταιριάζουν.');
                     logDebug($error, 'error');
                 } elseif (strlen($adminPass) < 6) {
-                    $error = 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.';
+                    $error = _t('Password must be at least 6 characters.', 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
                     logDebug($error, 'error');
                 } else {
                     $db = $_SESSION['db'];
@@ -240,7 +258,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $pdo = new PDO($dsn, $db['user'], $db['pass'], [
                             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
                         ]);
-                        logDebug('Σύνδεση με βάση επιτυχής', 'success');
+                        logDebug(_t('Database connection successful', 'Σύνδεση με βάση επιτυχής'), 'success');
                         
                         // Update or insert admin user
                         $hashedPass = password_hash($adminPass, PASSWORD_DEFAULT);
@@ -251,9 +269,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             // Insert new admin
                             $stmt = $pdo->prepare("INSERT INTO users (name, email, password, role, is_active, created_at, updated_at) VALUES (?, ?, ?, 'SYSTEM_ADMIN', 1, NOW(), NOW())");
                             $stmt->execute([$adminName, $adminEmail, $hashedPass]);
-                            logDebug('Νέος διαχειριστής δημιουργήθηκε', 'success');
+                            logDebug(_t('New administrator created', 'Νέος διαχειριστής δημιουργήθηκε'), 'success');
                         } else {
-                            logDebug('Διαχειριστής ενημερώθηκε', 'success');
+                            logDebug(_t('Administrator updated', 'Διαχειριστής ενημερώθηκε'), 'success');
                         }
                         
                         $_SESSION['debug_log'] = array_merge($_SESSION['debug_log'] ?? [], $debugLog);
@@ -263,14 +281,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         
                     } catch (PDOException $e) {
                         logDebug('PDO Error: ' . $e->getMessage(), 'error');
-                        $error = 'Σφάλμα δημιουργίας διαχειριστή';
+                        $error = _t('Error creating administrator', 'Σφάλμα δημιουργίας διαχειριστή');
                         $errorDetails = $e->getMessage() . "\n\nTrace:\n" . $e->getTraceAsString();
                     }
                 }
                 break;
                 
             case 4: // Demo data & finalize
-                logDebug('Ξεκινάει ρύθμιση demo data και config');
+                logDebug(_t('Starting demo data and config setup', 'Ξεκινάει ρύθμιση demo data και config'));
                 
                 $installDemoData = isset($_POST['install_demo_data']);
                 $debugMode = isset($_POST['debug_mode']);
@@ -284,9 +302,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ]);
                     
                     if ($installDemoData) {
-                        logDebug('Εγκατάσταση demo data...', 'info');
+                        logDebug(_t('Installing demo data...', 'Εγκατάσταση demo data...'), 'info');
                         installDemoData($pdo);
-                        logDebug('Demo data εγκαταστάθηκε επιτυχώς', 'success');
+                        logDebug(_t('Demo data installed successfully', 'Demo data εγκαταστάθηκε επιτυχώς'), 'success');
                     }
                     
                     // Create config.local.php
@@ -316,9 +334,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     $configPath = __DIR__ . '/config.local.php';
                     if (file_put_contents($configPath, $configContent) === false) {
-                        throw new Exception("Αδυναμία εγγραφής στο {$configPath}");
+                        throw new Exception(_t("Unable to write to {$configPath}", "Αδυναμία εγγραφής στο {$configPath}"));
                     }
-                    logDebug('config.local.php δημιουργήθηκε', 'success');
+                    logDebug(_t('config.local.php created', 'config.local.php δημιουργήθηκε'), 'success');
                     
                     // Store summary in session
                     $_SESSION['install_summary'] = [
@@ -332,14 +350,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                 } catch (Exception $e) {
                     logDebug('Error: ' . $e->getMessage(), 'error');
-                    $error = 'Σφάλμα ολοκλήρωσης εγκατάστασης';
+                    $error = _t('Installation completion error', 'Σφάλμα ολοκλήρωσης εγκατάστασης');
                     $errorDetails = $e->getMessage() . "\n\nTrace:\n" . $e->getTraceAsString();
                 }
                 break;
         }
     } catch (Throwable $e) {
         logDebug('Critical Error: ' . $e->getMessage(), 'error');
-        $error = 'Κρίσιμο σφάλμα';
+        $error = _t('Critical error', 'Κρίσιμο σφάλμα');
         $errorDetails = get_class($e) . ": " . $e->getMessage() . "\n\nFile: " . $e->getFile() . ":" . $e->getLine() . "\n\nTrace:\n" . $e->getTraceAsString();
     }
 }
@@ -348,15 +366,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
  * Install demo data - members, departments, missions, shifts
  */
 function installDemoData(PDO $pdo) {
-    logDebug('Δημιουργία demo departments...');
+    logDebug(_t('Creating demo departments...', 'Δημιουργία demo departments...'));
     
     // Demo Departments
     $departments = [
-        ['name' => 'Ιατρική Υποστήριξη', 'description' => 'Παροχή πρώτων βοηθειών και ιατρικής φροντίδας'],
-        ['name' => 'Διανομή Τροφίμων', 'description' => 'Συλλογή και διανομή τροφίμων σε ευπαθείς ομάδες'],
-        ['name' => 'Εκπαίδευση', 'description' => 'Εκπαιδευτικά προγράμματα και υποστήριξη μαθητών'],
-        ['name' => 'Περιβάλλον', 'description' => 'Καθαρισμοί, δενδροφυτεύσεις και περιβαλλοντικές δράσεις'],
-        ['name' => 'Κοινωνική Μέριμνα', 'description' => 'Υποστήριξη ηλικιωμένων και ατόμων με αναπηρία'],
+        ['name' => _t('Medical Support', 'Ιατρική Υποστήριξη'), 'description' => _t('First aid and medical care support', 'Παροχή πρώτων βοηθειών και ιατρικής φροντίδας')],
+        ['name' => _t('Food Distribution', 'Διανομή Τροφίμων'), 'description' => _t('Collection and distribution of food to vulnerable groups', 'Συλλογή και διανομή τροφίμων σε ευπαθείς ομάδες')],
+        ['name' => _t('Education', 'Εκπαίδευση'), 'description' => _t('Educational programs and student support', 'Εκπαιδευτικά προγράμματα και υποστήριξη μαθητών')],
+        ['name' => _t('Environment', 'Περιβάλλον'), 'description' => _t('Cleanups, tree planting, and environmental actions', 'Καθαρισμοί, δενδροφυτεύσεις και περιβαλλοντικές δράσεις')],
+        ['name' => _t('Social Care', 'Κοινωνική Μέριμνα'), 'description' => _t('Support for the elderly and people with disabilities', 'Υποστήριξη ηλικιωμένων και ατόμων με αναπηρία')],
     ];
     
     $deptIds = [];
@@ -365,19 +383,19 @@ function installDemoData(PDO $pdo) {
         $stmt->execute([$dept['name'], $dept['description']]);
         $deptIds[] = $pdo->lastInsertId() ?: $pdo->query("SELECT id FROM departments WHERE name = " . $pdo->quote($dept['name']))->fetchColumn();
     }
-    logDebug(count($departments) . ' τμήματα δημιουργήθηκαν', 'success');
+    logDebug(count($departments) . ' ' . _t('departments created', 'τμήματα δημιουργήθηκαν'), 'success');
     
     // Demo Members
-    logDebug('Δημιουργία demo μελών...');
+    logDebug(_t('Creating demo members...', 'Δημιουργία demo μελών...'));
     $members = [
-        ['name' => 'Μαρία Παπαδοπούλου', 'email' => 'maria.p@example.gr', 'phone' => '6971234567'],
-        ['name' => 'Γιώργος Νικολάου', 'email' => 'giorgos.n@example.gr', 'phone' => '6972345678'],
-        ['name' => 'Ελένη Κωνσταντίνου', 'email' => 'eleni.k@example.gr', 'phone' => '6973456789'],
-        ['name' => 'Δημήτρης Αλεξίου', 'email' => 'dimitris.a@example.gr', 'phone' => '6974567890'],
-        ['name' => 'Αναστασία Γεωργίου', 'email' => 'anastasia.g@example.gr', 'phone' => '6975678901'],
-        ['name' => 'Κώστας Ιωάννου', 'email' => 'kostas.i@example.gr', 'phone' => '6976789012'],
-        ['name' => 'Σοφία Δημητρίου', 'email' => 'sofia.d@example.gr', 'phone' => '6977890123'],
-        ['name' => 'Νίκος Παναγιώτου', 'email' => 'nikos.p@example.gr', 'phone' => '6978901234'],
+        ['name' => _t('Maria Papadopoulou', 'Μαρία Παπαδοπούλου'), 'email' => 'maria.p@example.gr', 'phone' => '6971234567'],
+        ['name' => _t('Giorgos Nikolaou', 'Γιώργος Νικολάου'), 'email' => 'giorgos.n@example.gr', 'phone' => '6972345678'],
+        ['name' => _t('Eleni Konstantinou', 'Ελένη Κωνσταντίνου'), 'email' => 'eleni.k@example.gr', 'phone' => '6973456789'],
+        ['name' => _t('Dimitris Alexiou', 'Δημήτρης Αλεξίου'), 'email' => 'dimitris.a@example.gr', 'phone' => '6974567890'],
+        ['name' => _t('Anastasia Georgiou', 'Αναστασία Γεωργίου'), 'email' => 'anastasia.g@example.gr', 'phone' => '6975678901'],
+        ['name' => _t('Kostas Ioannou', 'Κώστας Ιωάννου'), 'email' => 'kostas.i@example.gr', 'phone' => '6976789012'],
+        ['name' => _t('Sofia Dimitriou', 'Σοφία Δημητρίου'), 'email' => 'sofia.d@example.gr', 'phone' => '6977890123'],
+        ['name' => _t('Nikos Panagiotou', 'Νίκος Παναγιώτου'), 'email' => 'nikos.p@example.gr', 'phone' => '6978901234'],
     ];
     
     $memberIds = [];
@@ -387,66 +405,66 @@ function installDemoData(PDO $pdo) {
         $stmt->execute([$vol['name'], $vol['email'], $vol['phone'], $hashedPass]);
         $memberIds[] = $pdo->lastInsertId() ?: $pdo->query("SELECT id FROM users WHERE email = " . $pdo->quote($vol['email']))->fetchColumn();
     }
-    logDebug(count($members) . ' μέλη δημιουργήθηκαν (κωδικός: demo123)', 'success');
+    logDebug(count($members) . ' ' . _t('members created (password: demo123)', 'μέλη δημιουργήθηκαν (κωδικός: demo123)'), 'success');
     
     // Demo Shift Leader
     $stmt = $pdo->prepare("INSERT INTO users (name, email, phone, password, role, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 'SHIFT_LEADER', 1, NOW(), NOW()) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)");
-    $stmt->execute(['Πέτρος Αρχηγός', 'leader@example.gr', '6979012345', $hashedPass]);
+    $stmt->execute([_t('Petros Leader', 'Πέτρος Αρχηγός'), 'leader@example.gr', '6979012345', $hashedPass]);
     $leaderId = $pdo->lastInsertId();
-    logDebug('Υπεύθυνος Κύκλου Συμμετοχών δημιουργήθηκε', 'success');
+    logDebug(_t('Shift leader created', 'Υπεύθυνος Κύκλου Συμμετοχών δημιουργήθηκε'), 'success');
     
     // Demo Missions
-    logDebug('Δημιουργία demo αποστολών...');
+    logDebug(_t('Creating demo rides...', 'Δημιουργία demo αποστολών...'));
     $missions = [
         [
-            'title' => 'Διανομή Τροφίμων - Κέντρο Πόλης',
-            'description' => 'Διανομή τροφίμων σε οικογένειες που έχουν ανάγκη στο κέντρο της πόλης. Θα χρειαστούμε μέλη για τη μεταφορά και διανομή.',
-            'location' => 'Πλατεία Συντάγματος, Αθήνα',
+            'title' => _t('Food Distribution - City Center', 'Διανομή Τροφίμων - Κέντρο Πόλης'),
+            'description' => _t('Distributing food to families in need in the city center. Members needed for transport and distribution.', 'Διανομή τροφίμων σε οικογένειες που έχουν ανάγκη στο κέντρο της πόλης. Θα χρειαστούμε μέλη για τη μεταφορά και διανομή.'),
+            'location' => _t('Syntagma Square, Athens', 'Πλατεία Συντάγματος, Αθήνα'),
             'department_id' => $deptIds[1] ?? 1,
             'status' => 'OPEN',
             'start_date' => date('Y-m-d H:i:s', strtotime('+3 days 09:00')),
             'end_date' => date('Y-m-d H:i:s', strtotime('+3 days 14:00')),
         ],
         [
-            'title' => 'Καθαρισμός Παραλίας',
-            'description' => 'Καθαρισμός της παραλίας από πλαστικά και σκουπίδια. Παρέχονται γάντια και σακούλες.',
-            'location' => 'Παραλία Γλυφάδας',
+            'title' => _t('Beach Cleanup', 'Καθαρισμός Παραλίας'),
+            'description' => _t('Cleaning the beach of plastics and litter. Gloves and bags provided.', 'Καθαρισμός της παραλίας από πλαστικά και σκουπίδια. Παρέχονται γάντια και σακούλες.'),
+            'location' => _t('Glyfada Beach', 'Παραλία Γλυφάδας'),
             'department_id' => $deptIds[3] ?? 1,
             'status' => 'OPEN',
             'start_date' => date('Y-m-d H:i:s', strtotime('+5 days 08:00')),
             'end_date' => date('Y-m-d H:i:s', strtotime('+5 days 13:00')),
         ],
         [
-            'title' => 'Υποστήριξη Μαθητών - Κέντρο Μελέτης',
-            'description' => 'Βοήθεια σε μαθητές Γυμνασίου με τα μαθήματά τους. Χρειαζόμαστε μέλη με γνώσεις Μαθηματικών και Φυσικής.',
-            'location' => 'Δημοτική Βιβλιοθήκη Αθηνών',
+            'title' => _t('Student Support - Study Center', 'Υποστήριξη Μαθητών - Κέντρο Μελέτης'),
+            'description' => _t('Helping middle school students with their homework. Members with Math and Physics knowledge needed.', 'Βοήθεια σε μαθητές Γυμνασίου με τα μαθήματά τους. Χρειαζόμαστε μέλη με γνώσεις Μαθηματικών και Φυσικής.'),
+            'location' => _t('Municipal Library of Athens', 'Δημοτική Βιβλιοθήκη Αθηνών'),
             'department_id' => $deptIds[2] ?? 1,
             'status' => 'DRAFT',
             'start_date' => date('Y-m-d H:i:s', strtotime('+7 days 16:00')),
             'end_date' => date('Y-m-d H:i:s', strtotime('+7 days 20:00')),
         ],
         [
-            'title' => 'Ιατρείο Αστέγων',
-            'description' => 'Παροχή πρώτων βοηθειών και βασικής ιατρικής φροντίδας σε αστέγους. Χρειάζεται ιατρικό/νοσηλευτικό προσωπικό.',
-            'location' => 'Κέντρο Αστέγων, Πειραιάς',
+            'title' => _t('Homeless Medical Clinic', 'Ιατρείο Αστέγων'),
+            'description' => _t('Providing first aid and basic medical care to homeless people. Medical/nursing staff needed.', 'Παροχή πρώτων βοηθειών και βασικής ιατρικής φροντίδας σε αστέγους. Χρειάζεται ιατρικό/νοσηλευτικό προσωπικό.'),
+            'location' => _t('Homeless Center, Piraeus', 'Κέντρο Αστέγων, Πειραιάς'),
             'department_id' => $deptIds[0] ?? 1,
             'status' => 'OPEN',
             'start_date' => date('Y-m-d H:i:s', strtotime('+2 days 18:00')),
             'end_date' => date('Y-m-d H:i:s', strtotime('+2 days 22:00')),
         ],
         [
-            'title' => 'Επίσκεψη σε Γηροκομείο',
-            'description' => 'Συντροφιά και ψυχαγωγία ηλικιωμένων. Περιλαμβάνει επιτραπέζια παιχνίδια, ανάγνωση και συζήτηση.',
-            'location' => 'Γηροκομείο Αγία Ειρήνη, Νέα Σμύρνη',
+            'title' => _t('Visit to Nursing Home', 'Επίσκεψη σε Γηροκομείο'),
+            'description' => _t('Companionship and entertainment for the elderly. Includes board games, reading, and conversation.', 'Συντροφιά και ψυχαγωγία ηλικιωμένων. Περιλαμβάνει επιτραπέζια παιχνίδια, ανάγνωση και συζήτηση.'),
+            'location' => _t('Agia Eirini Nursing Home, Nea Smyrni', 'Γηροκομείο Αγία Ειρήνη, Νέα Σμύρνη'),
             'department_id' => $deptIds[4] ?? 1,
             'status' => 'OPEN',
             'start_date' => date('Y-m-d H:i:s', strtotime('+4 days 10:00')),
             'end_date' => date('Y-m-d H:i:s', strtotime('+4 days 13:00')),
         ],
         [
-            'title' => 'Δενδροφύτευση Πάρκου',
-            'description' => 'Φύτευση 100 νέων δέντρων στο δημοτικό πάρκο. Παρέχονται εργαλεία και οδηγίες.',
-            'location' => 'Πάρκο Τρίτση, Ίλιον',
+            'title' => _t('Park Tree Planting', 'Δενδροφύτευση Πάρκου'),
+            'description' => _t('Planting 100 new trees in the municipal park. Tools and instructions provided.', 'Φύτευση 100 νέων δέντρων στο δημοτικό πάρκο. Παρέχονται εργαλεία και οδηγίες.'),
+            'location' => _t('Tritsis Park, Ilion', 'Πάρκο Τρίτση, Ίλιον'),
             'department_id' => $deptIds[3] ?? 1,
             'status' => 'COMPLETED',
             'start_date' => date('Y-m-d H:i:s', strtotime('-10 days 09:00')),
@@ -468,10 +486,10 @@ function installDemoData(PDO $pdo) {
         ]);
         $missionIds[] = $pdo->lastInsertId();
     }
-    logDebug(count($missions) . ' αποστολές δημιουργήθηκαν', 'success');
+    logDebug(count($missions) . ' ' . _t('rides created', 'αποστολές δημιουργήθηκαν'), 'success');
     
     // Demo Shifts
-    logDebug('Δημιουργία demo Κύκλων Συμμετοχών...');
+    logDebug(_t('Creating demo shifts...', 'Δημιουργία demo Κύκλων Συμμετοχών...'));
     $shiftCount = 0;
     $shiftIds = [];
     foreach ($missionIds as $idx => $missionId) {
@@ -486,16 +504,16 @@ function installDemoData(PDO $pdo) {
                 date('Y-m-d', strtotime("+$idx days")) . " " . ($startHour + 4) . ":00:00",
                 rand(5, 15),
                 rand(2, 4),
-                $i === 0 ? 'Πρωινός Κύκλος Συμμετοχών' : 'Απογευματινός Κύκλος Συμμετοχών'
+                $i === 0 ? _t('Morning Shift', 'Πρωινός Κύκλος Συμμετοχών') : _t('Afternoon Shift', 'Απογευματινός Κύκλος Συμμετοχών')
             ]);
             $shiftIds[] = $pdo->lastInsertId();
             $shiftCount++;
         }
     }
-    logDebug("{$shiftCount} Κύκλοι Συμμετοχών δημιουργήθηκαν", 'success');
+    logDebug("{$shiftCount} " . _t('shifts created', 'Κύκλοι Συμμετοχών δημιουργήθηκαν'), 'success');
     
     // Demo Participation Requests
-    logDebug('Δημιουργία demo αιτήσεων συμμετοχής...');
+    logDebug(_t('Creating demo participation requests...', 'Δημιουργία demo αιτήσεων συμμετοχής...'));
     $participationCount = 0;
     $statuses = ['PENDING', 'APPROVED', 'APPROVED', 'APPROVED']; // More approved than pending
     
@@ -512,21 +530,21 @@ function installDemoData(PDO $pdo) {
             $participationCount++;
         }
     }
-    logDebug("{$participationCount} αιτήσεις συμμετοχής δημιουργήθηκαν", 'success');
+    logDebug("{$participationCount} " . _t('participation requests created', 'αιτήσεις συμμετοχής δημιουργήθηκαν'), 'success');
     
     // Demo Points for completed mission
-    logDebug('Δημιουργία demo πόντων...');
+    logDebug(_t('Creating demo points...', 'Δημιουργία demo πόντων...'));
     foreach (array_slice($memberIds, 0, 4) as $volId) {
         $points = rand(50, 200);
         $stmt = $pdo->prepare("INSERT INTO member_points (member_id, points, source_type, source_id, description, created_at) VALUES (?, ?, 'mission', ?, ?, NOW()) ON DUPLICATE KEY UPDATE points = points");
-        $stmt->execute([$volId, $points, $missionIds[5] ?? 1, 'Συμμετοχή σε αποστολή']);
+        $stmt->execute([$volId, $points, $missionIds[5] ?? 1, _t('Ride participation', 'Συμμετοχή σε αποστολή')]);
         
         // Update user total points
         $pdo->exec("UPDATE users SET total_points = total_points + {$points} WHERE id = {$volId}");
     }
-    logDebug('Πόντοι μελών ενημερώθηκαν', 'success');
+    logDebug(_t('Member points updated', 'Πόντοι μελών ενημερώθηκαν'), 'success');
     
-    logDebug('=== DEMO DATA ΟΛΟΚΛΗΡΩΘΗΚΕ ===', 'success');
+    logDebug(_t('=== DEMO DATA COMPLETE ===', '=== DEMO DATA ΟΛΟΚΛΗΡΩΘΗΚΕ ==='), 'success');
 }
 
 // Restore from session log
@@ -535,11 +553,11 @@ if (!empty($_SESSION['debug_log'])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Εγκατάσταση - EasyRide</title>
+    <title><?= _t('Installation', 'Εγκατάσταση') ?> - EasyRide</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="assets/css/theme.css" rel="stylesheet">
@@ -642,7 +660,7 @@ if (!empty($_SESSION['debug_log'])) {
     <div class="install-card">
         <div class="install-header">
             <h2><i class="bi bi-heart-pulse me-2"></i>EasyRide</h2>
-            <p class="mb-0 opacity-75">Οδηγός Εγκατάστασης</p>
+            <p class="mb-0 opacity-75"><?= _t('Installation Wizard', 'Οδηγός Εγκατάστασης') ?></p>
         </div>
         <div class="install-body">
             <!-- Step Indicator -->
@@ -678,7 +696,7 @@ if (!empty($_SESSION['debug_log'])) {
             
             <?php if ($step === 1): ?>
                 <!-- Step 1: Requirements Check -->
-                <h4 class="mb-4"><i class="bi bi-gear me-2"></i>Βήμα 1: Έλεγχος Απαιτήσεων</h4>
+                <h4 class="mb-4"><i class="bi bi-gear me-2"></i><?= _t('Step 1: Requirements Check', 'Βήμα 1: Έλεγχος Απαιτήσεων') ?></h4>
                 
                 <?php
                 $requirements = [
@@ -719,7 +737,7 @@ if (!empty($_SESSION['debug_log'])) {
                 
                 <!-- System Info -->
                 <div class="alert alert-info mb-4">
-                    <h6 class="mb-2"><i class="bi bi-info-circle me-1"></i>Πληροφορίες Συστήματος</h6>
+                    <h6 class="mb-2"><i class="bi bi-info-circle me-1"></i><?= _t('System Information', 'Πληροφορίες Συστήματος') ?></h6>
                     <small>
                         <strong>PHP:</strong> <?= PHP_VERSION ?><br>
                         <strong>Server:</strong> <?= $_SERVER['SERVER_SOFTWARE'] ?? 'Unknown' ?><br>
@@ -730,28 +748,28 @@ if (!empty($_SESSION['debug_log'])) {
                 
                 <?php if ($allPassed): ?>
                     <a href="install.php?step=2" class="btn btn-primary w-100 btn-lg">
-                        Συνέχεια <i class="bi bi-arrow-right ms-1"></i>
+                        <?= _t('Continue', 'Συνέχεια') ?> <i class="bi bi-arrow-right ms-1"></i>
                     </a>
                 <?php else: ?>
                     <div class="alert alert-danger">
                         <i class="bi bi-exclamation-triangle me-1"></i>
-                        Παρακαλώ διορθώστε τα παραπάνω προβλήματα πριν συνεχίσετε.
+                        <?= _t('Please fix the issues above before continuing.', 'Παρακαλώ διορθώστε τα παραπάνω προβλήματα πριν συνεχίσετε.') ?>
                     </div>
                     <a href="install.php" class="btn btn-secondary w-100">
-                        <i class="bi bi-arrow-clockwise me-1"></i>Επανέλεγχος
+                        <i class="bi bi-arrow-clockwise me-1"></i><?= _t('Re-check', 'Επανέλεγχος') ?>
                     </a>
                 <?php endif; ?>
                 
             <?php elseif ($step === 2): ?>
                 <!-- Step 2: Database Configuration -->
-                <h4 class="mb-4"><i class="bi bi-database me-2"></i>Βήμα 2: Ρύθμιση Βάσης Δεδομένων</h4>
+                <h4 class="mb-4"><i class="bi bi-database me-2"></i><?= _t('Step 2: Database Setup', 'Βήμα 2: Ρύθμιση Βάσης Δεδομένων') ?></h4>
                 
                 <form method="post">
                     <div class="row">
                         <div class="col-md-8 mb-3">
                             <label class="form-label">Database Host</label>
                             <input type="text" class="form-control" name="db_host" value="localhost" required>
-                            <div class="form-text">Συνήθως: localhost ή 127.0.0.1</div>
+                            <div class="form-text"><?= _t('Usually: localhost or 127.0.0.1', 'Συνήθως: localhost ή 127.0.0.1') ?></div>
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Port</label>
@@ -761,7 +779,7 @@ if (!empty($_SESSION['debug_log'])) {
                     <div class="mb-3">
                         <label class="form-label">Database Name</label>
                         <input type="text" class="form-control" name="db_name" value="member_ops" required>
-                        <div class="form-text">Η βάση θα δημιουργηθεί αυτόματα αν δεν υπάρχει.</div>
+                        <div class="form-text"><?= _t('The database will be created automatically if it does not exist.', 'Η βάση θα δημιουργηθεί αυτόματα αν δεν υπάρχει.') ?></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Database Username</label>
@@ -770,55 +788,55 @@ if (!empty($_SESSION['debug_log'])) {
                     <div class="mb-4">
                         <label class="form-label">Database Password</label>
                         <input type="password" class="form-control" name="db_pass">
-                        <div class="form-text">Αφήστε κενό αν δεν υπάρχει κωδικός (π.χ. τοπικό XAMPP).</div>
+                        <div class="form-text"><?= _t('Leave blank if there is no password (e.g. local XAMPP).', 'Αφήστε κενό αν δεν υπάρχει κωδικός (π.χ. τοπικό XAMPP).') ?></div>
                     </div>
                     
                     <div class="d-flex gap-2">
                         <a href="install.php?step=1" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Πίσω
+                            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
                         </a>
                         <button type="submit" class="btn btn-primary flex-grow-1">
-                            Σύνδεση & Εγκατάσταση Σχήματος <i class="bi bi-arrow-right ms-1"></i>
+                            <?= _t('Connect & Install Schema', 'Σύνδεση & Εγκατάσταση Σχήματος') ?> <i class="bi bi-arrow-right ms-1"></i>
                         </button>
                     </div>
                 </form>
                 
             <?php elseif ($step === 3): ?>
                 <!-- Step 3: Admin Setup -->
-                <h4 class="mb-4"><i class="bi bi-person-badge me-2"></i>Βήμα 3: Δημιουργία Διαχειριστή</h4>
+                <h4 class="mb-4"><i class="bi bi-person-badge me-2"></i><?= _t('Step 3: Create Administrator', 'Βήμα 3: Δημιουργία Διαχειριστή') ?></h4>
                 
                 <form method="post">
                     <div class="mb-3">
-                        <label class="form-label">Ονοματεπώνυμο</label>
-                        <input type="text" class="form-control" name="admin_name" required placeholder="π.χ. Γιάννης Παπαδόπουλος">
+                        <label class="form-label"><?= _t('Full Name', 'Ονοματεπώνυμο') ?></label>
+                        <input type="text" class="form-control" name="admin_name" required placeholder="<?= _t('e.g. John Doe', 'π.χ. Γιάννης Παπαδόπουλος') ?>">
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Email</label>
                         <input type="email" class="form-control" name="admin_email" required placeholder="admin@example.gr">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Κωδικός</label>
+                        <label class="form-label"><?= _t('Password', 'Κωδικός') ?></label>
                         <input type="password" class="form-control" name="admin_pass" minlength="6" required>
-                        <div class="form-text">Τουλάχιστον 6 χαρακτήρες.</div>
+                        <div class="form-text"><?= _t('At least 6 characters.', 'Τουλάχιστον 6 χαρακτήρες.') ?></div>
                     </div>
                     <div class="mb-4">
-                        <label class="form-label">Επιβεβαίωση Κωδικού</label>
+                        <label class="form-label"><?= _t('Confirm Password', 'Επιβεβαίωση Κωδικού') ?></label>
                         <input type="password" class="form-control" name="admin_pass_confirm" required>
                     </div>
                     
                     <div class="d-flex gap-2">
                         <a href="install.php?step=2" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Πίσω
+                            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
                         </a>
                         <button type="submit" class="btn btn-primary flex-grow-1">
-                            Συνέχεια <i class="bi bi-arrow-right ms-1"></i>
+                            <?= _t('Continue', 'Συνέχεια') ?> <i class="bi bi-arrow-right ms-1"></i>
                         </button>
                     </div>
                 </form>
                 
             <?php elseif ($step === 4): ?>
                 <!-- Step 4: Demo Data & Options -->
-                <h4 class="mb-4"><i class="bi bi-sliders me-2"></i>Βήμα 4: Ρυθμίσεις & Demo Data</h4>
+                <h4 class="mb-4"><i class="bi bi-sliders me-2"></i><?= _t('Step 4: Settings & Demo Data', 'Βήμα 4: Ρυθμίσεις & Demo Data') ?></h4>
                 
                 <form method="post">
                     <!-- Demo Data Option -->
@@ -826,37 +844,37 @@ if (!empty($_SESSION['debug_log'])) {
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" name="install_demo_data" id="demoData" checked>
                             <label class="form-check-label fw-bold" for="demoData">
-                                <i class="bi bi-box-seam me-1"></i>Εγκατάσταση Demo Data
+                                <i class="bi bi-box-seam me-1"></i><?= _t('Install Demo Data', 'Εγκατάσταση Demo Data') ?>
                             </label>
                         </div>
                         <p class="text-muted small mb-3 mt-2">
-                            Προσθέτει δοκιμαστικά δεδομένα για να δείτε πώς λειτουργεί η εφαρμογή.
+                            <?= _t('Adds sample data so you can see how the application works.', 'Προσθέτει δοκιμαστικά δεδομένα για να δείτε πώς λειτουργεί η εφαρμογή.') ?>
                         </p>
                         
                         <div class="row text-center g-2" id="demoDetails">
                             <div class="col-4">
                                 <div class="bg-white rounded p-2">
                                     <i class="bi bi-people text-primary demo-feature-icon"></i>
-                                    <div class="small"><strong>8</strong> Μέλη</div>
+                                    <div class="small"><strong>8</strong> <?= _t('Members', 'Μέλη') ?></div>
                                 </div>
                             </div>
                             <div class="col-4">
                                 <div class="bg-white rounded p-2">
                                     <i class="bi bi-flag text-success demo-feature-icon"></i>
-                                    <div class="small"><strong>6</strong> Αποστολές</div>
+                                    <div class="small"><strong>6</strong> <?= _t('Rides', 'Αποστολές') ?></div>
                                 </div>
                             </div>
                             <div class="col-4">
                                 <div class="bg-white rounded p-2">
                                     <i class="bi bi-clock text-warning demo-feature-icon"></i>
-                                    <div class="small"><strong>8+</strong> Κύκλοι Συμμετοχών</div>
+                                    <div class="small"><strong>8+</strong> <?= _t('Shifts', 'Κύκλοι Συμμετοχών') ?></div>
                                 </div>
                             </div>
                         </div>
                         
                         <div class="alert alert-info small mt-3 mb-0">
                             <i class="bi bi-info-circle me-1"></i>
-                            <strong>Κωδικός demo μελών:</strong> demo123
+                            <strong><?= _t('Demo members password:', 'Κωδικός demo μελών:') ?></strong> demo123
                         </div>
                     </div>
                     
@@ -869,16 +887,16 @@ if (!empty($_SESSION['debug_log'])) {
                             </label>
                         </div>
                         <p class="text-muted small mb-0 mt-2">
-                            Εμφανίζει αναλυτικά μηνύματα σφαλμάτων. <strong class="text-danger">Απενεργοποιήστε το σε παραγωγή!</strong>
+                            <?= _t('Displays detailed error messages.', 'Εμφανίζει αναλυτικά μηνύματα σφαλμάτων.') ?> <strong class="text-danger"><?= _t('Disable this in production!', 'Απενεργοποιήστε το σε παραγωγή!') ?></strong>
                         </p>
                     </div>
                     
                     <div class="d-flex gap-2 mt-4">
                         <a href="install.php?step=3" class="btn btn-outline-secondary">
-                            <i class="bi bi-arrow-left me-1"></i>Πίσω
+                            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Πίσω') ?>
                         </a>
                         <button type="submit" class="btn btn-success flex-grow-1 btn-lg">
-                            <i class="bi bi-check-circle me-1"></i>Ολοκλήρωση Εγκατάστασης
+                            <i class="bi bi-check-circle me-1"></i><?= _t('Complete Installation', 'Ολοκλήρωση Εγκατάστασης') ?>
                         </button>
                     </div>
                 </form>
@@ -895,7 +913,7 @@ if (!empty($_SESSION['debug_log'])) {
                     <div class="mb-4">
                         <i class="bi bi-check-circle text-success" style="font-size: 4rem;"></i>
                     </div>
-                    <h4 class="mb-3">Η εγκατάσταση ολοκληρώθηκε επιτυχώς!</h4>
+                    <h4 class="mb-3"><?= _t('Installation completed successfully!', 'Η εγκατάσταση ολοκληρώθηκε επιτυχώς!') ?></h4>
                     
                     <?php 
                     $summary = $_SESSION['install_summary'] ?? [];
@@ -903,40 +921,40 @@ if (!empty($_SESSION['debug_log'])) {
                     
                     <?php if (!empty($summary['demo_data'])): ?>
                         <div class="alert alert-success text-start">
-                            <strong><i class="bi bi-box-seam me-1"></i>Demo Data εγκαταστάθηκε!</strong>
+                            <strong><i class="bi bi-box-seam me-1"></i><?= _t('Demo Data installed!', 'Demo Data εγκαταστάθηκε!') ?></strong>
                             <ul class="mb-0 mt-2 small">
-                                <li>8 μέλη (κωδικός: <code>demo123</code>)</li>
-                                <li>6 αποστολές σε διάφορες καταστάσεις</li>
-                                <li>Κύκλοι Συμμετοχών με αιτήσεις συμμετοχής</li>
-                                <li>5 τμήματα οργάνωσης</li>
+                                <li><?= _t('8 members (password: <code>demo123</code>)', '8 μέλη (κωδικός: <code>demo123</code>)') ?></li>
+                                <li><?= _t('6 rides in various statuses', '6 αποστολές σε διάφορες καταστάσεις') ?></li>
+                                <li><?= _t('Shifts with participation requests', 'Κύκλοι Συμμετοχών με αιτήσεις συμμετοχής') ?></li>
+                                <li><?= _t('5 organization departments', '5 τμήματα οργάνωσης') ?></li>
                             </ul>
                         </div>
                     <?php endif; ?>
                     
                     <?php if (!empty($summary['debug_mode'])): ?>
                         <div class="alert alert-warning text-start">
-                            <strong><i class="bi bi-bug me-1"></i>Debug Mode ενεργό</strong>
-                            <p class="mb-0 small">Τα σφάλματα θα εμφανίζονται αναλυτικά. Απενεργοποιήστε το πριν βγείτε σε παραγωγή.</p>
+                            <strong><i class="bi bi-bug me-1"></i><?= _t('Debug Mode enabled', 'Debug Mode ενεργό') ?></strong>
+                            <p class="mb-0 small"><?= _t('Errors will be displayed in detail. Disable this before going live.', 'Τα σφάλματα θα εμφανίζονται αναλυτικά. Απενεργοποιήστε το πριν βγείτε σε παραγωγή.') ?></p>
                         </div>
                     <?php endif; ?>
                     
                     <div class="alert alert-danger text-start">
-                        <strong><i class="bi bi-exclamation-triangle me-1"></i>Σημαντικό - Κάντε αυτά τώρα:</strong>
+                        <strong><i class="bi bi-exclamation-triangle me-1"></i><?= _t('Important - Do these now:', 'Σημαντικό - Κάντε αυτά τώρα:') ?></strong>
                         <ul class="mb-0 mt-2">
-                            <li><strong>Διαγράψτε το αρχείο <code>install.php</code></strong> για ασφάλεια</li>
-                            <li>Ελέγξτε τα δικαιώματα του φακέλου <code>uploads/</code></li>
-                            <li>Σε παραγωγή: απενεργοποιήστε DEBUG_MODE στο <code>config.local.php</code></li>
+                            <li><?= _t('<strong>Delete the file <code>install.php</code></strong> for security', '<strong>Διαγράψτε το αρχείο <code>install.php</code></strong> για ασφάλεια') ?></li>
+                            <li><?= _t('Check permissions on the <code>uploads/</code> folder', 'Ελέγξτε τα δικαιώματα του φακέλου <code>uploads/</code>') ?></li>
+                            <li><?= _t('In production: disable DEBUG_MODE in <code>config.local.php</code>', 'Σε παραγωγή: απενεργοποιήστε DEBUG_MODE στο <code>config.local.php</code>') ?></li>
                         </ul>
                     </div>
                     
                     <a href="login.php" class="btn btn-success btn-lg">
-                        <i class="bi bi-box-arrow-in-right me-1"></i>Σύνδεση στο EasyRide
+                        <i class="bi bi-box-arrow-in-right me-1"></i><?= _t('Sign in to EasyRide', 'Σύνδεση στο EasyRide') ?>
                     </a>
                     
                     <?php if (!empty($debugLog)): ?>
                         <div class="mt-4">
                             <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#debugLog">
-                                <i class="bi bi-terminal me-1"></i>Προβολή Debug Log
+                                <i class="bi bi-terminal me-1"></i><?= _t('View Debug Log', 'Προβολή Debug Log') ?>
                             </button>
                             <div class="collapse mt-3" id="debugLog">
                                 <div class="debug-log text-start">
@@ -964,7 +982,7 @@ if (!empty($_SESSION['debug_log'])) {
             <?php if ($error && !empty($debugLog)): ?>
                 <div class="mt-4">
                     <button class="btn btn-sm btn-outline-danger w-100" type="button" data-bs-toggle="collapse" data-bs-target="#debugLogError">
-                        <i class="bi bi-terminal me-1"></i>Προβολή Debug Log (<?= count($debugLog) ?> entries)
+                        <i class="bi bi-terminal me-1"></i><?= _t('View Debug Log', 'Προβολή Debug Log') ?> (<?= count($debugLog) ?> entries)
                     </button>
                     <div class="collapse mt-2" id="debugLogError">
                         <div class="debug-log">

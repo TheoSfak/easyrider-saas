@@ -7,14 +7,14 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Ιστορικό Ενεργειών';
+$pageTitle = _t('Audit Log', 'Ιστορικό Ενεργειών');
 
 // Handle clear audit log
 if (isPost() && post('action') === 'clear_audit') {
     verifyCsrf();
     dbExecute("DELETE FROM audit_logs");
     logAudit('clear_audit_log', 'audit_logs', null);
-    setFlash('success', 'Το ιστορικό ενεργειών διαγράφηκε επιτυχώς.');
+    setFlash('success', _t('Audit log cleared successfully.', 'Το ιστορικό ενεργειών διαγράφηκε επιτυχώς.'));
     redirect('audit.php');
 }
 
@@ -87,11 +87,11 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-journal-text me-2"></i>Ιστορικό Ενεργειών
+        <i class="bi bi-journal-text me-2"></i><?= _t('Audit Log', 'Ιστορικό Ενεργειών') ?>
     </h1>
     <?php if ($total > 0): ?>
     <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#clearAuditModal">
-        <i class="bi bi-trash me-1"></i>Εκκαθάριση Ιστορικού
+        <i class="bi bi-trash me-1"></i><?= _t('Clear History', 'Εκκαθάριση Ιστορικού') ?>
     </button>
     <?php endif; ?>
 </div>
@@ -104,17 +104,17 @@ include __DIR__ . '/includes/header.php';
                 <?= csrfField() ?>
                 <input type="hidden" name="action" value="clear_audit">
                 <div class="modal-header">
-                    <h5 class="modal-title">Εκκαθάριση Ιστορικού</h5>
+                    <h5 class="modal-title"><?= _t('Clear History', 'Εκκαθάριση Ιστορικού') ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-danger fw-bold"><i class="bi bi-exclamation-triangle me-1"></i>Προσοχή!</p>
-                    <p>Πρόκειται να διαγράψετε <strong><?= number_format($total) ?></strong> εγγραφές από το ιστορικό ενεργειών. Η ενέργεια αυτή δεν μπορεί να αναιρεθεί.</p>
-                    <p>Είστε σίγουροι ότι θέλετε να συνεχίσετε;</p>
+                    <p class="text-danger fw-bold"><i class="bi bi-exclamation-triangle me-1"></i><?= _t('Warning!', 'Προσοχή!') ?></p>
+                    <p><?= _t('You are about to delete <strong>' . number_format($total) . '</strong> records from the audit log. This action cannot be undone.', 'Πρόκειται να διαγράψετε <strong>' . number_format($total) . '</strong> εγγραφές από το ιστορικό ενεργειών. Η ενέργεια αυτή δεν μπορεί να αναιρεθεί.') ?></p>
+                    <p><?= _t('Are you sure you want to continue?', 'Είστε σίγουροι ότι θέλετε να συνεχίσετε;') ?></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i>Διαγραφή Όλων</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i><?= _t('Delete All', 'Διαγραφή Όλων') ?></button>
                 </div>
             </form>
         </div>
@@ -126,9 +126,9 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-2">
-                <label class="form-label">Χρήστης</label>
+                <label class="form-label"><?= _t('User', 'Χρήστης') ?></label>
                 <select name="user_id" class="form-select">
-                    <option value="">Όλοι</option>
+                    <option value=""><?= _t('All', 'Όλοι') ?></option>
                     <?php foreach ($users as $u): ?>
                         <option value="<?= $u['id'] ?>" <?= $userId == $u['id'] ? 'selected' : '' ?>>
                             <?= h($u['name']) ?>
@@ -137,9 +137,9 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Ενέργεια</label>
+                <label class="form-label"><?= _t('Action', 'Ενέργεια') ?></label>
                 <select name="action" class="form-select">
-                    <option value="">Όλες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
                     <?php foreach ($actions as $a): ?>
                         <option value="<?= h($a['action']) ?>" <?= $action === $a['action'] ? 'selected' : '' ?>>
                             <?= h($a['action']) ?>
@@ -148,9 +148,9 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Πίνακας</label>
+                <label class="form-label"><?= _t('Table', 'Πίνακας') ?></label>
                 <select name="table" class="form-select">
-                    <option value="">Όλοι</option>
+                    <option value=""><?= _t('All', 'Όλοι') ?></option>
                     <?php foreach ($tables as $t): ?>
                         <option value="<?= h($t['table_name']) ?>" <?= $table === $t['table_name'] ? 'selected' : '' ?>>
                             <?= h($t['table_name']) ?>
@@ -159,16 +159,16 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label">Από</label>
+                <label class="form-label"><?= _t('From', 'Από') ?></label>
                 <input type="date" class="form-control" name="start_date" value="<?= h($startDate) ?>">
             </div>
             <div class="col-md-2">
-                <label class="form-label">Έως</label>
+                <label class="form-label"><?= _t('To', 'Έως') ?></label>
                 <input type="date" class="form-control" name="end_date" value="<?= h($endDate) ?>">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-primary w-100">
-                    <i class="bi bi-search me-1"></i>Αναζήτηση
+                    <i class="bi bi-search me-1"></i><?= _t('Search', 'Αναζήτηση') ?>
                 </button>
             </div>
         </form>
@@ -177,7 +177,7 @@ include __DIR__ . '/includes/header.php';
 
 <?php if (empty($logs)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν βρέθηκαν εγγραφές.
+        <i class="bi bi-info-circle me-2"></i><?= _t('No records found.', 'Δεν βρέθηκαν εγγραφές.') ?>
     </div>
 <?php else: ?>
     <div class="card">
@@ -185,12 +185,12 @@ include __DIR__ . '/includes/header.php';
             <table class="table table-hover table-sm mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>Ημ/ώρα</th>
-                        <th>Χρήστης</th>
-                        <th>Ενέργεια</th>
-                        <th>Πίνακας</th>
+                        <th><?= _t('Date/Time', 'Ημ/ώρα') ?></th>
+                        <th><?= _t('User', 'Χρήστης') ?></th>
+                        <th><?= _t('Action', 'Ενέργεια') ?></th>
+                        <th><?= _t('Table', 'Πίνακας') ?></th>
                         <th>ID</th>
-                        <th>Σημειώσεις</th>
+                        <th><?= _t('Notes', 'Σημειώσεις') ?></th>
                         <th>IP</th>
                     </tr>
                 </thead>

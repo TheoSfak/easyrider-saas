@@ -22,22 +22,22 @@ $user = getCurrentUser();
 $missionId = (int)get('mission_id', post('mission_id', 0));
 
 if ($missionId <= 0) {
-    $respond(['ok' => false, 'error' => 'Δεν βρέθηκε δράση.'], 422);
+    $respond(['ok' => false, 'error' => _t('Ride not found.', 'Δεν βρέθηκε δράση.')], 422);
 }
 
 $mission = getRideMission($missionId);
 if (!$mission || !canAccessRideMission($mission, $user)) {
-    $respond(['ok' => false, 'error' => 'Δεν έχετε πρόσβαση στη συζήτηση αυτής της δράσης.'], 403);
+    $respond(['ok' => false, 'error' => _t('You do not have access to this ride\'s chat.', 'Δεν έχετε πρόσβαση στη συζήτηση αυτής της δράσης.')], 403);
 }
 
 if (isPost()) {
     if (!isset($_POST['csrf_token']) || $_POST['csrf_token'] !== ($_SESSION['csrf_token'] ?? '')) {
-        $respond(['ok' => false, 'error' => 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.'], 403);
+        $respond(['ok' => false, 'error' => _t('Invalid request. Please refresh the page.', 'Μη έγκυρο αίτημα. Ανανεώστε τη σελίδα.')], 403);
     }
 
     $message = trim((string)post('message', ''));
     if ($message === '') {
-        $respond(['ok' => false, 'error' => 'Το μήνυμα είναι κενό.'], 422);
+        $respond(['ok' => false, 'error' => _t('Message is empty.', 'Το μήνυμα είναι κενό.')], 422);
     }
     $message = mb_substr($message, 0, 2000);
 

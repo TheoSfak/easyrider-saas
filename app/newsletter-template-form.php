@@ -13,12 +13,12 @@ $tpl    = null;
 if ($isEdit) {
     $tpl = dbFetchOne("SELECT * FROM newsletter_templates WHERE id = ?", [$id]);
     if (!$tpl) {
-        setFlash('error', 'Το πρότυπο δεν βρέθηκε.');
+        setFlash('error', _t('Template not found.', 'Το πρότυπο δεν βρέθηκε.'));
         redirect('newsletter-templates.php');
     }
 }
 
-$pageTitle = $isEdit ? 'Επεξεργασία Προτύπου' : 'Νέο Πρότυπο Newsletter';
+$pageTitle = $isEdit ? _t('Edit Template', 'Επεξεργασία Προτύπου') : _t('New Newsletter Template', 'Νέο Πρότυπο Newsletter');
 
 $errors = [];
 
@@ -28,10 +28,10 @@ if (isPost()) {
     $name     = trim(post('name'));
     $bodyHtml = $_POST['body_html'] ?? '';
 
-    if (empty($name))     $errors[] = 'Το όνομα είναι υποχρεωτικό.';
-    if (empty($bodyHtml)) $errors[] = 'Το περιεχόμενο είναι υποχρεωτικό.';
+    if (empty($name))     $errors[] = _t('Name is required.', 'Το όνομα είναι υποχρεωτικό.');
+    if (empty($bodyHtml)) $errors[] = _t('Content is required.', 'Το περιεχόμενο είναι υποχρεωτικό.');
     if (!empty($bodyHtml) && strpos($bodyHtml, '{content}') === false) {
-        $errors[] = 'Πρέπει να περιέχει το placeholder {content} για το περιεχόμενο του newsletter.';
+        $errors[] = _t('Must contain the {content} placeholder for the newsletter body.', 'Πρέπει να περιέχει το placeholder {content} για το περιεχόμενο του newsletter.');
     }
 
     if (empty($errors)) {
@@ -39,12 +39,12 @@ if (isPost()) {
             dbExecute("UPDATE newsletter_templates SET name=?, body_html=?, updated_at=NOW() WHERE id=?",
                 [$name, $bodyHtml, $id]);
             logAudit('newsletter_template_update', 'newsletter_templates', $id);
-            setFlash('success', 'Το πρότυπο αποθηκεύτηκε.');
+            setFlash('success', _t('Template saved.', 'Το πρότυπο αποθηκεύτηκε.'));
         } else {
             $newId = dbInsert("INSERT INTO newsletter_templates (name, body_html, created_at, updated_at) VALUES (?,?,NOW(),NOW())",
                 [$name, $bodyHtml]);
             logAudit('newsletter_template_create', 'newsletter_templates', $newId);
-            setFlash('success', 'Το πρότυπο δημιουργήθηκε.');
+            setFlash('success', _t('Template created.', 'Το πρότυπο δημιουργήθηκε.'));
         }
         redirect('newsletter-templates.php');
     }
@@ -70,7 +70,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <a href="newsletter-templates.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Πρότυπα</a>
+        <a href="newsletter-templates.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i><?= _t('Templates', 'Πρότυπα') ?></a>
         <h1 class="h3 mb-0 mt-1"><i class="bi bi-palette me-2 text-info"></i><?= h($pageTitle) ?></h1>
     </div>
 </div>
@@ -90,16 +90,16 @@ include __DIR__ . '/includes/header.php';
 
             <div class="card shadow-sm mb-3">
                 <div class="card-body">
-                    <label class="form-label fw-semibold">Όνομα προτύπου <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="name" value="<?= h($tpl['name'] ?? '') ?>" placeholder="π.χ. Χριστουγεννιάτικο, Επίσημο, Απλό" required>
+                    <label class="form-label fw-semibold"><?= _t('Template name', 'Όνομα προτύπου') ?> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="name" value="<?= h($tpl['name'] ?? '') ?>" placeholder="<?= h(_t('e.g. Holiday, Official, Simple', 'π.χ. Χριστουγεννιάτικο, Επίσημο, Απλό')) ?>" required>
                 </div>
             </div>
 
             <!-- Body HTML -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <strong><i class="bi bi-file-earmark-code me-1"></i>HTML Προτύπου</strong>
-                    <small class="text-muted">Χρησιμοποιήστε <code>{content}</code> όπου θα εμφανίζεται το κείμενο</small>
+                    <strong><i class="bi bi-file-earmark-code me-1"></i><?= _t('Template HTML', 'HTML Προτύπου') ?></strong>
+                    <small class="text-muted"><?= _t('Use <code>{content}</code> where the body text will appear', 'Χρησιμοποιήστε <code>{content}</code> όπου θα εμφανίζεται το κείμενο') ?></small>
                 </div>
                 <div class="card-body">
                     <ul class="nav nav-tabs mb-0" role="tablist">
@@ -126,19 +126,19 @@ include __DIR__ . '/includes/header.php';
             <!-- Placeholders -->
             <div class="card shadow-sm mb-3 border-info">
                 <div class="card-header bg-info bg-opacity-10 py-2">
-                    <strong class="small"><i class="bi bi-braces me-1"></i>Διαθέσιμα placeholders</strong>
+                    <strong class="small"><i class="bi bi-braces me-1"></i><?= _t('Available placeholders', 'Διαθέσιμα placeholders') ?></strong>
                 </div>
                 <div class="card-body py-2">
-                    <p class="small text-muted mb-2">Κλικ για εισαγωγή στον editor:</p>
+                    <p class="small text-muted mb-2"><?= _t('Click to insert into editor:', 'Κλικ για εισαγωγή στον editor:') ?></p>
                     <div class="d-flex flex-wrap gap-2">
                         <button type="button" class="btn btn-sm btn-outline-danger placeholder-btn" data-tag="{content}">
-                            <code>{content}</code><br><small class="text-muted">Περιεχόμενο newsletter <strong>(υποχρεωτικό)</strong></small>
+                            <code>{content}</code><br><small class="text-muted"><?= _t('Newsletter content <strong>(required)</strong>', 'Περιεχόμενο newsletter <strong>(υποχρεωτικό)</strong>') ?></small>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-info placeholder-btn" data-tag="{from_name}">
-                            <code>{from_name}</code><br><small class="text-muted">Όνομα αποστολέα</small>
+                            <code>{from_name}</code><br><small class="text-muted"><?= _t('Sender name', 'Όνομα αποστολέα') ?></small>
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-info placeholder-btn" data-tag="{logo_url}">
-                            <code>{logo_url}</code><br><small class="text-muted">Logo εφαρμογής</small>
+                            <code>{logo_url}</code><br><small class="text-muted"><?= _t('App logo', 'Logo εφαρμογής') ?></small>
                         </button>
                     </div>
                 </div>
@@ -147,7 +147,7 @@ include __DIR__ . '/includes/header.php';
             <!-- Live preview -->
             <div class="card shadow-sm mb-3">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                    <strong><i class="bi bi-eye me-1"></i>Προεπισκόπηση</strong>
+                    <strong><i class="bi bi-eye me-1"></i><?= _t('Preview', 'Προεπισκόπηση') ?></strong>
                     <button type="button" class="btn btn-sm btn-outline-secondary" onclick="updatePreview()">
                         <i class="bi bi-arrow-clockwise"></i>
                     </button>
@@ -161,9 +161,9 @@ include __DIR__ . '/includes/header.php';
             <div class="card shadow-sm">
                 <div class="card-body d-grid gap-2">
                     <button type="submit" class="btn btn-success">
-                        <i class="bi bi-floppy me-1"></i><?= $isEdit ? 'Αποθήκευση αλλαγών' : 'Δημιουργία Προτύπου' ?>
+                        <i class="bi bi-floppy me-1"></i><?= $isEdit ? _t('Save changes', 'Αποθήκευση αλλαγών') : _t('Create Template', 'Δημιουργία Προτύπου') ?>
                     </button>
-                    <a href="newsletter-templates.php" class="btn btn-outline-secondary">Ακύρωση</a>
+                    <a href="newsletter-templates.php" class="btn btn-outline-secondary"><?= _t('Cancel', 'Ακύρωση') ?></a>
                 </div>
             </div>
 
@@ -178,7 +178,9 @@ include __DIR__ . '/includes/header.php';
 
 <!-- Summernote JS -->
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/summernote-bs5.min.js"></script>
+<?php if (app_lang() === 'el'): ?>
 <script src="https://cdn.jsdelivr.net/npm/summernote@0.8.20/dist/lang/summernote-el-GR.min.js"></script>
+<?php endif; ?>
 
 <script>
 $(function() {
@@ -186,10 +188,10 @@ $(function() {
     var logoUrl  = <?= json_encode(getSetting('app_logo', '')) ?>;
     var logoHtml = logoUrl ? '<img src="uploads/logos/' + logoUrl + '" alt="" style="max-height:50px;margin-bottom:10px;">' : '';
 
-    var sampleContent = '<p style="color:#2c3e50;padding:10px 32px;line-height:1.6;">Αγαπητό μέλος,<br><br>Αυτό είναι <strong>δείγμα περιεχομένου</strong> newsletter. Εδώ θα εμφανίζεται το κείμενο που γράφετε στη φόρμα του ενημερωτικού δελτίου.<br><br>Με εκτίμηση,<br>' + fromName + '</p>';
+    var sampleContent = <?= json_encode(_t('<p style="color:#2c3e50;padding:10px 32px;line-height:1.6;">Dear member,<br><br>This is <strong>sample newsletter content</strong>. The text you write in the newsletter form will appear here.<br><br>Best regards,<br>', '<p style="color:#2c3e50;padding:10px 32px;line-height:1.6;">Αγαπητό μέλος,<br><br>Αυτό είναι <strong>δείγμα περιεχομένου</strong> newsletter. Εδώ θα εμφανίζεται το κείμενο που γράφετε στη φόρμα του ενημερωτικού δελτίου.<br><br>Με εκτίμηση,<br>')) ?> + fromName + '</p>';
 
     var snConfig = {
-        lang: 'el-GR',
+        lang: '<?= app_lang() === 'el' ? 'el-GR' : 'en-US' ?>',
         height: 350,
         dialogsInBody: true,
         toolbar: [
@@ -238,7 +240,7 @@ $(function() {
 
         if (html.indexOf('{content}') === -1) {
             e.preventDefault();
-            alert('Πρέπει να περιέχει το placeholder {content} μέσα στο HTML του προτύπου.');
+            alert(<?= json_encode(_t('The template HTML must contain the {content} placeholder.', 'Πρέπει να περιέχει το placeholder {content} μέσα στο HTML του προτύπου.')) ?>);
             return false;
         }
     });

@@ -42,8 +42,8 @@ if (!empty($token)) {
         foreach ($admins as $admin) {
             sendNotification(
                 $admin['id'],
-                'Νέα Αίτηση Εγγραφής',
-                'Ο χρήστης ' . $user['name'] . ' (' . $user['email'] . ') επιβεβαίωσε το email του και αναμένει έγκριση εγγραφής.',
+                _t('New Registration Request', 'Νέα Αίτηση Εγγραφής'),
+                _t('User ' . $user['name'] . ' (' . $user['email'] . ') has verified their email and is awaiting registration approval.', 'Ο χρήστης ' . $user['name'] . ' (' . $user['email'] . ') επιβεβαίωσε το email του και αναμένει έγκριση εγγραφής.'),
                 'info', '', 'members.php'
             );
         }
@@ -58,11 +58,11 @@ $appName = getSetting('app_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Επιβεβαίωση Email - <?= h($appName) ?></title>
+    <title><?= _t('Email Verification', 'Επιβεβαίωση Email') ?> - <?= h($appName) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link href="<?= rtrim(BASE_URL, '/') ?>/assets/css/theme.css?v=<?= APP_VERSION ?>" rel="stylesheet">
@@ -103,32 +103,31 @@ $appLogo = getSetting('app_logo', '');
 
     <?php if ($status === 'ok'): ?>
         <div class="icon-circle bg-success text-white mx-auto"><i class="bi bi-check-lg"></i></div>
-        <h4 class="fw-bold text-success mb-2">Email Επιβεβαιώθηκε!</h4>
+        <h4 class="fw-bold text-success mb-2"><?= _t('Email Verified!', 'Email Επιβεβαιώθηκε!') ?></h4>
         <p class="text-muted mb-3">
-            Γεια σας <strong><?= h($userName) ?></strong>!<br>
-            Η ηλεκτρονική σας διεύθυνση επιβεβαιώθηκε επιτυχώς.
+            <?= _t('Hello', 'Γεια σας') ?> <strong><?= h($userName) ?></strong>!<br>
+            <?= _t('Your email address has been verified successfully.', 'Η ηλεκτρονική σας διεύθυνση επιβεβαιώθηκε επιτυχώς.') ?>
         </p>
         <div class="alert alert-warning text-start" role="alert">
             <i class="bi bi-hourglass-split me-2"></i>
-            <strong>Αναμονή έγκρισης διαχειριστή</strong><br>
-            <small>Ο λογαριασμός σας βρίσκεται τώρα σε αναμονή έγκρισης από τον Διαχειριστή Συστήματος.
-            Θα ειδοποιηθείτε μόλις εγκριθεί η εγγραφή σας.</small>
+            <strong><?= _t('Awaiting administrator approval', 'Αναμονή έγκρισης διαχειριστή') ?></strong><br>
+            <small><?= _t('Your account is now awaiting approval from the System Administrator. You will be notified as soon as your registration is approved.', 'Ο λογαριασμός σας βρίσκεται τώρα σε αναμονή έγκρισης από τον Διαχειριστή Συστήματος. Θα ειδοποιηθείτε μόλις εγκριθεί η εγγραφή σας.') ?></small>
         </div>
 
     <?php elseif ($status === 'already'): ?>
         <div class="icon-circle bg-info text-white mx-auto"><i class="bi bi-info-lg"></i></div>
-        <h4 class="fw-bold text-info mb-2">Ήδη Επιβεβαιωμένο</h4>
-        <p class="text-muted">Το email σας έχει ήδη επιβεβαιωθεί. Αν δεν μπορείτε να συνδεθείτε, επικοινωνήστε με τον διαχειριστή.</p>
+        <h4 class="fw-bold text-info mb-2"><?= _t('Already Verified', 'Ήδη Επιβεβαιωμένο') ?></h4>
+        <p class="text-muted"><?= _t('Your email has already been verified. If you cannot log in, please contact the administrator.', 'Το email σας έχει ήδη επιβεβαιωθεί. Αν δεν μπορείτε να συνδεθείτε, επικοινωνήστε με τον διαχειριστή.') ?></p>
 
     <?php else: ?>
         <div class="icon-circle bg-danger text-white mx-auto"><i class="bi bi-x-lg"></i></div>
-        <h4 class="fw-bold text-danger mb-2">Μη Έγκυρος Σύνδεσμος</h4>
-        <p class="text-muted">Ο σύνδεσμος επιβεβαίωσης δεν είναι έγκυρος ή έχει ήδη χρησιμοποιηθεί.</p>
+        <h4 class="fw-bold text-danger mb-2"><?= _t('Invalid Link', 'Μη Έγκυρος Σύνδεσμος') ?></h4>
+        <p class="text-muted"><?= _t('The verification link is invalid or has already been used.', 'Ο σύνδεσμος επιβεβαίωσης δεν είναι έγκυρος ή έχει ήδη χρησιμοποιηθεί.') ?></p>
 
     <?php endif; ?>
 
     <a href="login.php" class="btn btn-primary mt-3">
-        <i class="bi bi-box-arrow-in-right me-1"></i>Μετάβαση στη Σύνδεση
+        <i class="bi bi-box-arrow-in-right me-1"></i><?= _t('Go to Login', 'Μετάβαση στη Σύνδεση') ?>
     </a>
 </div>
 </body>

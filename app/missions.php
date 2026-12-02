@@ -27,7 +27,7 @@ if (isPost() && post('action') === 'duplicate' && $canManageMissions) {
               is_urgent, status, responsible_user_id, created_by, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())",
             [
-                'Αντίγραφο: ' . $src['title'],
+                _t('Copy: ', 'Αντίγραφο: ') . $src['title'],
                 $src['description'],
                 $src['mission_type_id'],
                 $src['department_id'],
@@ -52,10 +52,10 @@ if (isPost() && post('action') === 'duplicate' && $canManageMissions) {
             ]
         );
         logAudit('duplicate', 'missions', $newId, null, ['source_id' => $srcId]);
-    setFlash('success', 'Η δράση αντιγράφηκε. Μπορείτε να την επεξεργαστείτε.');
+        setFlash('success', _t('Ride duplicated. You can now edit it.', 'Η δράση αντιγράφηκε. Μπορείτε να την επεξεργαστείτε.'));
         redirect('mission-form.php?id=' . $newId);
     }
-    setFlash('error', 'Δεν βρέθηκε η δράση.');
+    setFlash('error', _t('Ride not found.', 'Δεν βρέθηκε η δράση.'));
     redirect('missions.php');
 }
 
@@ -218,7 +218,7 @@ include __DIR__ . '/includes/header.php';
                 <i class="bi bi-download me-1"></i><?= __('export_csv') ?>
             </a>
             <a href="exports/export-missions.php" 
-               class="btn btn-outline-secondary" title="Εξαγωγή όλων των δράσεων">
+               class="btn btn-outline-secondary" title="<?= _t('Export all rides', 'Εξαγωγή όλων των δράσεων') ?>">
                 <i class="bi bi-download me-1"></i><?= __('export_all') ?>
             </a>
             <?php endif; ?>
@@ -300,8 +300,8 @@ include __DIR__ . '/includes/header.php';
                                         <span class="badge bg-danger ms-1"><?= __('urgent') ?></span>
                                     <?php endif; ?>
                                     <?php if ($mission['recurrence_id']): ?>
-                                        <span class="badge bg-info text-dark ms-1" title="Δράση σε επαναλαμβανόμενη σειρά">
-                                            <i class="bi bi-arrow-repeat me-1"></i>Σειρά
+                                        <span class="badge bg-info text-dark ms-1" title="<?= _t('Ride in a recurring series', 'Δράση σε επαναλαμβανόμενη σειρά') ?>">
+                                            <i class="bi bi-arrow-repeat me-1"></i><?= _t('Series', 'Σειρά') ?>
                                         </span>
                                     <?php endif; ?>
                                     <br>
@@ -356,13 +356,13 @@ include __DIR__ . '/includes/header.php';
                                         $days = floor($elapsed / 86400);
                                         $hours = floor(($elapsed % 86400) / 3600);
                                         $elapsedText = '';
-                                        if ($days > 0) $elapsedText .= $days . ' μέρ' . ($days == 1 ? 'α' : 'ες');
-                                        if ($hours > 0) $elapsedText .= ($days > 0 ? ' και ' : '') . $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες');
-                                        if (!$elapsedText) $elapsedText = 'Μόλις τώρα';
+                                        if ($days > 0) $elapsedText .= _t($days . ' day' . ($days == 1 ? '' : 's'), $days . ' μέρ' . ($days == 1 ? 'α' : 'ες'));
+                                        if ($hours > 0) $elapsedText .= ($days > 0 ? _t(' and ', ' και ') : '') . _t($hours . ' hour' . ($hours == 1 ? '' : 's'), $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες'));
+                                        if (!$elapsedText) $elapsedText = _t('Just now', 'Μόλις τώρα');
                                     ?>
                                         <br>
-                                        <span class="badge bg-danger mt-1 d-block mx-auto" style="font-size:.7rem;width:fit-content;" title="Έληξε πριν <?= h($elapsedText) ?>" data-bs-toggle="tooltip">
-                                            <i class="bi bi-clock-history"></i> ΕΛΗΞΕ
+                                        <span class="badge bg-danger mt-1 d-block mx-auto" style="font-size:.7rem;width:fit-content;" title="<?= _t('Expired ' . h($elapsedText) . ' ago', 'Έληξε πριν ' . h($elapsedText)) ?>" data-bs-toggle="tooltip">
+                                            <i class="bi bi-clock-history"></i> <?= _t('EXPIRED', 'ΕΛΗΞΕ') ?>
                                         </span>
                                     <?php endif; ?>
                                 </td>
@@ -412,12 +412,12 @@ include __DIR__ . '/includes/header.php';
                                         $days = floor($elapsed / 86400);
                                         $hours = floor(($elapsed % 86400) / 3600);
                                         $elapsedText = '';
-                                        if ($days > 0) $elapsedText .= $days . ' μέρ' . ($days == 1 ? 'α' : 'ες');
-                                        if ($hours > 0) $elapsedText .= ($days > 0 ? ' και ' : '') . $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες');
-                                        if (!$elapsedText) $elapsedText = 'Μόλις τώρα';
+                                        if ($days > 0) $elapsedText .= _t($days . ' day' . ($days == 1 ? '' : 's'), $days . ' μέρ' . ($days == 1 ? 'α' : 'ες'));
+                                        if ($hours > 0) $elapsedText .= ($days > 0 ? _t(' and ', ' και ') : '') . _t($hours . ' hour' . ($hours == 1 ? '' : 's'), $hours . ' ώρ' . ($hours == 1 ? 'α' : 'ες'));
+                                        if (!$elapsedText) $elapsedText = _t('Just now', 'Μόλις τώρα');
                                     ?>
-                                        <span class="badge bg-danger d-block mx-auto" style="font-size:.7rem;width:fit-content;" title="Έληξε πριν <?= h($elapsedText) ?>">
-                                            <i class="bi bi-clock-history"></i> ΕΛΗΞΕ
+                                        <span class="badge bg-danger d-block mx-auto" style="font-size:.7rem;width:fit-content;" title="<?= _t('Expired ' . h($elapsedText) . ' ago', 'Έληξε πριν ' . h($elapsedText)) ?>">
+                                            <i class="bi bi-clock-history"></i> <?= _t('EXPIRED', 'ΕΛΗΞΕ') ?>
                                         </span>
                                     <?php endif; ?>
                                 </div>
@@ -456,7 +456,7 @@ include __DIR__ . '/includes/header.php';
                                     <?php if ($mPct >= 100): ?>
                                         <i class="bi bi-check-circle-fill"></i> <?= __('capacity_full') ?>
                                     <?php elseif ($mPct == 0): ?>
-                                        <i class="bi bi-exclamation-triangle-fill"></i> Κενό
+                                        <i class="bi bi-exclamation-triangle-fill"></i> <?= _t('Empty', 'Κενό') ?>
                                     <?php else: ?>
                                         <i class="bi bi-hourglass-split"></i> -<?= $mission['max_members'] - $mission['member_count'] ?>
                                     <?php endif; ?>
@@ -465,34 +465,34 @@ include __DIR__ . '/includes/header.php';
                             <div class="mobile-card-row">
                                 <small>
                                     <span class="badge bg-secondary"><?= $mission['shift_count'] ?></span>
-                                    <span class="text-muted ms-1">κύκλοι συμμετοχών</span>
+                                    <span class="text-muted ms-1"><?= _t('participation rounds', 'κύκλοι συμμετοχών') ?></span>
                                 </small>
                             </div>
                             <?php else: ?>
                             <div class="mobile-card-row">
                                 <small>
                                     <span class="badge bg-secondary"><?= $mission['shift_count'] ?></span>
-                                    <span class="text-muted ms-1">κύκλοι συμμετοχών</span>
+                                    <span class="text-muted ms-1"><?= _t('participation rounds', 'κύκλοι συμμετοχών') ?></span>
                                     <span class="badge bg-info ms-2"><?= $mission['member_count'] ?></span>
-                                    <span class="text-muted ms-1">μέλη</span>
+                                    <span class="text-muted ms-1"><?= _t('members', 'μέλη') ?></span>
                                 </small>
                             </div>
                             <?php endif; ?>
                             
                             <div class="mobile-card-actions">
                                 <a href="mission-view.php?id=<?= $mission['id'] ?>" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye me-1"></i>Προβολή
+                                    <i class="bi bi-eye me-1"></i><?= _t('View', 'Προβολή') ?>
                                 </a>
                                 <?php if ($canManageMissions): ?>
                                     <a href="mission-form.php?id=<?= $mission['id'] ?>" class="btn btn-sm btn-outline-secondary">
-                                        <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                                        <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
                                     </a>
                                     <form method="post" class="d-inline">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="duplicate">
                                         <input type="hidden" name="mission_id" value="<?= $mission['id'] ?>">
                                         <button type="submit" class="btn btn-sm btn-outline-info">
-                                            <i class="bi bi-copy me-1"></i>Αντιγραφή
+                                            <i class="bi bi-copy me-1"></i><?= _t('Duplicate', 'Αντιγραφή') ?>
                                         </button>
                                     </form>
                                 <?php endif; ?>

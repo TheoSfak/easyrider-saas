@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Ημερολόγιο Κύκλων Συμμετοχών';
+$pageTitle = _t('Participation Rounds Calendar', 'Ημερολόγιο Κύκλων Συμμετοχών');
 
 // Data for filter dropdowns
 $missionTypes = dbFetchAll("SELECT id, name FROM mission_types ORDER BY name");
@@ -288,18 +288,18 @@ include __DIR__ . '/includes/header.php';
 <!-- ── Hero header ─────────────────────────────────────────────────────────── -->
 <div class="cal-hero d-flex justify-content-between align-items-center">
     <div style="position:relative;z-index:1;">
-        <p class="cal-hero-sub mb-1"><i class="bi bi-calendar3 me-1"></i>Ημερολόγιο</p>
-        <h1 class="cal-hero-title">Κύκλοι Συμμετοχών Αποστολών</h1>
-        <p class="cal-hero-sub">Εποπτεία και διαχείριση Κύκλων Συμμετοχών μελών</p>
+        <p class="cal-hero-sub mb-1"><i class="bi bi-calendar3 me-1"></i><?= _t('Calendar', 'Ημερολόγιο') ?></p>
+        <h1 class="cal-hero-title"><?= _t('Ride Participation Rounds', 'Κύκλοι Συμμετοχών Αποστολών') ?></h1>
+        <p class="cal-hero-sub"><?= _t('Overview and management of member participation rounds', 'Εποπτεία και διαχείριση Κύκλων Συμμετοχών μελών') ?></p>
     </div>
     <div class="d-none d-md-flex align-items-center gap-2" style="position:relative;z-index:1;">
         <a href="shifts.php" class="btn btn-sm btn-light fw-semibold">
-            <i class="bi bi-list-ul me-1"></i>Λίστα
+            <i class="bi bi-list-ul me-1"></i><?= _t('List', 'Λίστα') ?>
         </a>
         <button id="btnExportIcs" class="btn btn-sm fw-semibold"
                 style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);"
-                title="Λήψη .ics — Google Calendar, Apple Calendar, Outlook">
-            <i class="bi bi-calendar-plus me-1"></i>Εξαγωγή .ics
+                title="<?= h(_t('Download .ics — Google Calendar, Apple Calendar, Outlook', 'Λήψη .ics — Google Calendar, Apple Calendar, Outlook')) ?>">
+            <i class="bi bi-calendar-plus me-1"></i><?= _t('Export .ics', 'Εξαγωγή .ics') ?>
         </button>
     </div>
 </div>
@@ -311,9 +311,9 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex flex-wrap align-items-end gap-3">
 
         <div>
-            <label class="form-label">Τύπος Αποστολής</label>
+            <label class="form-label"><?= _t('Ride Type', 'Τύπος Αποστολής') ?></label>
             <select id="filterType" class="form-select form-select-sm" style="min-width:170px;">
-                <option value="">Όλοι οι τύποι</option>
+                <option value=""><?= _t('All types', 'Όλοι οι τύποι') ?></option>
                 <?php foreach ($missionTypes as $mt): ?>
                     <option value="<?= $mt['id'] ?>"><?= h($mt['name']) ?></option>
                 <?php endforeach; ?>
@@ -327,19 +327,19 @@ include __DIR__ . '/includes/header.php';
                 <input class="form-check-input" type="checkbox" id="filterMine"
                        <?= $defaultMine === '1' ? 'checked' : '' ?>>
                 <label class="form-check-label fw-semibold" for="filterMine" style="font-size:0.83rem;">
-                    Μόνο οι Κύκλοι Συμμετοχών μου
+                    <?= _t('Only my participation rounds', 'Μόνο οι Κύκλοι Συμμετοχών μου') ?>
                 </label>
             </div>
         </div>
 
         <div class="ms-auto d-flex gap-2 align-items-end pb-1">
             <button id="btnExportIcsMobile" class="btn btn-sm btn-outline-success d-md-none"
-                    title="Εξαγωγή .ics">
+                    title="<?= h(_t('Export .ics', 'Εξαγωγή .ics')) ?>">
                 <i class="bi bi-calendar-plus"></i>
             </button>
             <button id="btnRefresh" class="btn btn-sm fw-semibold"
                     style="background:#2d3561;color:#fff;border-radius:8px;border:none;">
-                <i class="bi bi-arrow-clockwise me-1"></i>Ανανέωση
+                <i class="bi bi-arrow-clockwise me-1"></i><?= _t('Refresh', 'Ανανέωση') ?>
             </button>
         </div>
     </div>
@@ -347,12 +347,12 @@ include __DIR__ . '/includes/header.php';
 
 <!-- ── Legend ─────────────────────────────────────────────────────────────── -->
 <div class="legend-strip">
-    <span style="font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6c757d;">Πληρότητα:</span>
-    <span class="legend-pill lp-green"><span class="dot"></span>Πλήρης &ge;80%</span>
-    <span class="legend-pill lp-orange"><span class="dot"></span>Μέτρια 50–79%</span>
-    <span class="legend-pill lp-red"><span class="dot"></span>Χαμηλή &lt;50%</span>
-    <span class="legend-pill lp-dgrey"><span class="dot"></span>Παρελθόν</span>
-    <span class="legend-pill lp-grey"><span class="dot"></span>Ακυρωμένη</span>
+    <span style="font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:#6c757d;"><?= _t('Fill rate:', 'Πληρότητα:') ?></span>
+    <span class="legend-pill lp-green"><span class="dot"></span><?= _t('Full', 'Πλήρης') ?> &ge;80%</span>
+    <span class="legend-pill lp-orange"><span class="dot"></span><?= _t('Moderate', 'Μέτρια') ?> 50–79%</span>
+    <span class="legend-pill lp-red"><span class="dot"></span><?= _t('Low', 'Χαμηλή') ?> &lt;50%</span>
+    <span class="legend-pill lp-dgrey"><span class="dot"></span><?= _t('Past', 'Παρελθόν') ?></span>
+    <span class="legend-pill lp-grey"><span class="dot"></span><?= _t('Canceled', 'Ακυρωμένη') ?></span>
 </div>
 
 <!-- ── Calendar ───────────────────────────────────────────────────────────── -->
@@ -388,13 +388,18 @@ document.addEventListener('DOMContentLoaded', function () {
         window.location.href = 'api-shifts-calendar-ics.php?' + filterParams(null).toString();
     }
     function myStatusLabel(s) {
-        return ({PENDING:'Εκκρεμεί', APPROVED:'Εγκεκριμένη', REJECTED:'Απορρίφθηκε',
-                 CANCELED_BY_USER:'Ακυρώθηκε από εσάς', CANCELED_BY_ADMIN:'Ακυρώθηκε από διαχ.'})[s] || s;
+        return ({
+            PENDING: <?= json_encode(_t('Pending', 'Εκκρεμεί')) ?>,
+            APPROVED: <?= json_encode(_t('Approved', 'Εγκεκριμένη')) ?>,
+            REJECTED: <?= json_encode(_t('Rejected', 'Απορρίφθηκε')) ?>,
+            CANCELED_BY_USER: <?= json_encode(_t('Canceled by you', 'Ακυρώθηκε από εσάς')) ?>,
+            CANCELED_BY_ADMIN: <?= json_encode(_t('Canceled by admin', 'Ακυρώθηκε από διαχ.')) ?>
+        })[s] || s;
     }
 
     /* ── Calendar init ───────────────────────────────────────────────────── */
     const calendar = new FullCalendar.Calendar(document.getElementById('shiftCalendar'), {
-        locale        : 'el',
+        locale        : <?= json_encode(app_lang() === 'el' ? 'el' : 'en') ?>,
         initialView   : 'dayGridMonth',
         height        : 'auto',
         firstDay      : 1,
@@ -405,7 +410,13 @@ document.addEventListener('DOMContentLoaded', function () {
             center: 'title',
             right : 'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
         },
-        buttonText: { today:'Σήμερα', month:'Μήνας', week:'Εβδομάδα', day:'Ημέρα', list:'Λίστα' },
+        buttonText: {
+            today: <?= json_encode(_t('Today', 'Σήμερα')) ?>,
+            month: <?= json_encode(_t('Month', 'Μήνας')) ?>,
+            week: <?= json_encode(_t('Week', 'Εβδομάδα')) ?>,
+            day: <?= json_encode(_t('Day', 'Ημέρα')) ?>,
+            list: <?= json_encode(_t('List', 'Λίστα')) ?>
+        },
 
         /* Custom event HTML — fill bar + member count (background applied directly here) */
         eventContent: function (arg) {
@@ -463,16 +474,16 @@ document.addEventListener('DOMContentLoaded', function () {
             const barColor = shiftColor(ep);
 
             const countStr = ep.max_members > 0
-                ? ep.approved_count + '/' + ep.max_members + ' μέλη'
-                : ep.approved_count + ' μέλη';
+                ? ep.approved_count + '/' + ep.max_members + ' ' + <?= json_encode(_t('members', 'μέλη')) ?>
+                : ep.approved_count + ' ' + <?= json_encode(_t('members', 'μέλη')) ?>;
             const pendStr  = ep.pending_count > 0
-                ? ' <span style="color:#cc6c0a;font-size:0.75rem;">(+' + ep.pending_count + ' εκκρεμείς)</span>' : '';
+                ? ' <span style="color:#cc6c0a;font-size:0.75rem;">(+' + ep.pending_count + ' ' + <?= json_encode(_t('pending', 'εκκρεμείς')) ?> + ')</span>' : '';
             const typeRow  = ep.type_name
                 ? '<div class="cal-pop-row"><i class="bi bi-tag"></i>' + ep.type_name + '</div>' : '';
             const locRow   = ep.location
                 ? '<div class="cal-pop-row"><i class="bi bi-geo-alt"></i>' + ep.location + '</div>' : '';
             const myRow    = ep.my_status
-                ? '<div class="cal-pop-row"><i class="bi bi-person-check"></i>Συμμετοχή: <strong>' + myStatusLabel(ep.my_status) + '</strong></div>' : '';
+                ? '<div class="cal-pop-row"><i class="bi bi-person-check"></i>' + <?= json_encode(_t('Participation:', 'Συμμετοχή:')) ?> + ' <strong>' + myStatusLabel(ep.my_status) + '</strong></div>' : '';
             const notesRow = ep.notes
                 ? '<div class="cal-pop-row"><i class="bi bi-chat-text"></i><em>' + ep.notes + '</em></div>' : '';
 
@@ -480,13 +491,13 @@ document.addEventListener('DOMContentLoaded', function () {
             const gs = info.event.start ? info.event.start.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') : '';
             const ge = info.event.end   ? info.event.end.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'') : gs;
             const gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
-                + '&text='     + encodeURIComponent(ep.mission_title + ' — Κύκλος Συμμετοχών #' + ep.shift_id)
+                + '&text='     + encodeURIComponent(ep.mission_title + ' — ' + <?= json_encode(_t('Participation Round #', 'Κύκλος Συμμετοχών #')) ?> + ep.shift_id)
                 + '&dates='    + gs + '/' + ge
-                + '&details='  + encodeURIComponent('Κύκλος Συμμετοχών Λέσχης - ' + ep.mission_title)
+                + '&details='  + encodeURIComponent(<?= json_encode(_t('Club Participation Round - ', 'Κύκλος Συμμετοχών Λέσχης - ')) ?> + ep.mission_title)
                 + '&location=' + encodeURIComponent(ep.location || '');
 
             const viewLink = info.event.url
-                ? '<a href="' + info.event.url + '" class="btn btn-sm btn-outline-primary w-100 mt-2" style="font-size:0.78rem;"><i class="bi bi-eye me-1"></i>Προβολή Κύκλου Συμμετοχών</a>'
+                ? '<a href="' + info.event.url + '" class="btn btn-sm btn-outline-primary w-100 mt-2" style="font-size:0.78rem;"><i class="bi bi-eye me-1"></i>' + <?= json_encode(_t('View Participation Round', 'Προβολή Κύκλου Συμμετοχών')) ?> + '</a>'
                 : '';
 
             const body =
@@ -495,7 +506,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 typeRow + locRow + myRow + notesRow +
                 '<a href="' + gcalUrl + '" target="_blank" class="cal-pop-gcal">' +
                   '<svg width="14" height="14" viewBox="0 0 24 24" fill="#1a73e8"><path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/></svg>' +
-                  'Προσθήκη στο Google Calendar' +
+                  <?= json_encode(_t('Add to Google Calendar', 'Προσθήκη στο Google Calendar')) ?> +
                 '</a>' +
                 viewLink;
 
@@ -516,8 +527,8 @@ document.addEventListener('DOMContentLoaded', function () {
             const btn = document.getElementById('btnRefresh');
             btn.disabled = busy;
             btn.innerHTML = busy
-                ? '<span class="spinner-border spinner-border-sm me-1"></span>Φόρτωση…'
-                : '<i class="bi bi-arrow-clockwise me-1"></i>Ανανέωση';
+                ? '<span class="spinner-border spinner-border-sm me-1"></span>' + <?= json_encode(_t('Loading…', 'Φόρτωση…')) ?>
+                : '<i class="bi bi-arrow-clockwise me-1"></i>' + <?= json_encode(_t('Refresh', 'Ανανέωση')) ?>;
         },
     });
 

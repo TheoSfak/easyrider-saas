@@ -16,12 +16,12 @@
                 </span>
             <?php endif; ?>
             <?php if ($mission['is_urgent']): ?>
-                <span class="badge bg-danger">Επείγον</span>
+                <span class="badge bg-danger"><?= _t('Urgent', 'Επείγον') ?></span>
             <?php endif; ?>
         </h1>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="missions.php">Δράσεις</a></li>
+                <li class="breadcrumb-item"><a href="missions.php"><?= _t('Rides', 'Δράσεις') ?></a></li>
                 <li class="breadcrumb-item active"><?= h($mission['title']) ?></li>
             </ol>
         </nav>
@@ -37,7 +37,7 @@
         <?php endif; ?>
         <?php if ($canManageMissions): ?>
             <a href="mission-form.php?id=<?= $mission['id'] ?>" class="btn btn-outline-primary">
-                <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
             </a>
         <?php endif; ?>
         <?php if ($mission['status'] === STATUS_COMPLETED && $hasReplayData): ?>
@@ -48,7 +48,7 @@
         <?php endif; ?>
         <?php if ($canManageMissions && $hasReplayData): ?>
             <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#replayShareModal">
-                <i class="bi bi-share me-1"></i>Δημόσιο Link
+                <i class="bi bi-share me-1"></i><?= _t('Public Link', 'Δημόσιο Link') ?>
             </button>
         <?php endif; ?>
     </div>

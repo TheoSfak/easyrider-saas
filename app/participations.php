@@ -7,7 +7,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Συμμετοχές';
+$pageTitle = _t('Participations', 'Συμμετοχές');
 
 $currentUser = getCurrentUser();
 $isAdmin = isAdmin();
@@ -123,12 +123,12 @@ if (isPost() && ($isAdmin || $isShiftLeader)) {
                     $notificationType = $bulkAction === 'approve' ? 'participation_approved' : 'participation_rejected';
                     if (isNotificationEnabled($notificationType)) {
                         $message = $bulkAction === 'approve' 
-                            ? 'Η αίτησή σας για συμμετοχή εγκρίθηκε!'
-                            : 'Η αίτησή σας για συμμετοχή απορρίφθηκε.';
+                            ? _t('Your participation request has been approved!', 'Η αίτησή σας για συμμετοχή εγκρίθηκε!')
+                            : _t('Your participation request has been rejected.', 'Η αίτησή σας για συμμετοχή απορρίφθηκε.');
                         if ($rejectionReason) {
-                            $message .= ' Αιτιολογία: ' . $rejectionReason;
+                            $message .= _t(' Reason: ', ' Αιτιολογία: ') . $rejectionReason;
                         }
-                        sendNotification($participation['member_id'], 'Ενημέρωση Συμμετοχής', $message, 'info', '', 'my-participations.php');
+                        sendNotification($participation['member_id'], _t('Participation Update', 'Ενημέρωση Συμμετοχής'), $message, 'info', '', 'my-participations.php');
                     }
                     
                     logAudit($bulkAction, 'participation_requests', $participationId, $participation['status'] . ' -> ' . $newStatus);
@@ -136,11 +136,12 @@ if (isPost() && ($isAdmin || $isShiftLeader)) {
                 }
             }
             
-            $actionLabel = $bulkAction === 'approve' ? 'εγκρίθηκαν' : 'απορρίφθηκαν';
-            setFlash('success', "$successCount συμμετοχές $actionLabel επιτυχώς.");
+            setFlash('success', $bulkAction === 'approve'
+                ? _t($successCount . ' participations approved successfully.', $successCount . ' συμμετοχές εγκρίθηκαν επιτυχώς.')
+                : _t($successCount . ' participations rejected successfully.', $successCount . ' συμμετοχές απορρίφθηκαν επιτυχώς.'));
             redirect('participations.php?' . $_SERVER['QUERY_STRING']);
         } else {
-            setFlash('error', 'Δεν επιλέχθηκαν συμμετοχές.');
+            setFlash('error', _t('No participations selected.', 'Δεν επιλέχθηκαν συμμετοχές.'));
             redirect('participations.php?' . $_SERVER['QUERY_STRING']);
         }
     }
@@ -166,18 +167,19 @@ if (isPost() && ($isAdmin || $isShiftLeader)) {
             $notificationType = $action === 'approve' ? 'participation_approved' : 'participation_rejected';
             if (isNotificationEnabled($notificationType)) {
                 $message = $action === 'approve' 
-                    ? 'Η αίτησή σας για συμμετοχή εγκρίθηκε!'
-                    : 'Η αίτησή σας για συμμετοχή απορρίφθηκε.';
+                    ? _t('Your participation request has been approved!', 'Η αίτησή σας για συμμετοχή εγκρίθηκε!')
+                    : _t('Your participation request has been rejected.', 'Η αίτησή σας για συμμετοχή απορρίφθηκε.');
                 if ($rejectionReason) {
-                    $message .= ' Αιτιολογία: ' . $rejectionReason;
+                    $message .= _t(' Reason: ', ' Αιτιολογία: ') . $rejectionReason;
                 }
-                sendNotification($participation['member_id'], 'Ενημέρωση Συμμετοχής', $message, 'info', '', 'my-participations.php');
+                sendNotification($participation['member_id'], _t('Participation Update', 'Ενημέρωση Συμμετοχής'), $message, 'info', '', 'my-participations.php');
             }
             
             logAudit($action, 'participation_requests', $participationId, $participation['status'] . ' -> ' . $newStatus);
             
-            $actionLabel = $action === 'approve' ? 'εγκρίθηκε' : 'απορρίφθηκε';
-            setFlash('success', "Η συμμετοχή $actionLabel επιτυχώς.");
+            setFlash('success', $action === 'approve'
+                ? _t('Participation approved successfully.', 'Η συμμετοχή εγκρίθηκε επιτυχώς.')
+                : _t('Participation rejected successfully.', 'Η συμμετοχή απορρίφθηκε επιτυχώς.'));
             redirect('participations.php?' . $_SERVER['QUERY_STRING']);
         }
     }
@@ -188,7 +190,7 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-people me-2"></i>Συμμετοχές
+        <i class="bi bi-people me-2"></i><?= _t('Participations', 'Συμμετοχές') ?>
     </h1>
     <?php if ($isAdmin || $isShiftLeader): ?>
         <?php
@@ -200,7 +202,7 @@ include __DIR__ . '/includes/header.php';
         $exportUrl = 'exports/export-participations.php?' . http_build_query($exportParams);
         ?>
         <a href="<?= $exportUrl ?>" class="btn btn-outline-success">
-            <i class="bi bi-download me-1"></i>Εξαγωγή CSV
+            <i class="bi bi-download me-1"></i><?= _t('Export CSV', 'Εξαγωγή CSV') ?>
         </a>
     <?php endif; ?>
 </div>
@@ -212,14 +214,14 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <form method="get" class="row g-3">
             <div class="col-md-3">
-                <label class="form-label">Αναζήτηση</label>
+                <label class="form-label"><?= _t('Search', 'Αναζήτηση') ?></label>
                 <input type="text" class="form-control" name="search" value="<?= h($search) ?>" 
-                       placeholder="Αποστολή, μέλος...">
+                       placeholder="<?= _t('Ride, member...', 'Αποστολή, μέλος...') ?>">
             </div>
             <div class="col-md-3">
-                <label class="form-label">Κατάσταση</label>
+                <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select class="form-select" name="status">
-                    <option value="">Όλες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
                     <?php foreach (PARTICIPATION_LABELS as $key => $label): ?>
                         <option value="<?= $key ?>" <?= $filterStatus === $key ? 'selected' : '' ?>>
                             <?= h($label) ?>
@@ -228,9 +230,9 @@ include __DIR__ . '/includes/header.php';
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label">Αποστολή</label>
+                <label class="form-label"><?= _t('Ride', 'Αποστολή') ?></label>
                 <select class="form-select" name="mission">
-                    <option value="">Όλες</option>
+                    <option value=""><?= _t('All', 'Όλες') ?></option>
                     <?php foreach ($missions as $mission): ?>
                         <option value="<?= $mission['id'] ?>" <?= $filterMission == $mission['id'] ? 'selected' : '' ?>>
                             <?= h($mission['title']) ?>
@@ -240,7 +242,7 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="col-md-3 d-flex align-items-end gap-2">
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-search me-1"></i>Αναζήτηση
+                    <i class="bi bi-search me-1"></i><?= _t('Search', 'Αναζήτηση') ?>
                 </button>
                 <a href="participations.php" class="btn btn-outline-secondary">
                     <i class="bi bi-x-lg"></i>
@@ -253,14 +255,14 @@ include __DIR__ . '/includes/header.php';
 <!-- Results -->
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Βρέθηκαν <?= $total ?> συμμετοχές</span>
+        <span><?= _t('Found ' . $total . ' participations', 'Βρέθηκαν ' . $total . ' συμμετοχές') ?></span>
         <?php if (($isAdmin || $isShiftLeader) && $total > 0): ?>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-success" onclick="showBulkApproveModal()">
-                    <i class="bi bi-check-all me-1"></i>Μαζική Έγκριση
+                    <i class="bi bi-check-all me-1"></i><?= _t('Bulk Approve', 'Μαζική Έγκριση') ?>
                 </button>
                 <button type="button" class="btn btn-sm btn-danger" onclick="showBulkRejectModal()">
-                    <i class="bi bi-x-circle me-1"></i>Μαζική Απόρριψη
+                    <i class="bi bi-x-circle me-1"></i><?= _t('Bulk Reject', 'Μαζική Απόρριψη') ?>
                 </button>
             </div>
         <?php endif; ?>
@@ -275,21 +277,21 @@ include __DIR__ . '/includes/header.php';
                         </th>
                     <?php endif; ?>
                     <?php if ($isAdmin || $isShiftLeader): ?>
-                        <th>Μέλος</th>
+                        <th><?= _t('Member', 'Μέλος') ?></th>
                     <?php endif; ?>
-                    <th>Αποστολή</th>
-                    <th>Κύκλος Συμμετοχών</th>
-                    <th>Κατάσταση</th>
-                    <th>Ημ/νία Αίτησης</th>
-                    <th>Απόφαση</th>
-                    <th class="text-end">Ενέργειες</th>
+                    <th><?= _t('Ride', 'Αποστολή') ?></th>
+                    <th><?= _t('Shift', 'Κύκλος Συμμετοχών') ?></th>
+                    <th><?= _t('Status', 'Κατάσταση') ?></th>
+                    <th><?= _t('Request Date', 'Ημ/νία Αίτησης') ?></th>
+                    <th><?= _t('Decision', 'Απόφαση') ?></th>
+                    <th class="text-end"><?= _t('Actions', 'Ενέργειες') ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($participations)): ?>
                     <tr>
                         <td colspan="<?= ($isAdmin || $isShiftLeader) ? 8 : 6 ?>" class="text-center py-4 text-muted">
-                            Δεν βρέθηκαν συμμετοχές
+                            <?= _t('No participations found', 'Δεν βρέθηκαν συμμετοχές') ?>
                         </td>
                     </tr>
                 <?php else: ?>
@@ -334,15 +336,15 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td class="text-end">
                                 <?php if ($p['status'] === 'PENDING' && ($isAdmin || $isShiftLeader)): ?>
-                                    <form method="post" class="d-inline" onsubmit="return confirm('Έγκριση συμμετοχής;')">
+                                    <form method="post" class="d-inline" onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Approve participation?', 'Έγκριση συμμετοχής;')), ENT_QUOTES, 'UTF-8') ?>)">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="approve">
                                         <input type="hidden" name="participation_id" value="<?= $p['id'] ?>">
-                                        <button type="submit" class="btn btn-success btn-sm" title="Έγκριση">
+                                        <button type="submit" class="btn btn-success btn-sm" title="<?= _t('Approve', 'Έγκριση') ?>">
                                             <i class="bi bi-check-lg"></i>
                                         </button>
                                     </form>
-                                    <button type="button" class="btn btn-danger btn-sm" title="Απόρριψη"
+                                    <button type="button" class="btn btn-danger btn-sm" title="<?= _t('Reject', 'Απόρριψη') ?>"
                                             data-bs-toggle="modal" data-bs-target="#rejectModal<?= $p['id'] ?>">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
@@ -356,19 +358,19 @@ include __DIR__ . '/includes/header.php';
                                                     <input type="hidden" name="action" value="reject">
                                                     <input type="hidden" name="participation_id" value="<?= $p['id'] ?>">
                                                     <div class="modal-header">
-                                                        <h5 class="modal-title">Απόρριψη Συμμετοχής</h5>
+                                                        <h5 class="modal-title"><?= _t('Reject Participation', 'Απόρριψη Συμμετοχής') ?></h5>
                                                         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                                                     </div>
                                                     <div class="modal-body">
-                                                        <p>Απόρριψη συμμετοχής για: <strong><?= h($p['member_name']) ?></strong></p>
+                                                        <p><?= _t('Reject participation for:', 'Απόρριψη συμμετοχής για:') ?> <strong><?= h($p['member_name']) ?></strong></p>
                                                         <div class="mb-3">
-                                                            <label class="form-label">Αιτιολογία (προαιρετικά)</label>
+                                                            <label class="form-label"><?= _t('Reason (optional)', 'Αιτιολογία (προαιρετικά)') ?></label>
                                                             <textarea class="form-control" name="rejection_reason" rows="3"></textarea>
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer">
-                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
-                                                        <button type="submit" class="btn btn-danger">Απόρριψη</button>
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
+                                                        <button type="submit" class="btn btn-danger"><?= _t('Reject', 'Απόρριψη') ?></button>
                                                     </div>
                                                 </form>
                                             </div>
@@ -376,12 +378,12 @@ include __DIR__ . '/includes/header.php';
                                     </div>
                                 <?php elseif ($p['status'] === 'PENDING' && $p['member_id'] == $currentUser['id']): ?>
                                     <form method="post" action="mission-view.php?id=<?= $p['mission_id'] ?>" 
-                                          onsubmit="return confirm('Ακύρωση της αίτησης συμμετοχής;')">
+                                          onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Cancel participation request?', 'Ακύρωση της αίτησης συμμετοχής;')), ENT_QUOTES, 'UTF-8') ?>)">
                                         <?= csrfField() ?>
                                         <input type="hidden" name="action" value="cancel_participation">
                                         <input type="hidden" name="shift_id" value="<?= $p['shift_id'] ?>">
-                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Ακύρωση">
-                                            <i class="bi bi-x-lg"></i> Ακύρωση
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="<?= _t('Cancel', 'Ακύρωση') ?>">
+                                            <i class="bi bi-x-lg"></i> <?= _t('Cancel', 'Ακύρωση') ?>
                                         </button>
                                     </form>
                                 <?php else: ?>
@@ -417,17 +419,17 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="bulk_action">
                 <input type="hidden" name="bulk_action_type" value="approve">
                 <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title"><i class="bi bi-check-all me-2"></i>Μαζική Έγκριση Συμμετοχών</h5>
+                    <h5 class="modal-title"><i class="bi bi-check-all me-2"></i><?= _t('Bulk Approve Participations', 'Μαζική Έγκριση Συμμετοχών') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Θα εγκριθούν <strong id="approveCount">0</strong> συμμετοχές:</p>
+                    <p><?= _t('<strong id="approveCount">0</strong> participations will be approved:', 'Θα εγκριθούν <strong id="approveCount">0</strong> συμμετοχές:') ?></p>
                     <ul id="approveList" class="list-unstyled mb-0" style="max-height: 300px; overflow-y: auto;"></ul>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                     <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-lg me-1"></i>Έγκριση Όλων
+                        <i class="bi bi-check-lg me-1"></i><?= _t('Approve All', 'Έγκριση Όλων') ?>
                     </button>
                 </div>
             </form>
@@ -444,22 +446,22 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="bulk_action">
                 <input type="hidden" name="bulk_action_type" value="reject">
                 <div class="modal-header bg-danger text-white">
-                    <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i>Μαζική Απόρριψη Συμμετοχών</h5>
+                    <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i><?= _t('Bulk Reject Participations', 'Μαζική Απόρριψη Συμμετοχών') ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Θα απορριφθούν <strong id="rejectCount">0</strong> συμμετοχές:</p>
+                    <p><?= _t('<strong id="rejectCount">0</strong> participations will be rejected:', 'Θα απορριφθούν <strong id="rejectCount">0</strong> συμμετοχές:') ?></p>
                     <ul id="rejectList" class="list-unstyled mb-3" style="max-height: 200px; overflow-y: auto;"></ul>
                     <div class="mb-3">
-                        <label class="form-label">Αιτιολογία (προαιρετικά)</label>
+                        <label class="form-label"><?= _t('Reason (optional)', 'Αιτιολογία (προαιρετικά)') ?></label>
                         <textarea class="form-control" name="bulk_rejection_reason" rows="3" 
-                                  placeholder="Αιτιολογία που θα σταλεί σε όλους..."></textarea>
+                                  placeholder="<?= _t('Reason to send to all...', 'Αιτιολογία που θα σταλεί σε όλους...') ?>"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                     <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-x-lg me-1"></i>Απόρριψη Όλων
+                        <i class="bi bi-x-lg me-1"></i><?= _t('Reject All', 'Απόρριψη Όλων') ?>
                     </button>
                 </div>
             </form>
@@ -468,6 +470,8 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <script>
+const SELECT_ONE_MSG = <?= json_encode(_t('Please select at least one participation', 'Παρακαλώ επιλέξτε τουλάχιστον μία συμμετοχή')) ?>;
+
 // Select all checkbox
 document.getElementById('selectAll')?.addEventListener('change', function() {
     document.querySelectorAll('.participation-checkbox').forEach(cb => {
@@ -479,7 +483,7 @@ document.getElementById('selectAll')?.addEventListener('change', function() {
 function showBulkApproveModal() {
     const selected = getSelectedParticipations();
     if (selected.length === 0) {
-        alert('Παρακαλώ επιλέξτε τουλάχιστον μία συμμετοχή');
+        alert(SELECT_ONE_MSG);
         return;
     }
     
@@ -505,7 +509,7 @@ function showBulkApproveModal() {
 function showBulkRejectModal() {
     const selected = getSelectedParticipations();
     if (selected.length === 0) {
-        alert('Παρακαλώ επιλέξτε τουλάχιστον μία συμμετοχή');
+        alert(SELECT_ONE_MSG);
         return;
     }
     

@@ -42,11 +42,11 @@ if (!empty($token)) {
 $appName = getSetting('smtp_from_name', 'EasyRide');
 ?>
 <!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Διαγραφή από λίστα - <?= h($appName) ?></title>
+    <title><?= h(_t('Unsubscribe', 'Διαγραφή από λίστα')) ?> - <?= h($appName) ?></title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
@@ -61,19 +61,19 @@ $appName = getSetting('smtp_from_name', 'EasyRide');
 
             <?php if ($status === 'success'): ?>
                 <i class="bi bi-check-circle-fill text-success" style="font-size:3rem;"></i>
-                <h2 class="mt-3 mb-2">Διαγραφή ολοκληρώθηκε</h2>
-                <p class="text-muted">Το email σας αφαιρέθηκε επιτυχώς από τη λίστα αλληλογραφίας του <strong><?= h($appName) ?></strong>.</p>
-                <p class="text-muted small">Δεν θα λαμβάνετε πλέον ενημερωτικά δελτία. Αν αλλάξετε γνώμη, επικοινωνήστε μαζί μας.</p>
+                <h2 class="mt-3 mb-2"><?= _t('Unsubscribed', 'Διαγραφή ολοκληρώθηκε') ?></h2>
+                <p class="text-muted"><?= _t('Your email has been successfully removed from the <strong>' . h($appName) . '</strong> mailing list.', 'Το email σας αφαιρέθηκε επιτυχώς από τη λίστα αλληλογραφίας του <strong>' . h($appName) . '</strong>.') ?></p>
+                <p class="text-muted small"><?= _t('You will no longer receive newsletters. If you change your mind, please contact us.', 'Δεν θα λαμβάνετε πλέον ενημερωτικά δελτία. Αν αλλάξετε γνώμη, επικοινωνήστε μαζί μας.') ?></p>
 
             <?php elseif ($status === 'already'): ?>
                 <i class="bi bi-info-circle-fill text-info" style="font-size:3rem;"></i>
-                <h2 class="mt-3 mb-2">Ήδη διαγραμμένο</h2>
-                <p class="text-muted">Το email σας έχει ήδη αφαιρεθεί από τη λίστα αλληλογραφίας.</p>
+                <h2 class="mt-3 mb-2"><?= _t('Already unsubscribed', 'Ήδη διαγραμμένο') ?></h2>
+                <p class="text-muted"><?= _t('Your email has already been removed from the mailing list.', 'Το email σας έχει ήδη αφαιρεθεί από τη λίστα αλληλογραφίας.') ?></p>
 
             <?php else: ?>
                 <i class="bi bi-exclamation-triangle-fill text-warning" style="font-size:3rem;"></i>
-                <h2 class="mt-3 mb-2">Μη έγκυρος σύνδεσμος</h2>
-                <p class="text-muted">Ο σύνδεσμος διαγραφής δεν είναι έγκυρος ή έχει ήδη χρησιμοποιηθεί.</p>
+                <h2 class="mt-3 mb-2"><?= _t('Invalid link', 'Μη έγκυρος σύνδεσμος') ?></h2>
+                <p class="text-muted"><?= _t('The unsubscribe link is invalid or has already been used.', 'Ο σύνδεσμος διαγραφής δεν είναι έγκυρος ή έχει ήδη χρησιμοποιηθεί.') ?></p>
 
             <?php endif; ?>
 

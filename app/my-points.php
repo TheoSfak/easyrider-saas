@@ -7,11 +7,11 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
 if (getSetting('points_enabled', '1') !== '1') {
-    setFlash('warning', 'Το σύστημα πόντων είναι απενεργοποιημένο.');
+    setFlash('warning', _t('The points system is disabled.', 'Το σύστημα πόντων είναι απενεργοποιημένο.'));
     redirect('dashboard.php');
 }
 
-$pageTitle = 'Οι Πόντοι μου';
+$pageTitle = _t('My Points', 'Οι Πόντοι μου');
 $user = getCurrentUser();
 
 $page = max(1, (int) get('page', 1));
@@ -75,10 +75,10 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">
-        <i class="bi bi-star me-2"></i>Οι Πόντοι μου
+        <i class="bi bi-star me-2"></i><?= _t('My Points', 'Οι Πόντοι μου') ?>
     </h1>
     <a href="leaderboard.php" class="btn btn-outline-warning">
-        <i class="bi bi-trophy me-1"></i>Κατάταξη
+        <i class="bi bi-trophy me-1"></i><?= _t('Leaderboard', 'Κατάταξη') ?>
     </a>
 </div>
 
@@ -88,7 +88,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card stats-card warning">
             <div class="card-body text-center">
                 <h2 class="mb-0"><?= number_format($user['total_points']) ?></h2>
-                <small class="text-muted">Συνολικοί Πόντοι</small>
+                <small class="text-muted"><?= _t('Total Points', 'Συνολικοί Πόντοι') ?></small>
             </div>
         </div>
     </div>
@@ -96,7 +96,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card stats-card primary">
             <div class="card-body text-center">
                 <h2 class="mb-0">#<?= $rank ?></h2>
-                <small class="text-muted">Κατάταξη (από <?= $totalMembers ?>)</small>
+                <small class="text-muted"><?= _t('Rank (out of ' . $totalMembers . ')', 'Κατάταξη (από ' . $totalMembers . ')') ?></small>
             </div>
         </div>
     </div>
@@ -104,7 +104,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card stats-card success">
             <div class="card-body text-center">
                 <h2 class="mb-0"><?= number_format($thisMonth) ?></h2>
-                <small class="text-muted">Αυτόν τον μήνα</small>
+                <small class="text-muted"><?= _t('This month', 'Αυτόν τον μήνα') ?></small>
             </div>
         </div>
     </div>
@@ -112,7 +112,7 @@ include __DIR__ . '/includes/header.php';
         <div class="card stats-card info">
             <div class="card-body text-center">
                 <h2 class="mb-0"><?= number_format($thisYear) ?></h2>
-                <small class="text-muted">Φέτος</small>
+                <small class="text-muted"><?= _t('This year', 'Φέτος') ?></small>
             </div>
         </div>
     </div>
@@ -123,24 +123,24 @@ include __DIR__ . '/includes/header.php';
         <!-- Points History -->
         <div class="card mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-clock-history me-1"></i>Ιστορικό Πόντων</h5>
+                <h5 class="mb-0"><i class="bi bi-clock-history me-1"></i><?= _t('Points History', 'Ιστορικό Πόντων') ?></h5>
             </div>
             <div class="card-body">
                 <?php if (empty($pointsHistory)): ?>
-                    <p class="text-muted">Δεν έχετε κερδίσει πόντους ακόμα.</p>
-                    <p>Συμμετέχετε σε Κύκλους Συμμετοχών για να κερδίσετε πόντους!</p>
+                    <p class="text-muted"><?= _t('You have not earned any points yet.', 'Δεν έχετε κερδίσει πόντους ακόμα.') ?></p>
+                    <p><?= _t('Participate in shifts to earn points!', 'Συμμετέχετε σε Κύκλους Συμμετοχών για να κερδίσετε πόντους!') ?></p>
                     <a href="missions.php" class="btn btn-primary">
-                        <i class="bi bi-search me-1"></i>Βρείτε Αποστολές
+                        <i class="bi bi-search me-1"></i><?= _t('Browse Rides', 'Βρείτε Αποστολές') ?>
                     </a>
                 <?php else: ?>
                     <div class="table-responsive">
                         <table class="table table-hover">
                             <thead>
                                 <tr>
-                                    <th>Ημ/νία</th>
-                                    <th>Περιγραφή</th>
-                                    <th>Λόγος</th>
-                                    <th class="text-end">Πόντοι</th>
+                                    <th><?= _t('Date', 'Ημ/νία') ?></th>
+                                    <th><?= _t('Description', 'Περιγραφή') ?></th>
+                                    <th><?= _t('Reason', 'Λόγος') ?></th>
+                                    <th class="text-end"><?= _t('Points', 'Πόντοι') ?></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -176,21 +176,21 @@ include __DIR__ . '/includes/header.php';
         <!-- Points Info -->
         <div class="card mb-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-info-circle me-1"></i>Πώς κερδίζω πόντους;</h5>
+                <h5 class="mb-0"><i class="bi bi-info-circle me-1"></i><?= _t('How do I earn points?', 'Πώς κερδίζω πόντους;') ?></h5>
             </div>
             <div class="card-body">
                 <ul class="list-unstyled mb-0">
                     <li class="mb-2">
-                        <strong><?= POINTS_PER_HOUR ?> πόντοι</strong> ανά ώρα συμμετοχής
+                        <strong><?= POINTS_PER_HOUR ?> <?= _t('points', 'πόντοι') ?></strong> <?= _t('per participation hour', 'ανά ώρα συμμετοχής') ?>
                     </li>
                     <li class="mb-2">
-                        <strong>×<?= WEEKEND_MULTIPLIER ?></strong> για Σαββατοκύριακα
+                        <strong>×<?= WEEKEND_MULTIPLIER ?></strong> <?= _t('for weekends', 'για Σαββατοκύριακα') ?>
                     </li>
                     <li class="mb-2">
-                        <strong>×<?= NIGHT_MULTIPLIER ?></strong> για νυχτερινούς Κύκλους Συμμετοχών
+                        <strong>×<?= NIGHT_MULTIPLIER ?></strong> <?= _t('for night shifts', 'για νυχτερινούς Κύκλους Συμμετοχών') ?>
                     </li>
                     <li class="mb-2">
-                        <strong>×<?= MEDICAL_MULTIPLIER ?></strong> για ιατρικές αποστολές
+                        <strong>×<?= MEDICAL_MULTIPLIER ?></strong> <?= _t('for medical missions', 'για ιατρικές αποστολές') ?>
                     </li>
                 </ul>
             </div>
@@ -200,14 +200,14 @@ include __DIR__ . '/includes/header.php';
         <?php if (!empty($monthlyPoints)): ?>
         <div class="card">
             <div class="card-header">
-                <h5 class="mb-0"><i class="bi bi-graph-up me-1"></i>Μηνιαία Ανάλυση</h5>
+                <h5 class="mb-0"><i class="bi bi-graph-up me-1"></i><?= _t('Monthly Breakdown', 'Μηνιαία Ανάλυση') ?></h5>
             </div>
             <div class="card-body">
                 <?php 
                 $months = [
-                    '01' => 'Ιαν', '02' => 'Φεβ', '03' => 'Μαρ', '04' => 'Απρ',
-                    '05' => 'Μαϊ', '06' => 'Ιουν', '07' => 'Ιουλ', '08' => 'Αυγ',
-                    '09' => 'Σεπ', '10' => 'Οκτ', '11' => 'Νοε', '12' => 'Δεκ'
+                    '01' => _t('Jan', 'Ιαν'), '02' => _t('Feb', 'Φεβ'), '03' => _t('Mar', 'Μαρ'), '04' => _t('Apr', 'Απρ'),
+                    '05' => _t('May', 'Μαϊ'), '06' => _t('Jun', 'Ιουν'), '07' => _t('Jul', 'Ιουλ'), '08' => _t('Aug', 'Αυγ'),
+                    '09' => _t('Sep', 'Σεπ'), '10' => _t('Oct', 'Οκτ'), '11' => _t('Nov', 'Νοε'), '12' => _t('Dec', 'Δεκ')
                 ];
                 $maxPoints = max(array_column($monthlyPoints, 'total')) ?: 1;
                 ?>

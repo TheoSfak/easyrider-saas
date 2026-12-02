@@ -6,7 +6,7 @@
 require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 
-$pageTitle = 'Ρυθμίσεις Ειδοποιήσεων';
+$pageTitle = _t('Notification Preferences', 'Ρυθμίσεις Ειδοποιήσεων');
 $currentPage = 'notification-preferences';
 
 $userId = getCurrentUserId();
@@ -32,7 +32,7 @@ if (isPost()) {
     }
 
     saveUserNotificationPrefs($userId, $prefs);
-    setFlash('success', 'Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν.');
+    setFlash('success', _t('Notification preferences saved.', 'Οι ρυθμίσεις ειδοποιήσεων αποθηκεύτηκαν.'));
     redirect('notification-preferences.php');
 }
 
@@ -55,40 +55,39 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
             <div>
-                <h5 class="mb-1"><i class="bi bi-phone-vibrate text-primary"></i> Push Ειδοποιήσεις</h5>
-                <p class="text-muted mb-0 small">Λάβετε ειδοποιήσεις στον browser σας ακόμα και όταν δεν είστε στην εφαρμογή.</p>
+                <h5 class="mb-1"><i class="bi bi-phone-vibrate text-primary"></i> <?= _t('Push Notifications', 'Push Ειδοποιήσεις') ?></h5>
+                <p class="text-muted mb-0 small"><?= _t('Receive notifications in your browser even when you are not in the app.', 'Λάβετε ειδοποιήσεις στον browser σας ακόμα και όταν δεν είστε στην εφαρμογή.') ?></p>
             </div>
             <div class="text-end">
-                <div id="vo-push-status" class="mb-2"><span class="badge bg-secondary">Έλεγχος...</span></div>
-                <button type="button" id="vo-push-toggle" class="btn btn-secondary btn-sm" disabled>Φόρτωση...</button>
-                <button type="button" id="vo-push-test" class="btn btn-outline-success btn-sm ms-1" style="display:none;" onclick="VoPush.sendTest().then(function(r){alert(r.success?'Στάλθηκε!':'Αποτυχία');})">
-                    <i class="bi bi-send"></i> Δοκιμή
+                <div id="vo-push-status" class="mb-2"><span class="badge bg-secondary"><?= _t('Checking...', 'Έλεγχος...') ?></span></div>
+                <button type="button" id="vo-push-toggle" class="btn btn-secondary btn-sm" disabled><?= _t('Loading...', 'Φόρτωση...') ?></button>
+                <button type="button" id="vo-push-test" class="btn btn-outline-success btn-sm ms-1" style="display:none;" onclick="VoPush.sendTest().then(function(r){alert(r.success?'<?= h(_t('Sent!', 'Στάλθηκε!')) ?>':'<?= h(_t('Failed', 'Αποτυχία')) ?>');})">
+                    <i class="bi bi-send"></i> <?= _t('Test', 'Δοκιμή') ?>
                 </button>
             </div>
         </div>
 
         <!-- iOS instructions — shown only on iOS Safari -->
         <div id="vo-ios-push-info" style="display:none;" class="mt-3 alert alert-info mb-0 small">
-            <strong><i class="bi bi-apple"></i> Χρήστες iPhone / iPad:</strong>
-            Οι push ειδοποιήσεις στο iOS απαιτούν να έχετε <strong>εγκαταστήσει την εφαρμογή</strong> στην αρχική οθόνη
-            <em>και</em> να την ανοίγετε από εκεί (όχι από το Safari).
+            <strong><i class="bi bi-apple"></i> <?= _t('iPhone / iPad Users:', 'Χρήστες iPhone / iPad:') ?></strong>
+            <?= _t('Push notifications on iOS require that you have <strong>installed the app</strong> on your home screen <em>and</em> open it from there (not from Safari).', 'Οι push ειδοποιήσεις στο iOS απαιτούν να έχετε <strong>εγκαταστήσει την εφαρμογή</strong> στην αρχική οθόνη <em>και</em> να την ανοίγετε από εκεί (όχι από το Safari).') ?>
             <ol class="mt-2 mb-0 ps-3">
-                <li>Ανοίξτε <strong>Safari</strong> και πηγαίνετε στο <code><?= h(BASE_URL) ?></code></li>
-                <li>Πατήστε το κουμπί <strong>Κοινοποίηση</strong> <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.499 2.499 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5z"/></svg></li>
-                <li>Επιλέξτε <strong>«Προσθήκη στην Αρχική Οθόνη»</strong></li>
-                <li>Ανοίξτε την εφαρμογή <strong>από το εικονίδιο</strong> στην αρχική οθόνη</li>
-                <li>Επιστρέψτε σε αυτή τη σελίδα και πατήστε <strong>«Ενεργοποίηση Push»</strong></li>
+                <li><?= _t('Open <strong>Safari</strong> and go to', 'Ανοίξτε <strong>Safari</strong> και πηγαίνετε στο') ?> <code><?= h(BASE_URL) ?></code></li>
+                <li><?= _t('Tap the <strong>Share</strong> button', 'Πατήστε το κουμπί <strong>Κοινοποίηση</strong>') ?> <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.499 2.499 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5z"/></svg></li>
+                <li><?= _t('Select <strong>"Add to Home Screen"</strong>', 'Επιλέξτε <strong>«Προσθήκη στην Αρχική Οθόνη»</strong>') ?></li>
+                <li><?= _t('Open the app <strong>from the icon</strong> on your home screen', 'Ανοίξτε την εφαρμογή <strong>από το εικονίδιο</strong> στην αρχική οθόνη') ?></li>
+                <li><?= _t('Return to this page and tap <strong>"Enable Push"</strong>', 'Επιστρέψτε σε αυτή τη σελίδα και πατήστε <strong>«Ενεργοποίηση Push»</strong>') ?></li>
             </ol>
-            <div class="mt-2 text-muted">Απαιτείται iOS 16.4 ή νεότερο.</div>
+            <div class="mt-2 text-muted"><?= _t('Requires iOS 16.4 or later.', 'Απαιτείται iOS 16.4 ή νεότερο.') ?></div>
         </div>
 
         <!-- Android battery optimization tip — shown only on Android -->
         <div id="vo-android-push-info" style="display:none;" class="mt-3 alert alert-warning mb-0 small">
-            <strong><i class="bi bi-android2"></i> Χρήστες Android:</strong>
-            Αν λαμβάνετε σφάλμα σύνδεσης με FCM, ελέγξτε:
+            <strong><i class="bi bi-android2"></i> <?= _t('Android Users:', 'Χρήστες Android:') ?></strong>
+            <?= _t('If you receive an FCM connection error, check:', 'Αν λαμβάνετε σφάλμα σύνδεσης με FCM, ελέγξτε:') ?>
             <ul class="mt-1 mb-0 ps-3">
-                <li>Ρυθμίσεις → Εφαρμογές → Chrome → Μπαταρία → επιλέξτε <strong>«Χωρίς περιορισμούς»</strong></li>
-                <li>Απενεργοποιήστε το <strong>«Παύση δραστηριότητας εφαρμογής»</strong> για το Chrome</li>
+                <li><?= _t('Settings → Apps → Chrome → Battery → select <strong>"Unrestricted"</strong>', 'Ρυθμίσεις → Εφαρμογές → Chrome → Μπαταρία → επιλέξτε <strong>«Χωρίς περιορισμούς»</strong>') ?></li>
+                <li><?= _t('Disable <strong>"Pause app activity if unused"</strong> for Chrome', 'Απενεργοποιήστε το <strong>«Παύση δραστηριότητας εφαρμογής»</strong> για το Chrome') ?></li>
             </ul>
         </div>
     </div>
@@ -106,7 +105,7 @@ include __DIR__ . '/includes/header.php';
             var btn = document.getElementById('vo-push-toggle');
             if (btn) { btn.style.display = 'none'; }
             var st = document.getElementById('vo-push-status');
-            if (st) { st.innerHTML = '<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle"></i> Απαιτείται εγκατάσταση PWA</span>'; }
+            if (st) { st.innerHTML = '<span class="badge bg-warning text-dark"><i class="bi bi-exclamation-circle"></i> <?= h(_t('PWA installation required', 'Απαιτείται εγκατάσταση PWA')) ?></span>'; }
         }
     } else if (isAndroid) {
         document.getElementById('vo-android-push-info').style.display = '';
@@ -118,8 +117,7 @@ include __DIR__ . '/includes/header.php';
     <div class="card-body">
         <p class="text-muted mb-4">
             <i class="bi bi-info-circle"></i>
-            Επιλέξτε ποιες ειδοποιήσεις θέλετε να λαμβάνετε. Οι ειδοποιήσεις που είναι απενεργοποιημένες
-            από τον διαχειριστή δεν μπορούν να ενεργοποιηθούν.
+            <?= _t('Choose which notifications you want to receive. Notifications disabled by the administrator cannot be enabled.', 'Επιλέξτε ποιες ειδοποιήσεις θέλετε να λαμβάνετε. Οι ειδοποιήσεις που είναι απενεργοποιημένες από τον διαχειριστή δεν μπορούν να ενεργοποιηθούν.') ?>
         </p>
 
         <form method="post">
@@ -129,17 +127,17 @@ include __DIR__ . '/includes/header.php';
                 <table class="table table-hover align-middle">
                     <thead class="table-light">
                         <tr>
-                            <th style="width: 30%;">Ειδοποίηση</th>
+                            <th style="width: 30%;"><?= _t('Notification', 'Ειδοποίηση') ?></th>
                             <th class="text-center" style="width: 15%;">
                                 <i class="bi bi-envelope"></i> Email
                             </th>
                             <th class="text-center" style="width: 15%;">
-                                <i class="bi bi-bell"></i> Εντός Εφ.
+                                <i class="bi bi-bell"></i> <?= _t('In-App', 'Εντός Εφ.') ?>
                             </th>
                             <th class="text-center" style="width: 15%;">
                                 <i class="bi bi-phone-vibrate"></i> Push
                             </th>
-                            <th style="width: 15%;">Κατάσταση</th>
+                            <th style="width: 15%;"><?= _t('Status', 'Κατάσταση') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -162,10 +160,10 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td class="text-center">
                                 <?php if ($isMandatory): ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5" title="Υποχρεωτική"></i>
+                                    <i class="bi bi-check-circle-fill text-success fs-5" title="<?= h(_t('Mandatory', 'Υποχρεωτική')) ?>"></i>
                                     <input type="hidden" name="email_<?= h($code) ?>" value="1">
                                 <?php elseif (!$globalEnabled): ?>
-                                    <i class="bi bi-x-circle text-muted fs-5" title="Απενεργοποιημένο από διαχειριστή"></i>
+                                    <i class="bi bi-x-circle text-muted fs-5" title="<?= h(_t('Disabled by administrator', 'Απενεργοποιημένο από διαχειριστή')) ?>"></i>
                                 <?php else: ?>
                                     <div class="form-check form-switch d-flex justify-content-center">
                                         <input class="form-check-input" type="checkbox" role="switch"
@@ -177,7 +175,7 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td class="text-center">
                                 <?php if ($isMandatory): ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5" title="Υποχρεωτική"></i>
+                                    <i class="bi bi-check-circle-fill text-success fs-5" title="<?= h(_t('Mandatory', 'Υποχρεωτική')) ?>"></i>
                                     <input type="hidden" name="inapp_<?= h($code) ?>" value="1">
                                 <?php else: ?>
                                     <div class="form-check form-switch d-flex justify-content-center">
@@ -190,10 +188,10 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td class="text-center">
                                 <?php if ($isMandatory): ?>
-                                    <i class="bi bi-check-circle-fill text-success fs-5" title="Υποχρεωτική"></i>
+                                    <i class="bi bi-check-circle-fill text-success fs-5" title="<?= h(_t('Mandatory', 'Υποχρεωτική')) ?>"></i>
                                     <input type="hidden" name="push_<?= h($code) ?>" value="1">
                                 <?php elseif (!$globalEnabled): ?>
-                                    <i class="bi bi-x-circle text-muted fs-5" title="Απενεργοποιημένο από διαχειριστή"></i>
+                                    <i class="bi bi-x-circle text-muted fs-5" title="<?= h(_t('Disabled by administrator', 'Απενεργοποιημένο από διαχειριστή')) ?>"></i>
                                 <?php else: ?>
                                     <div class="form-check form-switch d-flex justify-content-center">
                                         <input class="form-check-input" type="checkbox" role="switch"
@@ -205,11 +203,11 @@ include __DIR__ . '/includes/header.php';
                             </td>
                             <td>
                                 <?php if ($isMandatory): ?>
-                                    <span class="badge bg-info">Υποχρεωτική</span>
+                                    <span class="badge bg-info"><?= _t('Mandatory', 'Υποχρεωτική') ?></span>
                                 <?php elseif (!$globalEnabled): ?>
-                                    <span class="badge bg-secondary">Απενεργ. από Διαχ.</span>
+                                    <span class="badge bg-secondary"><?= _t('Disabled by Admin', 'Απενεργ. από Διαχ.') ?></span>
                                 <?php else: ?>
-                                    <span class="badge bg-success">Ενεργή</span>
+                                    <span class="badge bg-success"><?= _t('Active', 'Ενεργή') ?></span>
                                 <?php endif; ?>
                             </td>
                         </tr>
@@ -221,14 +219,14 @@ include __DIR__ . '/includes/header.php';
             <div class="d-flex justify-content-between align-items-center mt-3">
                 <div>
                     <button type="button" class="btn btn-outline-success btn-sm" onclick="toggleAll(true)">
-                        <i class="bi bi-check-all"></i> Ενεργοποίηση Όλων
+                        <i class="bi bi-check-all"></i> <?= _t('Enable All', 'Ενεργοποίηση Όλων') ?>
                     </button>
                     <button type="button" class="btn btn-outline-danger btn-sm" onclick="toggleAll(false)">
-                        <i class="bi bi-x-lg"></i> Απενεργοποίηση Όλων
+                        <i class="bi bi-x-lg"></i> <?= _t('Disable All', 'Απενεργοποίηση Όλων') ?>
                     </button>
                 </div>
                 <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-check-lg"></i> Αποθήκευση
+                    <i class="bi bi-check-lg"></i> <?= _t('Save', 'Αποθήκευση') ?>
                 </button>
             </div>
         </form>

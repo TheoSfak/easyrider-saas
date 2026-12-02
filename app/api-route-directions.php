@@ -21,14 +21,14 @@ function routeDirectionsFallback(string $reason = ''): void {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo json_encode(['ok' => false, 'error' => 'Μη έγκυρη μέθοδος']);
+    echo json_encode(['ok' => false, 'error' => _t('Invalid method', 'Μη έγκυρη μέθοδος')]);
     exit;
 }
 
 $payload = json_decode(file_get_contents('php://input'), true);
 $rawPoints = is_array($payload) ? ($payload['points'] ?? null) : null;
 if (!is_array($rawPoints)) {
-    echo json_encode(['ok' => false, 'error' => 'Δεν δόθηκαν σημεία διαδρομής']);
+    echo json_encode(['ok' => false, 'error' => _t('No route points provided', 'Δεν δόθηκαν σημεία διαδρομής')]);
     exit;
 }
 
@@ -49,7 +49,7 @@ foreach ($rawPoints as $point) {
 }
 
 if (count($points) < 2) {
-    echo json_encode(['ok' => false, 'error' => 'Απαιτούνται τουλάχιστον 2 σημεία']);
+    echo json_encode(['ok' => false, 'error' => _t('At least 2 points are required', 'Απαιτούνται τουλάχιστον 2 σημεία')]);
     exit;
 }
 

@@ -25,19 +25,19 @@ if (!$id) {
 
 $mission = dbFetchOne("SELECT * FROM missions WHERE id = ? AND deleted_at IS NULL", [$id]);
 if (!$mission) {
-    setFlash('error', 'Η αποστολή δεν βρέθηκε.');
+    setFlash('error', _t('Ride not found.', 'Η αποστολή δεν βρέθηκε.'));
     redirect('missions.php');
 }
 
 $isResponsibleForMission = !empty($mission['responsible_user_id']) && $mission['responsible_user_id'] == $currentUser['id'];
 $canManageMissions = isAdmin() || hasPagePermission('missions_manage');
 if (!$canManageMissions && !$isResponsibleForMission) {
-    setFlash('error', 'Δεν έχετε δικαίωμα πρόσβασης.');
+    setFlash('error', _t('Access denied.', 'Δεν έχετε δικαίωμα πρόσβασης.'));
     redirect('mission-view.php?id=' . $id);
 }
 
 if (!in_array($mission['status'], [STATUS_CLOSED, STATUS_COMPLETED], true)) {
-    setFlash('error', 'Η έκδοση βεβαιώσεων είναι διαθέσιμη μόνο για κλειστές ή ολοκληρωμένες αποστολές.');
+    setFlash('error', _t('Issuing certificates is only available for closed or completed rides.', 'Η έκδοση βεβαιώσεων είναι διαθέσιμη μόνο για κλειστές ή ολοκληρωμένες αποστολές.'));
     redirect('mission-view.php?id=' . $id);
 }
 
@@ -52,7 +52,7 @@ if (isPost()) {
         $citationText = $citationText !== '' ? $citationText : null;
 
         if (empty($recipientIds)) {
-            setFlash('error', 'Επιλέξτε τουλάχιστον έναν παραλήπτη.');
+            setFlash('error', _t('Select at least one recipient.', 'Επιλέξτε τουλάχιστον έναν παραλήπτη.'));
             redirect('mission-certificates.php?mission_id=' . $id);
         }
 
@@ -77,7 +77,7 @@ if (isPost()) {
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
-            setFlash('error', 'Σφάλμα κατά την έκδοση βεβαιώσεων. Παρακαλώ δοκιμάστε ξανά.');
+            setFlash('error', _t('Error issuing certificates. Please try again.', 'Σφάλμα κατά την έκδοση βεβαιώσεων. Παρακαλώ δοκιμάστε ξανά.'));
             redirect('mission-certificates.php?mission_id=' . $id);
         }
 
@@ -87,8 +87,8 @@ if (isPost()) {
         foreach ($issued as $row) {
             sendNotification(
                 $row['recipient_id'],
-                'Εκδόθηκε Βεβαίωση Συμμετοχής',
-                'Εκδόθηκε βεβαίωση συμμετοχής σας στην αποστολή: ' . $mission['title'],
+                _t('Participation Certificate Issued', 'Εκδόθηκε Βεβαίωση Συμμετοχής'),
+                _t('Your participation certificate has been issued for ride: ' . $mission['title'], 'Εκδόθηκε βεβαίωση συμμετοχής σας στην αποστολή: ' . $mission['title']),
                 'success',
                 'mission_certificate_issued',
                 'mission-certificate-print.php?token=' . $row['view_token']
@@ -97,7 +97,7 @@ if (isPost()) {
         }
 
         $count = count($issued);
-        setFlash('success', $count === 1 ? 'Η βεβαίωση εκδόθηκε επιτυχώς.' : "Εκδόθηκαν $count βεβαιώσεις επιτυχώς.");
+        setFlash('success', $count === 1 ? _t('Certificate issued successfully.', 'Η βεβαίωση εκδόθηκε επιτυχώς.') : _t($count . ' certificates issued successfully.', 'Εκδόθηκαν ' . $count . ' βεβαιώσεις επιτυχώς.'));
         redirect('mission-certificates.php?mission_id=' . $id);
     }
 
@@ -107,7 +107,7 @@ if (isPost()) {
         if ($cert) {
             dbExecute("DELETE FROM mission_certificates WHERE id = ?", [$certId]);
             logAudit('delete_mission_certificate', 'mission_certificates', $certId);
-            setFlash('success', 'Η βεβαίωση διαγράφηκε.');
+            setFlash('success', _t('Certificate deleted.', 'Η βεβαίωση διαγράφηκε.'));
         }
         redirect('mission-certificates.php?mission_id=' . $id);
     }
@@ -142,7 +142,7 @@ $pickableUsers = dbFetchAll(
     [$id, PARTICIPATION_APPROVED]
 );
 
-$pageTitle = 'Βεβαιώσεις — ' . $mission['title'];
+$pageTitle = _t('Certificates — ', 'Βεβαιώσεις — ') . $mission['title'];
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -150,21 +150,21 @@ include __DIR__ . '/includes/header.php';
     <div>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="missions.php">Δράσεις</a></li>
+                <li class="breadcrumb-item"><a href="missions.php"><?= _t('Rides', 'Δράσεις') ?></a></li>
                 <li class="breadcrumb-item"><a href="mission-view.php?id=<?= $id ?>"><?= h($mission['title']) ?></a></li>
-                <li class="breadcrumb-item active">Βεβαιώσεις</li>
+                <li class="breadcrumb-item active"><?= _t('Certificates', 'Βεβαιώσεις') ?></li>
             </ol>
         </nav>
-        <h1 class="h4 mt-2 mb-0"><i class="bi bi-patch-check text-success me-2"></i>Βεβαιώσεις Συμμετοχής</h1>
+        <h1 class="h4 mt-2 mb-0"><i class="bi bi-patch-check text-success me-2"></i><?= _t('Certificates of Participation', 'Βεβαιώσεις Συμμετοχής') ?></h1>
     </div>
     <a href="mission-view.php?id=<?= $id ?>" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left me-1"></i>Πίσω στην Δράση
+        <i class="bi bi-arrow-left me-1"></i><?= _t('Back to Ride', 'Πίσω στην Δράση') ?>
     </a>
 </div>
 
 <div class="card mb-4">
     <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-plus-circle me-1"></i>Έκδοση Νέας Βεβαίωσης</h5>
+        <h5 class="mb-0"><i class="bi bi-plus-circle me-1"></i><?= _t('Issue New Certificate', 'Έκδοση Νέας Βεβαίωσης') ?></h5>
     </div>
     <div class="card-body">
         <form method="post">
@@ -172,28 +172,28 @@ include __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="issue">
 
             <div class="mb-3">
-                <input type="text" class="form-control" id="certRecipientSearch" placeholder="Αναζήτηση με όνομα ή email...">
+                <input type="text" class="form-control" id="certRecipientSearch" placeholder="<?= _t('Search by name or email...', 'Αναζήτηση με όνομα ή email...') ?>">
             </div>
             <div class="mb-3 d-flex justify-content-between align-items-center">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="certSelectAll">
-                    <label class="form-check-label fw-bold" for="certSelectAll">Επιλογή Όλων</label>
+                    <label class="form-check-label fw-bold" for="certSelectAll"><?= _t('Select All', 'Επιλογή Όλων') ?></label>
                 </div>
-                <span class="badge bg-primary" id="certSelectedCount">0 επιλεγμένοι</span>
+                <span class="badge bg-primary" id="certSelectedCount"><?= _t('0 selected', '0 επιλεγμένοι') ?></span>
             </div>
             <div class="list-group mb-3" style="max-height: 320px; overflow-y: auto;" id="certRecipientList">
                 <?php foreach ($pickableUsers as $u): ?>
                     <label class="list-group-item d-flex gap-2 align-items-center cert-recipient-item">
                         <input class="form-check-input flex-shrink-0 cert-recipient-checkbox" type="checkbox" name="recipient_ids[]" value="<?= $u['id'] ?>">
                         <span class="flex-grow-1">
-                            <span class="cert-recipient-name fw-bold"><?= h($u['name']) ?><?php if ($u['is_guest']): ?> <span class="badge bg-secondary-subtle text-secondary-emphasis">Καλεσμένος/-η</span><?php endif; ?></span>
+                            <span class="cert-recipient-name fw-bold"><?= h($u['name']) ?><?php if ($u['is_guest']): ?> <span class="badge bg-secondary-subtle text-secondary-emphasis"><?= _t('Guest', 'Καλεσμένος/-η') ?></span><?php endif; ?></span>
                             <small class="text-muted cert-recipient-email d-block"><?= h($u['email']) ?></small>
                         </span>
                         <?php if ($u['is_participant']): ?>
-                            <span class="badge bg-success-subtle text-success-emphasis">Συμμετείχε</span>
+                            <span class="badge bg-success-subtle text-success-emphasis"><?= _t('Participated', 'Συμμετείχε') ?></span>
                         <?php endif; ?>
                         <?php if (in_array((int) $u['id'], $alreadyCertifiedIds, true)): ?>
-                            <span class="badge bg-warning-subtle text-warning-emphasis" title="Έχει ήδη βεβαίωση για αυτή την αποστολή">Έχει ήδη βεβαίωση</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis" title="<?= _t('Already has a certificate for this ride', 'Έχει ήδη βεβαίωση για αυτή την αποστολή') ?>"><?= _t('Already certified', 'Έχει ήδη βεβαίωση') ?></span>
                         <?php endif; ?>
                     </label>
                 <?php endforeach; ?>
@@ -201,26 +201,26 @@ include __DIR__ . '/includes/header.php';
 
             <div class="row">
                 <div class="col-md-6 mb-3">
-                    <label class="form-label fw-semibold">Γλώσσα Βεβαίωσης</label>
+                    <label class="form-label fw-semibold"><?= _t('Certificate Language', 'Γλώσσα Βεβαίωσης') ?></label>
                     <div class="d-flex gap-3">
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="language" value="el" id="certLangEl" checked>
-                            <label class="form-check-label" for="certLangEl">Ελληνικά</label>
+                            <input class="form-check-input" type="radio" name="language" value="el" id="certLangEl" <?= app_lang() === 'el' ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="certLangEl"><?= _t('Greek', 'Ελληνικά') ?></label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="language" value="en" id="certLangEn">
-                            <label class="form-check-label" for="certLangEn">English</label>
+                            <input class="form-check-input" type="radio" name="language" value="en" id="certLangEn" <?= app_lang() !== 'el' ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="certLangEn"><?= _t('English', 'Αγγλικά') ?></label>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="mb-3">
-                <label class="form-label">Προσωπικό Σχόλιο / Αιτιολογία <span class="text-muted fw-normal">(προαιρετικό, κοινό για όλους τους επιλεγμένους)</span></label>
-                <textarea class="form-control" name="citation_text" rows="2" placeholder="π.χ. σε αναγνώριση της εξαιρετικής συμβολής κατά την κοινή διαδρομή"></textarea>
+                <label class="form-label"><?= _t('Personal Comment / Citation', 'Προσωπικό Σχόλιο / Αιτιολογία') ?> <span class="text-muted fw-normal"><?= _t('(optional, shared for all selected)', '(προαιρετικό, κοινό για όλους τους επιλεγμένους)') ?></span></label>
+                <textarea class="form-control" name="citation_text" rows="2" placeholder="<?= _t('e.g. in recognition of outstanding contribution during the group ride', 'π.χ. σε αναγνώριση της εξαιρετικής συμβολής κατά την κοινή διαδρομή') ?>"></textarea>
             </div>
 
             <button type="submit" class="btn btn-success" id="certSubmitBtn" disabled>
-                <i class="bi bi-patch-check me-1"></i>Έκδοση Βεβαιώσεων
+                <i class="bi bi-patch-check me-1"></i><?= _t('Issue Certificates', 'Έκδοση Βεβαιώσεων') ?>
             </button>
         </form>
     </div>
@@ -228,35 +228,35 @@ include __DIR__ . '/includes/header.php';
 
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-list-check me-1"></i>Εκδοθείσες Βεβαιώσεις <span class="badge bg-secondary rounded-pill"><?= count($issuedCertificates) ?></span></h5>
+        <h5 class="mb-0"><i class="bi bi-list-check me-1"></i><?= _t('Issued Certificates', 'Εκδοθείσες Βεβαιώσεις') ?> <span class="badge bg-secondary rounded-pill"><?= count($issuedCertificates) ?></span></h5>
     </div>
     <div class="card-body p-0">
         <?php if (empty($issuedCertificates)): ?>
-            <p class="text-muted p-3 mb-0">Δεν έχουν εκδοθεί βεβαιώσεις για αυτή την δράση ακόμα.</p>
+            <p class="text-muted p-3 mb-0"><?= _t('No certificates have been issued for this ride yet.', 'Δεν έχουν εκδοθεί βεβαιώσεις για αυτή την δράση ακόμα.') ?></p>
         <?php else: ?>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>Παραλήπτης</th>
-                            <th>Γλώσσα</th>
-                            <th>Αριθμός</th>
-                            <th>Ημ. Έκδοσης</th>
-                            <th class="text-end">Ενέργειες</th>
+                            <th><?= _t('Recipient', 'Παραλήπτης') ?></th>
+                            <th><?= _t('Language', 'Γλώσσα') ?></th>
+                            <th><?= _t('Number', 'Αριθμός') ?></th>
+                            <th><?= _t('Issued Date', 'Ημ. Έκδοσης') ?></th>
+                            <th class="text-end"><?= _t('Actions', 'Ενέργειες') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($issuedCertificates as $c): ?>
                         <tr>
-                            <td><?= h($c['recipient_name']) ?><?php if ($c['recipient_is_guest']): ?> <span class="badge bg-secondary-subtle text-secondary-emphasis">Καλεσμένος/-η</span><?php endif; ?></td>
-                            <td><?= $c['language'] === 'en' ? 'English' : 'Ελληνικά' ?></td>
+                            <td><?= h($c['recipient_name']) ?><?php if ($c['recipient_is_guest']): ?> <span class="badge bg-secondary-subtle text-secondary-emphasis"><?= _t('Guest', 'Καλεσμένος/-η') ?></span><?php endif; ?></td>
+                            <td><?= $c['language'] === 'en' ? _t('English', 'Αγγλικά') : _t('Greek', 'Ελληνικά') ?></td>
                             <td><code><?= h($c['certificate_number']) ?></code></td>
                             <td><?= formatDateTime($c['issued_at']) ?></td>
                             <td class="text-end">
                                 <a href="mission-certificate-print.php?id=<?= $c['id'] ?>" target="_blank" class="btn btn-sm btn-outline-success">
-                                    <i class="bi bi-eye me-1"></i>Προβολή
+                                    <i class="bi bi-eye me-1"></i><?= _t('View', 'Προβολή') ?>
                                 </a>
-                                <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή αυτής της βεβαίωσης;');">
+                                <form method="post" class="d-inline" onsubmit="return confirm(<?= htmlspecialchars(json_encode(_t('Delete this certificate?', 'Διαγραφή αυτής της βεβαίωσης;')), ENT_QUOTES, 'UTF-8') ?>);">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="delete">
                                     <input type="hidden" name="certificate_id" value="<?= $c['id'] ?>">
@@ -308,7 +308,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function updateCount() {
         const count = document.querySelectorAll('.cert-recipient-checkbox:checked').length;
-        countBadge.textContent = count + (count === 1 ? ' επιλεγμένος' : ' επιλεγμένοι');
+        const singular = <?= json_encode(_t(' selected', ' επιλεγμένος')) ?>;
+        const plural = <?= json_encode(_t(' selected', ' επιλεγμένοι')) ?>;
+        countBadge.textContent = count + (count === 1 ? singular : plural);
         submitBtn.disabled = count === 0;
     }
 

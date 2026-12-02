@@ -59,8 +59,11 @@ foreach ($intervals as $interval) {
 
         sendNotification(
             (int) $row['user_id'],
-            'Λήξη Συνδρομής',
-            'Η ετήσια συνδρομή σου λήγει στις ' . formatDate($row['expiry_date']) . '.',
+            _t('Subscription Expiry', 'Λήξη Συνδρομής'),
+            _t(
+                'Your annual subscription expires on ' . formatDate($row['expiry_date']) . '.',
+                'Η ετήσια συνδρομή σου λήγει στις ' . formatDate($row['expiry_date']) . '.'
+            ),
             'warning',
             $code,
             'profile.php#subscription'
@@ -81,8 +84,11 @@ foreach ($intervals as $interval) {
         if (!empty($adminIds)) {
             sendBulkNotifications(
                 $adminIds,
-                'Λήξη Συνδρομής Μέλους',
-                $row['member_name'] . ' — λήγει στις ' . formatDate($row['expiry_date']) . '.',
+                _t('Member Subscription Expiry', 'Λήξη Συνδρομής Μέλους'),
+                _t(
+                    $row['member_name'] . ' — expires on ' . formatDate($row['expiry_date']) . '.',
+                    $row['member_name'] . ' — λήγει στις ' . formatDate($row['expiry_date']) . '.'
+                ),
                 'info',
                 $code,
                 'subscriptions.php?user_id=' . $row['user_id'] . '&open_payment=1'

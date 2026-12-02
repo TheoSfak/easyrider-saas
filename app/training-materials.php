@@ -3,7 +3,7 @@ require_once __DIR__ . '/bootstrap.php';
 requireLogin();
 requireModuleEnabled('training_nav_enabled');
 
-$pageTitle = 'Εκπαιδευτικό Υλικό';
+$pageTitle = _t('Training Materials', 'Εκπαιδευτικό Υλικό');
 $user = getCurrentUser();
 
 // Get filter
@@ -46,10 +46,10 @@ include __DIR__ . '/includes/header.php';
     <!-- Page Header -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h1 class="h3 mb-0">
-            <i class="bi bi-file-earmark-pdf me-2"></i>Εκπαιδευτικό Υλικό
+            <i class="bi bi-file-earmark-pdf me-2"></i><?= _t('Training Materials', 'Εκπαιδευτικό Υλικό') ?>
         </h1>
         <a href="training.php" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Επιστροφή
+            <i class="bi bi-arrow-left me-1"></i><?= _t('Back', 'Επιστροφή') ?>
         </a>
     </div>
     
@@ -59,9 +59,9 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body">
                 <form method="get" class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Κατηγορία</label>
+                        <label class="form-label"><?= _t('Category', 'Κατηγορία') ?></label>
                         <select name="category" class="form-select">
-                            <option value="">Όλες οι Κατηγορίες</option>
+                            <option value=""><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $categoryFilter == $cat['id'] ? 'selected' : '' ?>>
                                     <?= h($cat['icon']) ?> <?= h($cat['name']) ?>
@@ -71,10 +71,10 @@ include __DIR__ . '/includes/header.php';
                     </div>
                     <div class="col-md-6 d-flex align-items-end">
                         <button type="submit" class="btn btn-primary me-2">
-                            <i class="bi bi-funnel"></i> Φιλτράρισμα
+                            <i class="bi bi-funnel"></i> <?= _t('Filter', 'Φιλτράρισμα') ?>
                         </button>
                         <a href="training-materials.php" class="btn btn-outline-secondary">
-                            <i class="bi bi-x-circle"></i> Καθαρισμός
+                            <i class="bi bi-x-circle"></i> <?= _t('Clear', 'Καθαρισμός') ?>
                         </a>
                     </div>
                 </form>
@@ -86,7 +86,9 @@ include __DIR__ . '/includes/header.php';
     <?php if (empty($materials)): ?>
         <div class="alert alert-info">
             <i class="bi bi-info-circle me-2"></i>
-            Δεν βρέθηκαν εκπαιδευτικά υλικά <?= $categoryFilter ? 'για την επιλεγμένη κατηγορία' : '' ?>.
+            <?= $categoryFilter
+                ? _t('No training materials found for the selected category.', 'Δεν βρέθηκαν εκπαιδευτικά υλικά για την επιλεγμένη κατηγορία.')
+                : _t('No training materials found.', 'Δεν βρέθηκαν εκπαιδευτικά υλικά.') ?>
         </div>
     <?php else: ?>
         <div class="row">
@@ -117,7 +119,7 @@ include __DIR__ . '/includes/header.php';
                             <!-- Metadata -->
                             <div class="text-muted small mb-3">
                                 <div><i class="bi bi-hdd"></i> <?= formatFileSize($material['file_size']) ?></div>
-                                <div><i class="bi bi-person"></i> Ανέβηκε από: <?= h($material['uploaded_by_name']) ?></div>
+                                <div><i class="bi bi-person"></i> <?= _t('Uploaded by:', 'Ανέβηκε από:') ?> <?= h($material['uploaded_by_name']) ?></div>
                                 <div><i class="bi bi-calendar"></i> <?= formatDate($material['created_at']) ?></div>
                             </div>
                             
@@ -125,7 +127,7 @@ include __DIR__ . '/includes/header.php';
                             <a href="training-material-download.php?id=<?= $material['id'] ?>" 
                                class="btn btn-primary w-100" 
                                target="_blank">
-                                <i class="bi bi-download"></i> Κατέβασμα / Προβολή
+                                <i class="bi bi-download"></i> <?= _t('Download / View', 'Κατέβασμα / Προβολή') ?>
                             </a>
                         </div>
                     </div>

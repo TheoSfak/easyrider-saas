@@ -22,10 +22,10 @@ if (getSetting('qr_checkin_enabled', '0') !== '1') {
             <div class="card text-center shadow-sm">
                 <div class="card-body py-5">
                     <i class="bi bi-qr-code text-muted" style="font-size:3rem;"></i>
-                    <h4 class="mt-3">QR Check-in απενεργοποιημένο</h4>
-                    <p class="text-muted">Το QR check-in παρουσίας δεν είναι ενεργό αυτή τη στιγμή.</p>
+                    <h4 class="mt-3"><?= _t('QR Check-in disabled', 'QR Check-in απενεργοποιημένο') ?></h4>
+                    <p class="text-muted"><?= _t('QR attendance check-in is not currently active.', 'Το QR check-in παρουσίας δεν είναι ενεργό αυτή τη στιγμή.') ?></p>
                     <a href="dashboard.php" class="btn btn-outline-primary mt-2">
-                        <i class="bi bi-house me-1"></i>Αρχική
+                        <i class="bi bi-house me-1"></i><?= _t('Home', 'Αρχική') ?>
                     </a>
                 </div>
             </div>
@@ -61,10 +61,10 @@ if (!$shift) {
             <div class="card text-center shadow-sm border-danger">
                 <div class="card-body py-5">
                     <i class="bi bi-exclamation-triangle text-danger" style="font-size:3rem;"></i>
-                    <h4 class="mt-3">Μη έγκυρος QR κωδικός</h4>
-                    <p class="text-muted">Αυτός ο σύνδεσμος δεν αντιστοιχεί σε ενεργό Κύκλο Συμμετοχών.</p>
+                    <h4 class="mt-3"><?= _t('Invalid QR code', 'Μη έγκυρος QR κωδικός') ?></h4>
+                    <p class="text-muted"><?= _t('This link does not match an active participation round.', 'Αυτός ο σύνδεσμος δεν αντιστοιχεί σε ενεργό Κύκλο Συμμετοχών.') ?></p>
                     <a href="dashboard.php" class="btn btn-outline-secondary mt-2">
-                        <i class="bi bi-house me-1"></i>Αρχική
+                        <i class="bi bi-house me-1"></i><?= _t('Home', 'Αρχική') ?>
                     </a>
                 </div>
             </div>
@@ -85,10 +85,10 @@ if ($shift['mission_status'] !== STATUS_OPEN) {
             <div class="card text-center shadow-sm border-warning">
                 <div class="card-body py-5">
                     <i class="bi bi-clock-history text-warning" style="font-size:3rem;"></i>
-                    <h4 class="mt-3">Η αποστολή δεν είναι ανοιχτή</h4>
-                    <p class="text-muted">Δεν είναι δυνατό το check-in αυτή τη στιγμή.</p>
+                    <h4 class="mt-3"><?= _t('Ride is not open', 'Η αποστολή δεν είναι ανοιχτή') ?></h4>
+                    <p class="text-muted"><?= _t('Check-in is not available at this time.', 'Δεν είναι δυνατό το check-in αυτή τη στιγμή.') ?></p>
                     <a href="dashboard.php" class="btn btn-outline-secondary mt-2">
-                        <i class="bi bi-house me-1"></i>Αρχική
+                        <i class="bi bi-house me-1"></i><?= _t('Home', 'Αρχική') ?>
                     </a>
                 </div>
             </div>
@@ -114,13 +114,13 @@ if (isPost()) {
     verifyCsrf();
 
     if (!$pr) {
-        setFlash('error', 'Δεν βρέθηκε εγκεκριμένη συμμετοχή για αυτόν τον Κύκλο Συμμετοχών.');
+        setFlash('error', _t('No approved participation found for this participation round.', 'Δεν βρέθηκε εγκεκριμένη συμμετοχή για αυτόν τον Κύκλο Συμμετοχών.'));
         redirect('checkin.php?token=' . urlencode($token));
     }
 
     if (!empty($pr['attendance_confirmed_at'])) {
         if (empty($pr['attended'])) {
-            setFlash('warning', 'Η παρουσία σας έχει ήδη σημειωθεί ως απουσία από διαχειριστή. Παρακαλώ επικοινωνήστε με υπεύθυνο για έλεγχο.');
+            setFlash('warning', _t('Your attendance has already been marked as absent by an administrator. Please contact a coordinator for review.', 'Η παρουσία σας έχει ήδη σημειωθεί ως απουσία από διαχειριστή. Παρακαλώ επικοινωνήστε με υπεύθυνο για έλεγχο.'));
         }
         redirect('checkin.php?token=' . urlencode($token));
     }
@@ -156,7 +156,7 @@ include __DIR__ . '/includes/header.php';
         <!-- Mission / Shift info card -->
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-primary text-white">
-                <h5 class="mb-0"><i class="bi bi-qr-code me-2"></i>Check-in Παρουσίας</h5>
+                <h5 class="mb-0"><i class="bi bi-qr-code me-2"></i><?= _t('Attendance Check-in', 'Check-in Παρουσίας') ?></h5>
             </div>
             <div class="card-body">
                 <h5 class="fw-bold mb-1"><?= h($shift['mission_title']) ?></h5>
@@ -171,16 +171,16 @@ include __DIR__ . '/includes/header.php';
                     <!-- Member has no approved participation -->
                     <div class="alert alert-warning mb-0">
                         <i class="bi bi-exclamation-triangle me-2"></i>
-                        <strong>Δεν βρέθηκε εγκεκριμένη συμμετοχή</strong>
-                        <p class="mb-0 mt-1 small">Δεν έχετε εγκεκριμένη αίτηση για αυτόν τον Κύκλο Συμμετοχών. Επικοινωνήστε με τον υπεύθυνο Κύκλου Συμμετοχών.</p>
+                        <strong><?= _t('No approved participation found', 'Δεν βρέθηκε εγκεκριμένη συμμετοχή') ?></strong>
+                        <p class="mb-0 mt-1 small"><?= _t('You do not have an approved application for this participation round. Contact the participation round coordinator.', 'Δεν έχετε εγκεκριμένη αίτηση για αυτόν τον Κύκλο Συμμετοχών. Επικοινωνήστε με τον υπεύθυνο Κύκλου Συμμετοχών.') ?></p>
                     </div>
 
                 <?php elseif (!empty($pr['attendance_confirmed_at']) && !empty($pr['attended'])): ?>
                     <!-- Already checked in -->
                     <div class="text-center py-3">
                         <div class="text-success mb-3" style="font-size:4rem;"><i class="bi bi-check-circle-fill"></i></div>
-                        <h4 class="text-success fw-bold">Check-in ολοκληρώθηκε!</h4>
-                        <p class="text-muted mb-1">Η παρουσία σας καταγράφηκε με επιτυχία.</p>
+                        <h4 class="text-success fw-bold"><?= _t('Check-in completed!', 'Check-in ολοκληρώθηκε!') ?></h4>
+                        <p class="text-muted mb-1"><?= _t('Your attendance has been recorded successfully.', 'Η παρουσία σας καταγράφηκε με επιτυχία.') ?></p>
                         <small class="text-muted"><i class="bi bi-clock me-1"></i><?= formatDateTime($pr['attendance_confirmed_at']) ?></small>
                     </div>
 
@@ -188,9 +188,9 @@ include __DIR__ . '/includes/header.php';
                     <!-- Admin-confirmed absence: do not let QR override it -->
                     <div class="alert alert-warning mb-0">
                         <i class="bi bi-person-exclamation me-2"></i>
-                        <strong>Απαιτείται παρέμβαση διαχειριστή</strong>
+                        <strong><?= _t('Administrator intervention required', 'Απαιτείται παρέμβαση διαχειριστή') ?></strong>
                         <p class="mb-0 mt-1 small">
-                            Η παρουσία σας έχει ήδη σημειωθεί ως απουσία. Επικοινωνήστε με τον υπεύθυνο Κύκλου Συμμετοχών ή διαχειριστή για έλεγχο.
+                            <?= _t('Your attendance has already been marked as absent. Contact the participation round coordinator or an administrator for review.', 'Η παρουσία σας έχει ήδη σημειωθεί ως απουσία. Επικοινωνήστε με τον υπεύθυνο Κύκλου Συμμετοχών ή διαχειριστή για έλεγχο.') ?>
                         </p>
                     </div>
 
@@ -198,13 +198,13 @@ include __DIR__ . '/includes/header.php';
                     <!-- Ready to check in -->
                     <div class="text-center py-2 mb-3">
                         <div class="text-primary mb-2" style="font-size:3rem;"><i class="bi bi-person-check"></i></div>
-                        <p class="mb-0">Είστε <strong><?= h(getCurrentUser()['name']) ?></strong></p>
-                        <p class="text-muted small">Πατήστε το κουμπί για να καταγράψετε την παρουσία σας.</p>
+                        <p class="mb-0"><?= _t('You are', 'Είστε') ?> <strong><?= h(getCurrentUser()['name']) ?></strong></p>
+                        <p class="text-muted small"><?= _t('Press the button to record your attendance.', 'Πατήστε το κουμπί για να καταγράψετε την παρουσία σας.') ?></p>
                     </div>
                     <form method="post">
                         <?= csrfField() ?>
                         <button type="submit" class="btn btn-success btn-lg w-100">
-                            <i class="bi bi-check2-circle me-2"></i>Είμαι Παρών/Παρούσα
+                            <i class="bi bi-check2-circle me-2"></i><?= _t('I am Present', 'Είμαι Παρών/Παρούσα') ?>
                         </button>
                     </form>
 
@@ -214,7 +214,7 @@ include __DIR__ . '/includes/header.php';
 
         <div class="text-center">
             <a href="my-participations.php" class="btn btn-outline-secondary btn-sm">
-                <i class="bi bi-list-check me-1"></i>Οι συμμετοχές μου
+                <i class="bi bi-list-check me-1"></i><?= _t('My participations', 'Οι συμμετοχές μου') ?>
             </a>
         </div>
 

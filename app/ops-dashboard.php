@@ -55,7 +55,7 @@ if (isPost()) {
                 }
                 
                 logAudit('broadcast', 'missions', $missionId);
-                setFlash('success', 'Η ανακοίνωση εστάλη σε ' . count($vols) . ' μέλη.');
+                setFlash('success', _t('Announcement sent to ' . count($vols) . ' members.', 'Η ανακοίνωση εστάλη σε ' . count($vols) . ' μέλη.'));
             }
         }
     } elseif ($action === 'send_ops_chat_message') {
@@ -83,9 +83,9 @@ if (isPost()) {
                 [$missionId, $currentUser['id'], $message]
             );
             logAudit('send_ops_chat_message', 'missions', $missionId);
-            setFlash('success', 'Το μήνυμα στάλθηκε.');
+            setFlash('success', _t('Message sent.', 'Το μήνυμα στάλθηκε.'));
         } else {
-            setFlash('error', 'Το chat είναι διαθέσιμο μόνο στους συμμετέχοντες της δράσης.');
+            setFlash('error', _t('Chat is only available to ride participants.', 'Το chat είναι διαθέσιμο μόνο στους συμμετέχοντες της δράσης.'));
         }
 
         redirect('ops-dashboard.php#mission-chat-' . $missionId);
@@ -97,7 +97,7 @@ if (isPost()) {
                 [$prId]
             );
             logAudit('dismiss_help', 'participation_requests', $prId);
-            setFlash('success', 'Η ειδοποίηση βοήθειας απορρίφθηκε.');
+            setFlash('success', _t('Help alert dismissed.', 'Η ειδοποίηση βοήθειας απορρίφθηκε.'));
         }
     }
 
@@ -211,12 +211,12 @@ $hasPingsTable = (bool) dbFetchValue(
 );
 
 $rideStatusLabels = [
-    'on_way' => 'Σε Κίνηση',
-    'on_site' => 'Επί Τόπου',
-    'needs_help' => 'SOS / Χρειάζεται Βοήθεια',
-    'breakdown' => 'Βλάβη',
-    'left_behind' => 'Έμεινε πίσω',
-    'ok' => 'Είναι ΟΚ',
+    'on_way' => _t('On the Way', 'Σε Κίνηση'),
+    'on_site' => _t('On Site', 'Επί Τόπου'),
+    'needs_help' => _t('SOS / Needs Help', 'SOS / Χρειάζεται Βοήθεια'),
+    'breakdown' => _t('Breakdown', 'Βλάβη'),
+    'left_behind' => _t('Left Behind', 'Έμεινε πίσω'),
+    'ok' => _t('All OK', 'Είναι ΟΚ'),
 ];
 $rideCriticalStatuses = ['needs_help', 'breakdown', 'left_behind'];
 
@@ -367,7 +367,7 @@ if (get('ajax') === '1') {
                 }
                 $alertsAjax[] = [
                     'type'          => $fieldStatus,
-                    'status_label'  => $rideStatusLabels[$fieldStatus] ?? 'Ειδοποίηση',
+                    'status_label'  => $rideStatusLabels[$fieldStatus] ?? _t('Alert', 'Ειδοποίηση'),
                     'name'          => $v['name'],
                     'shift_id'      => $shiftId,
                     'pr_id'         => $v['pr_id'],
@@ -433,7 +433,7 @@ foreach ($approvedMembers as $shiftId => $vols) {
             }
             $alerts[] = [
                 'type'    => $fieldStatus,
-                'status_label' => $rideStatusLabels[$fieldStatus] ?? 'Ειδοποίηση',
+                'status_label' => $rideStatusLabels[$fieldStatus] ?? _t('Alert', 'Ειδοποίηση'),
                 'name'    => $v['name'],
                 'shift_id'=> $shiftId,
                 'pr_id'   => $v['pr_id'],
@@ -565,14 +565,14 @@ $renderMissionChat = function (array $mission) use ($chatAccessByMission, $chatM
     <div class="ops-chat mt-3" id="mission-chat-<?= $missionId ?>">
         <div class="d-flex align-items-center justify-content-between mb-2">
             <div class="fw-semibold small">
-                <i class="bi bi-chat-dots me-1"></i>Chat συμμετεχόντων
+                <i class="bi bi-chat-dots me-1"></i><?= _t('Participant Chat', 'Chat συμμετεχόντων') ?>
             </div>
-            <span class="text-muted small"><?= count($messages) ?> μην.</span>
+            <span class="text-muted small"><?= count($messages) ?> <?= _t('msg.', 'μην.') ?></span>
         </div>
         <div class="ops-chat-messages mb-2">
             <?php if (empty($messages)): ?>
                 <div class="text-muted small text-center py-3">
-                    Δεν υπάρχουν μηνύματα ακόμα.
+                    <?= _t('No messages yet.', 'Δεν υπάρχουν μηνύματα ακόμα.') ?>
                 </div>
             <?php else: ?>
                 <?php foreach ($messages as $msg): ?>
@@ -660,9 +660,9 @@ include __DIR__ . '/includes/header.php';
     <div class="alert alert-<?= $al['type'] === 'needs_help' ? 'danger' : 'warning' ?> py-2 d-flex align-items-center gap-2 alert-dismissible fade show">
         <i class="bi bi-sos fs-5"></i>
         <div class="flex-grow-1">
-            🆘 <strong><?= h($al['name']) ?></strong>: <?= h($al['status_label'] ?? 'Ειδοποίηση') ?> στη δράση
+            🆘 <strong><?= h($al['name']) ?></strong>: <?= h($al['status_label'] ?? _t('Alert', 'Ειδοποίηση')) ?> <?= _t('on ride', 'στη δράση') ?>
             <strong><?= h($al['mission_title']) ?></strong>!
-            <a href="shift-view.php?id=<?= $al['shift_id'] ?>" class="alert-link ms-2">Κύκλος Συμμετοχών →</a>
+            <a href="shift-view.php?id=<?= $al['shift_id'] ?>" class="alert-link ms-2"><?= _t('Participation Round', 'Κύκλος Συμμετοχών') ?> →</a>
         </div>
         <form method="post" class="m-0 p-0">
             <?= csrfField() ?>
@@ -676,9 +676,9 @@ include __DIR__ . '/includes/header.php';
         <i class="bi bi-exclamation-triangle-fill fs-5"></i>
         <div>
             <strong><?= h($al['mission_title']) ?></strong> —
-            Κύκλος Συμμετοχών <?= formatDateTime($al['start_time']) ?>:
-            μόνο <strong><?= $al['approved'] ?>/<?= $al['min'] ?></strong> μέλη εγκεκριμένα!
-            <a href="shift-view.php?id=<?= $al['shift_id'] ?>" class="alert-link ms-2">Διαχείριση →</a>
+            <?= _t('Participation Round', 'Κύκλος Συμμετοχών') ?> <?= formatDateTime($al['start_time']) ?>:
+            <?= _t('only <strong>' . $al['approved'] . '/' . $al['min'] . '</strong> members approved!', 'μόνο <strong>' . $al['approved'] . '/' . $al['min'] . '</strong> μέλη εγκεκριμένα!') ?>
+            <a href="shift-view.php?id=<?= $al['shift_id'] ?>" class="alert-link ms-2"><?= _t('Manage', 'Διαχείριση') ?> →</a>
         </div>
     </div>
     <?php endif; ?>
@@ -688,7 +688,7 @@ include __DIR__ . '/includes/header.php';
 
 <?php if (empty($missions)): ?>
     <div class="alert alert-info">
-        <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν ανοιχτές δράσεις αυτή τη στιγμή.
+        <i class="bi bi-info-circle me-2"></i><?= _t('No open rides at the moment.', 'Δεν υπάρχουν ανοιχτές δράσεις αυτή τη στιγμή.') ?>
     </div>
 <?php else: ?>
 
@@ -697,15 +697,15 @@ include __DIR__ . '/includes/header.php';
     <div class="col-lg-8">
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-map me-1"></i>Χάρτης Δράσεων</h5>
+                <h5 class="mb-0"><i class="bi bi-map me-1"></i><?= _t('Rides Map', 'Χάρτης Δράσεων') ?></h5>
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="toggleRoutesBtn">
-                        <i class="bi bi-signpost-split me-1"></i>Διαδρομές
+                        <i class="bi bi-signpost-split me-1"></i><?= _t('Routes', 'Διαδρομές') ?>
                     </button>
                     <?php if (empty($mapPins) && empty($memberPins)): ?>
-                    <small class="text-muted">Δεν υπάρχουν δεδομένα</small>
+                    <small class="text-muted"><?= _t('No data available', 'Δεν υπάρχουν δεδομένα') ?></small>
                     <?php else: ?>
-                    <small class="text-muted"><?= count($memberPins) ?> μέλη στον χάρτη</small>
+                    <small class="text-muted"><?= count($memberPins) ?> <?= _t('members on map', 'μέλη στον χάρτη') ?></small>
                     <?php endif; ?>
                 </div>
             </div>
@@ -713,26 +713,26 @@ include __DIR__ . '/includes/header.php';
                 <div id="mapPanel"></div>
             </div>
             <div class="card-footer small text-muted">
-                <div class="mb-1"><strong>Δράσεις:</strong>
-                    <span class="me-2"><i class="bi bi-geo-alt-fill text-success"></i> Πλήρης</span>
-                    <span class="me-2"><i class="bi bi-geo-alt-fill" style="color:#fd7e14"></i> Μερικώς</span>
-                    <span><i class="bi bi-geo-alt-fill text-danger"></i> Υποστελεχωμένη</span>
+                <div class="mb-1"><strong><?= _t('Rides:', 'Δράσεις:') ?></strong>
+                    <span class="me-2"><i class="bi bi-geo-alt-fill text-success"></i> <?= _t('Full', 'Πλήρης') ?></span>
+                    <span class="me-2"><i class="bi bi-geo-alt-fill" style="color:#fd7e14"></i> <?= _t('Partial', 'Μερικώς') ?></span>
+                    <span><i class="bi bi-geo-alt-fill text-danger"></i> <?= _t('Understaffed', 'Υποστελεχωμένη') ?></span>
                 </div>
-                <div><strong>Μέλη:</strong>
-                    <span class="me-2"><i class="bi bi-circle-fill" style="color:#fd7e14"></i> Σε Κίνηση</span>
-                    <span class="me-2"><i class="bi bi-circle-fill text-success"></i> Επί Τόπου</span>
-                    <span><i class="bi bi-circle-fill text-danger"></i> Βοήθεια</span>
+                <div><strong><?= _t('Members:', 'Μέλη:') ?></strong>
+                    <span class="me-2"><i class="bi bi-circle-fill" style="color:#fd7e14"></i> <?= _t('On the Way', 'Σε Κίνηση') ?></span>
+                    <span class="me-2"><i class="bi bi-circle-fill text-success"></i> <?= _t('On Site', 'Επί Τόπου') ?></span>
+                    <span><i class="bi bi-circle-fill text-danger"></i> <?= _t('Help', 'Βοήθεια') ?></span>
                 </div>
             </div>
         </div>
 
         <div class="card mt-3 ops-route-timeline">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="bi bi-clock-history me-1"></i>Χρονοδιάγραμμα Διαδρομής</h5>
-                <span class="badge bg-light text-dark border"><?= count($routeTimelineMissions) ?> διαδρομές</span>
+                <h5 class="mb-0"><i class="bi bi-clock-history me-1"></i><?= _t('Route Timeline', 'Χρονοδιάγραμμα Διαδρομής') ?></h5>
+                <span class="badge bg-light text-dark border"><?= count($routeTimelineMissions) ?> <?= _t('routes', 'διαδρομές') ?></span>
             </div>
             <?php if (empty($routeTimelineMissions)): ?>
-                <div class="card-body text-muted small">Δεν έχει οριστεί χρονοδιάγραμμα διαδρομής για τις ενεργές δράσεις.</div>
+                <div class="card-body text-muted small"><?= _t('No route timeline set for active rides.', 'Δεν έχει οριστεί χρονοδιάγραμμα διαδρομής για τις ενεργές δράσεις.') ?></div>
             <?php else: ?>
                 <div class="list-group list-group-flush">
                     <?php foreach ($routeTimelineMissions as $routeMission): ?>
@@ -748,7 +748,7 @@ include __DIR__ . '/includes/header.php';
                             </div>
                             <?php if ($routeMission['directions_url']): ?>
                             <a href="<?= h($routeMission['directions_url']) ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.75rem">
-                                <i class="bi bi-phone me-1"></i>Άνοιγμα στο κινητό
+                                <i class="bi bi-phone me-1"></i><?= _t('Open on mobile', 'Άνοιγμα στο κινητό') ?>
                             </a>
                             <?php endif; ?>
                         </div>
@@ -759,12 +759,12 @@ include __DIR__ . '/includes/header.php';
                             <span class="badge bg-primary rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width:26px;height:26px;"><?= $idx + 1 ?></span>
                             <div class="flex-grow-1">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
-                                    <strong><?= h($point['title'] ?: 'Σημείο ' . ($idx + 1)) ?></strong>
+                                    <strong><?= h($point['title'] ?: _t('Stop ' . ($idx + 1), 'Σημείο ' . ($idx + 1))) ?></strong>
                                     <?php if ($point['scheduled_time']): ?>
                                         <span class="badge bg-white text-dark border"><i class="bi bi-clock me-1"></i><?= h($point['scheduled_time']) ?></span>
                                     <?php endif; ?>
                                     <?php if ($point['stop_minutes'] > 0): ?>
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-cup-hot me-1"></i>Στάση <?= (int)$point['stop_minutes'] ?>'</span>
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-cup-hot me-1"></i><?= _t('Stop', 'Στάση') ?> <?= (int)$point['stop_minutes'] ?>'</span>
                                     <?php endif; ?>
                                 </div>
                                 <?php if ($point['notes']): ?>
@@ -785,7 +785,7 @@ include __DIR__ . '/includes/header.php';
 
         <?php if (empty($activeMissions)): ?>
             <div class="alert alert-info mb-4">
-                <i class="bi bi-info-circle me-2"></i>Δεν υπάρχουν δράσεις σε εξέλιξη αυτή τη στιγμή.
+                <i class="bi bi-info-circle me-2"></i><?= _t('No rides in progress at the moment.', 'Δεν υπάρχουν δράσεις σε εξέλιξη αυτή τη στιγμή.') ?>
             </div>
         <?php endif; ?>
 
@@ -799,14 +799,14 @@ include __DIR__ . '/includes/header.php';
             <div class="card-header d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2">
                     <?php if ($isUrgent): ?>
-                        <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i> ΕΠΕΙΓΟΝ</span>
+                        <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i> <?= _t('URGENT', 'ΕΠΕΙΓΟΝ') ?></span>
                     <?php endif; ?>
                     <h5 class="mb-0"><?= h($m['title']) ?></h5>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <button type="button" class="btn btn-sm btn-warning"
                             data-bs-toggle="modal" data-bs-target="#broadcastModal-<?= $m['id'] ?>"
-                            title="Broadcast σε μέλη">
+                            title="<?= _t('Broadcast to members', 'Broadcast σε μέλη') ?>">
                         <i class="bi bi-megaphone-fill"></i>
                     </button>
                     <a href="ride-mode.php?mission_id=<?= $m['id'] ?>" class="btn btn-sm btn-primary" title="Ride Control">
@@ -824,7 +824,7 @@ include __DIR__ . '/includes/header.php';
                         <span><i class="bi bi-geo-alt me-1"></i><?= h($m['location']) ?></span>
                     <?php endif; ?>
                     <span><i class="bi bi-calendar me-1"></i><?= formatDateTime($m['start_datetime']) ?> – <?= formatDateTime($m['end_datetime']) ?></span>
-                    <span><i class="bi bi-people me-1"></i><?= $totalApproved ?> / <?= $totalMax ?> μέλη</span>
+                    <span><i class="bi bi-people me-1"></i><?= $totalApproved ?> / <?= $totalMax ?> <?= _t('members', 'μέλη') ?></span>
                 </div>
 
                 <!-- Shifts -->
@@ -844,11 +844,11 @@ include __DIR__ . '/includes/header.php';
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <div>
                             <?php if ($isActive): ?>
-                                <span class="badge bg-success me-1"><i class="bi bi-circle-fill"></i> ΣΕ ΕΞΕΛΙΞΗ</span>
+                                <span class="badge bg-success me-1"><i class="bi bi-circle-fill"></i> <?= _t('IN PROGRESS', 'ΣΕ ΕΞΕΛΙΞΗ') ?></span>
                             <?php elseif ($isEnded): ?>
-                                <span class="badge bg-secondary me-1">ΟΛΟΚΛΗΡΩΘΗΚΕ</span>
+                                <span class="badge bg-secondary me-1"><?= _t('COMPLETED', 'ΟΛΟΚΛΗΡΩΘΗΚΕ') ?></span>
                             <?php else: ?>
-                                <span class="badge bg-info text-dark me-1">ΠΡΟΣΕΧΩΣ</span>
+                                <span class="badge bg-info text-dark me-1"><?= _t('UPCOMING', 'ΠΡΟΣΕΧΩΣ') ?></span>
                             <?php endif; ?>
                             <strong><?= formatDateTime($s['start_time']) ?></strong>
                             <span class="text-muted"> – <?= date('H:i', $endTs) ?></span>
@@ -856,9 +856,9 @@ include __DIR__ . '/includes/header.php';
                                   data-start="<?= $startTs ?>" data-end="<?= $endTs ?>"></span>
                         </div>
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-success" id="appr-<?= $s['shift_id'] ?>"><?= $s['approved'] ?> Εγκ.</span>
-                            <span class="badge bg-warning text-dark" id="pend-<?= $s['shift_id'] ?>"><?= $s['pending'] ?> Εκκρ.</span>
-                            <span class="badge bg-primary" id="att-<?= $s['shift_id'] ?>"><?= $s['attended'] ?> Παρόντες</span>
+                            <span class="badge bg-success" id="appr-<?= $s['shift_id'] ?>"><?= $s['approved'] ?> <?= _t('Appr.', 'Εγκ.') ?></span>
+                            <span class="badge bg-warning text-dark" id="pend-<?= $s['shift_id'] ?>"><?= $s['pending'] ?> <?= _t('Pend.', 'Εκκρ.') ?></span>
+                            <span class="badge bg-primary" id="att-<?= $s['shift_id'] ?>"><?= $s['attended'] ?> <?= _t('Present', 'Παρόντες') ?></span>
                             <a href="shift-view.php?id=<?= $s['shift_id'] ?>" class="btn btn-xs btn-outline-secondary btn-sm">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -866,7 +866,7 @@ include __DIR__ . '/includes/header.php';
                     </div>
 
                     <!-- Progress bar -->
-                    <div class="progress mt-2" style="height:6px;" title="<?= $s['approved'] ?>/<?= $s['max_members'] ?> εγκεκριμένοι">
+                    <div class="progress mt-2" style="height:6px;" title="<?= $s['approved'] ?>/<?= $s['max_members'] ?> <?= _t('approved', 'εγκεκριμένοι') ?>">
                         <div class="progress-bar bg-<?= $barColor ?>"
                              id="bar-<?= $s['shift_id'] ?>"
                              style="width:<?= min($pct,100) ?>%"></div>
@@ -901,13 +901,13 @@ include __DIR__ . '/includes/header.php';
                             <?= h($v['name']) ?>
                             <?php if (!$v['attended'] && $isActive): ?>
                                 <form method="post" class="d-inline ms-1"
-                                      onsubmit="return confirm('Σήμανση παρουσίας για <?= h(addslashes($v['name'])) ?>;')">
+                                      onsubmit="return confirm(<?= h(json_encode(_t('Mark attendance for ' . $v['name'] . '?', 'Σήμανση παρουσίας για ' . $v['name'] . ';'), JSON_UNESCAPED_UNICODE)) ?>)">
                                     <?= csrfField() ?>
                                     <input type="hidden" name="action" value="mark_attended">
                                     <input type="hidden" name="pr_id" value="<?= $v['pr_id'] ?>">
                                     <input type="hidden" name="shift_id" value="<?= $s['shift_id'] ?>">
                                     <button type="submit" class="btn btn-link btn-sm p-0 text-success"
-                                            title="Σήμανση παρουσίας">✓</button>
+                                            title="<?= _t('Mark attendance', 'Σήμανση παρουσίας') ?>">✓</button>
                                 </form>
                             <?php endif; ?>
                         </span>
@@ -925,7 +925,7 @@ include __DIR__ . '/includes/header.php';
         <?php if (!empty($upcomingMissions)): ?>
         <div class="text-center my-3">
             <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#upcomingSection" aria-expanded="false">
-                <i class="bi bi-calendar-event me-1"></i>Δείτε τις επερχόμενες δράσεις
+                <i class="bi bi-calendar-event me-1"></i><?= _t('View upcoming rides', 'Δείτε τις επερχόμενες δράσεις') ?>
                 <span class="badge bg-secondary ms-1"><?= count($upcomingMissions) ?></span>
             </button>
         </div>
@@ -939,9 +939,9 @@ include __DIR__ . '/includes/header.php';
         <div class="card mb-4 ops-mission-card <?= $isUrgent ? 'urgent' : '' ?>" style="opacity:0.85;">
             <div class="card-header d-flex align-items-center justify-content-between">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-info text-dark"><i class="bi bi-clock"></i> ΕΠΕΡΧΟΜΕΝΗ</span>
+                    <span class="badge bg-info text-dark"><i class="bi bi-clock"></i> <?= _t('UPCOMING', 'ΕΠΕΡΧΟΜΕΝΗ') ?></span>
                     <?php if ($isUrgent): ?>
-                        <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i> ΕΠΕΙΓΟΝ</span>
+                        <span class="badge bg-danger"><i class="bi bi-lightning-fill"></i> <?= _t('URGENT', 'ΕΠΕΙΓΟΝ') ?></span>
                     <?php endif; ?>
                     <h5 class="mb-0"><?= h($m['title']) ?></h5>
                 </div>
@@ -960,7 +960,7 @@ include __DIR__ . '/includes/header.php';
                         <span><i class="bi bi-geo-alt me-1"></i><?= h($m['location']) ?></span>
                     <?php endif; ?>
                     <span><i class="bi bi-calendar me-1"></i><?= formatDateTime($m['start_datetime']) ?> – <?= formatDateTime($m['end_datetime']) ?></span>
-                    <span><i class="bi bi-people me-1"></i><?= $totalApproved ?> / <?= $totalMax ?> μέλη</span>
+                    <span><i class="bi bi-people me-1"></i><?= $totalApproved ?> / <?= $totalMax ?> <?= _t('members', 'μέλη') ?></span>
                 </div>
                 <?php foreach ($m['shifts'] as $s): ?>
                 <?php
@@ -970,13 +970,13 @@ include __DIR__ . '/includes/header.php';
                 <div class="shift-row mb-2">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                         <div>
-                            <span class="badge bg-info text-dark me-1">ΠΡΟΣΕΧΩΣ</span>
+                            <span class="badge bg-info text-dark me-1"><?= _t('UPCOMING', 'ΠΡΟΣΕΧΩΣ') ?></span>
                             <strong><?= formatDateTime($s['start_time']) ?></strong>
                             <span class="text-muted"> – <?= date('H:i', strtotime($s['end_time'])) ?></span>
                         </div>
                         <div>
-                            <span class="badge bg-success"><?= $s['approved'] ?> Εγκ.</span>
-                            <span class="badge bg-warning text-dark"><?= $s['pending'] ?> Εκκρ.</span>
+                            <span class="badge bg-success"><?= $s['approved'] ?> <?= _t('Appr.', 'Εγκ.') ?></span>
+                            <span class="badge bg-warning text-dark"><?= $s['pending'] ?> <?= _t('Pend.', 'Εκκρ.') ?></span>
                             <a href="shift-view.php?id=<?= $s['shift_id'] ?>" class="btn btn-xs btn-outline-secondary btn-sm">
                                 <i class="bi bi-pencil"></i>
                             </a>
@@ -1007,7 +1007,7 @@ include __DIR__ . '/includes/header.php';
         <div class="modal-content">
             <div class="modal-header bg-warning">
                 <h5 class="modal-title">
-                    <i class="bi bi-megaphone-fill me-2"></i>Ανακοίνωση: <?= h($m['title']) ?>
+                    <i class="bi bi-megaphone-fill me-2"></i><?= _t('Announcement:', 'Ανακοίνωση:') ?> <?= h($m['title']) ?>
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -1016,15 +1016,15 @@ include __DIR__ . '/includes/header.php';
                 <input type="hidden" name="action" value="broadcast">
                 <input type="hidden" name="mission_id" value="<?= $m['id'] ?>">
                 <div class="modal-body">
-                    <p class="text-muted small">Το μήνυμα θα αποσταλεί ως ειδοποίηση σε <strong>όλα τα εγκεκριμένα μέλη</strong> αυτής της δράσης.</p>
+                    <p class="text-muted small"><?= _t('The message will be sent as a notification to <strong>all approved members</strong> of this ride.', 'Το μήνυμα θα αποσταλεί ως ειδοποίηση σε <strong>όλα τα εγκεκριμένα μέλη</strong> αυτής της δράσης.') ?></p>
                     <textarea name="broadcast_message" class="form-control" rows="4"
-                              placeholder="Πληκτρολογήστε το μήνυμα..."
+                              placeholder="<?= _t('Type your message...', 'Πληκτρολογήστε το μήνυμα...') ?>"
                               required maxlength="500"></textarea>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Ακύρωση</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= _t('Cancel', 'Ακύρωση') ?></button>
                     <button type="submit" class="btn btn-warning">
-                        <i class="bi bi-megaphone-fill me-1"></i>Αποστολή Broadcast
+                        <i class="bi bi-megaphone-fill me-1"></i><?= _t('Send Broadcast', 'Αποστολή Broadcast') ?>
                     </button>
                 </div>
             </form>
@@ -1056,7 +1056,14 @@ function pulseHtml(color) {
 function renderMemberPins(pins) {
     if (!memberLayerGroup) return;
     memberLayerGroup.clearLayers();
-    const statusLabel = { on_way: '🚗 Σε Κίνηση', on_site: '✅ Επί Τόπου', needs_help: '🆘 Χρειάζεται Βοήθεια', breakdown: '🔧 Βλάβη', left_behind: '↩ Έμεινε πίσω', ok: '✓ Είναι ΟΚ' };
+    const statusLabel = <?= json_encode([
+        'on_way' => _t('🚗 On the Way', '🚗 Σε Κίνηση'),
+        'on_site' => _t('✅ On Site', '✅ Επί Τόπου'),
+        'needs_help' => _t('🆘 Needs Help', '🆘 Χρειάζεται Βοήθεια'),
+        'breakdown' => _t('🔧 Breakdown', '🔧 Βλάβη'),
+        'left_behind' => _t('↩ Left Behind', '↩ Έμεινε πίσω'),
+        'ok' => _t('✓ All OK', '✓ Είναι ΟΚ'),
+    ], JSON_UNESCAPED_UNICODE) ?>;
 
     // Group pins by location (round to ~11m precision to catch nearby members)
     const groups = {};
@@ -1082,7 +1089,7 @@ function renderMemberPins(pins) {
 
         // Build popup with all names
         const popupLines = group.map(p =>
-            '<strong>' + p.name + '</strong> — ' + (statusLabel[p.field_status] || '—') + ' <small>στις ' + p.ts + '</small>'
+            '<strong>' + p.name + '</strong> — ' + (statusLabel[p.field_status] || '—') + ' <small>' + <?= json_encode(_t('at ', 'στις '), JSON_UNESCAPED_UNICODE) ?> + p.ts + '</small>'
         ).join('<br>');
 
         const countBadge = group.length > 1
@@ -1160,7 +1167,7 @@ let routeLayerGroup = null;
         }
         L.marker([p.lat, p.lng], {icon})
          .addTo(opsMap)
-         .bindPopup(`<strong>${p.title}</strong><br><a href="${p.url}">Προβολή Δράσης →</a>`);
+         .bindPopup(`<strong>${p.title}</strong><br><a href="${p.url}">` + <?= json_encode(_t('View Ride →', 'Προβολή Δράσης →'), JSON_UNESCAPED_UNICODE) ?> + `</a>`);
     });
 
     const toggleRoutesBtn = document.getElementById('toggleRoutesBtn');
@@ -1213,15 +1220,15 @@ function updateCountdowns() {
         if (now < start) {
             const diff = Math.floor((start - now) / 1000);
             const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60);
-            el.textContent = `(σε ${h}ω ${m}λ)`;
+            el.textContent = <?= json_encode(_t('(in ', '(σε '), JSON_UNESCAPED_UNICODE) ?> + h + <?= json_encode(_t('h ', 'ω '), JSON_UNESCAPED_UNICODE) ?> + m + <?= json_encode(_t('m)', 'λ)'), JSON_UNESCAPED_UNICODE) ?>;
             el.className = 'countdown text-muted ms-2';
         } else if (now <= end) {
             const diff = Math.floor((end - now) / 1000);
             const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60);
-            el.textContent = `(λήγει σε ${h}ω ${m}λ)`;
+            el.textContent = <?= json_encode(_t('(ends in ', '(λήγει σε '), JSON_UNESCAPED_UNICODE) ?> + h + <?= json_encode(_t('h ', 'ω '), JSON_UNESCAPED_UNICODE) ?> + m + <?= json_encode(_t('m)', 'λ)'), JSON_UNESCAPED_UNICODE) ?>;
             el.className = 'countdown text-success ms-2';
         } else {
-            el.textContent = '(ολοκληρώθηκε)';
+            el.textContent = <?= json_encode(_t('(completed)', '(ολοκληρώθηκε)'), JSON_UNESCAPED_UNICODE) ?>;
             el.className = 'countdown text-muted ms-2';
         }
     });
@@ -1249,9 +1256,9 @@ function liveRefresh() {
                 const pend = document.getElementById('pend-' + id);
                 const att  = document.getElementById('att-'  + id);
                 const bar  = document.getElementById('bar-'  + id);
-                if (appr) appr.textContent = s.approved + ' Εγκ.';
-                if (pend) pend.textContent = s.pending  + ' Εκκρ.';
-                if (att)  att.textContent  = s.attended + ' Παρόντες';
+                if (appr) appr.textContent = s.approved + <?= json_encode(' ' . _t('Appr.', 'Εγκ.'), JSON_UNESCAPED_UNICODE) ?>;
+                if (pend) pend.textContent = s.pending  + <?= json_encode(' ' . _t('Pend.', 'Εκκρ.'), JSON_UNESCAPED_UNICODE) ?>;
+                if (att)  att.textContent  = s.attended + <?= json_encode(' ' . _t('Present', 'Παρόντες'), JSON_UNESCAPED_UNICODE) ?>;
                 if (bar) { bar.style.width = pct + '%'; bar.className = 'progress-bar bg-' + color; }
             });
 
@@ -1295,12 +1302,12 @@ function updateAlertBanner(alerts) {
         if (['needs_help', 'breakdown', 'left_behind'].includes(al.type)) {
             newNeedsHelp.add(al.name);
             const alertClass = al.type === 'needs_help' ? 'alert-danger' : 'alert-warning';
-            const label = al.status_label || 'Ειδοποίηση';
+            const label = al.status_label || <?= json_encode(_t('Alert', 'Ειδοποίηση'), JSON_UNESCAPED_UNICODE) ?>;
             html += `<div class="alert ${alertClass} py-2 d-flex align-items-center gap-2 alert-dismissible fade show">`
                   + `<i class="bi bi-sos fs-5"></i>`
-                  + `<div class="flex-grow-1">🆘 <strong>${al.name}</strong>: ${label} στη δράση `
+                  + `<div class="flex-grow-1">🆘 <strong>${al.name}</strong>: ${label} ` + <?= json_encode(_t('on ride', 'στη δράση'), JSON_UNESCAPED_UNICODE) ?> + ` `
                   + `<strong>${al.mission_title}</strong>!`
-                  + ` <a href="shift-view.php?id=${al.shift_id}" class="alert-link ms-2">Κύκλος Συμμετοχών →</a></div>`
+                  + ` <a href="shift-view.php?id=${al.shift_id}" class="alert-link ms-2">` + <?= json_encode(_t('Participation Round →', 'Κύκλος Συμμετοχών →'), JSON_UNESCAPED_UNICODE) ?> + `</a></div>`
                   + `<form method="post" class="m-0 p-0">`
                   + `<?= csrfField() ?>`
                   + `<input type="hidden" name="action" value="dismiss_help">`
@@ -1310,9 +1317,9 @@ function updateAlertBanner(alerts) {
         } else if (al.type === 'understaffed') {
             html += `<div class="alert alert-warning py-2 d-flex align-items-center gap-2">`
                   + `<i class="bi bi-exclamation-triangle-fill fs-5"></i>`
-                  + `<div><strong>${al.mission_title}</strong> — Κύκλος Συμμετοχών ${al.start_time}: `
-                  + `μόνο <strong>${al.approved}/${al.min}</strong> μέλη εγκεκριμένα!`
-                  + ` <a href="shift-view.php?id=${al.shift_id}" class="alert-link ms-2">Διαχείριση →</a></div></div>`;
+                  + `<div><strong>${al.mission_title}</strong> — ` + <?= json_encode(_t('Participation Round', 'Κύκλος Συμμετοχών'), JSON_UNESCAPED_UNICODE) ?> + ` ${al.start_time}: `
+                  + <?= json_encode(_t('only ', 'μόνο '), JSON_UNESCAPED_UNICODE) ?> + `<strong>${al.approved}/${al.min}</strong>` + <?= json_encode(_t(' members approved!', ' μέλη εγκεκριμένα!'), JSON_UNESCAPED_UNICODE) ?>
+                  + ` <a href="shift-view.php?id=${al.shift_id}" class="alert-link ms-2">` + <?= json_encode(_t('Manage →', 'Διαχείριση →'), JSON_UNESCAPED_UNICODE) ?> + `</a></div></div>`;
         }
     });
     banner.innerHTML = html;

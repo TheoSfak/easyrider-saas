@@ -10,7 +10,7 @@ requireLogin();
 requireModuleEnabled('inventory_nav_enabled');
 requireInventoryTables();
 if (isTraineeRescuer()) {
-    setFlash('error', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.');
+    setFlash('error', _t('You do not have access to this page.', 'Δεν έχετε πρόσβαση σε αυτή τη σελίδα.'));
     redirect('dashboard.php');
 }
 
@@ -51,17 +51,17 @@ $orgName = getSetting('org_name', 'EasyRide');
 
 // Active filters description
 $activeFilters = [];
-if ($statusLabel)   $activeFilters[] = 'Κατάσταση: ' . $statusLabel;
-if ($categoryName)  $activeFilters[] = 'Κατηγορία: ' . $categoryName;
-if ($search)        $activeFilters[] = 'Αναζήτηση: "' . h($search) . '"';
+if ($statusLabel)   $activeFilters[] = _t('Status: ', 'Κατάσταση: ') . $statusLabel;
+if ($categoryName)  $activeFilters[] = _t('Category: ', 'Κατηγορία: ') . $categoryName;
+if ($search)        $activeFilters[] = _t('Search: ', 'Αναζήτηση: ') . '"' . h($search) . '"';
 
 $printDate = date('d/m/Y H:i');
 ?><!DOCTYPE html>
-<html lang="el">
+<html lang="<?= app_lang() ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Λίστα Υλικών - <?= h($orgName) ?></title>
+    <title><?= _t('Inventory List', 'Λίστα Υλικών') ?> - <?= h($orgName) ?></title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -196,16 +196,16 @@ $printDate = date('d/m/Y H:i');
 
 <!-- Screen-only toolbar (hidden when printing) -->
 <div class="screen-notice">
-    <span>Προεπισκόπηση Εκτύπωσης &mdash; <?= $total ?> εγγραφές</span>
-    <button onclick="window.print()">&#128438; Εκτύπωση</button>
-    <button onclick="window.close()">&#10005; Κλείσιμο</button>
+    <span><?= _t('Print Preview', 'Προεπισκόπηση Εκτύπωσης') ?> &mdash; <?= $total ?> <?= _t('records', 'εγγραφές') ?></span>
+    <button onclick="window.print()">&#128438; <?= _t('Print', 'Εκτύπωση') ?></button>
+    <button onclick="window.close()">&#10005; <?= _t('Close', 'Κλείσιμο') ?></button>
 </div>
 
 <!-- Print header -->
 <div class="print-header" style="margin-top: 36px;">
     <div>
         <div class="org"><?= h($orgName) ?></div>
-        <div class="title">&#128230; Λίστα Υλικών &amp; Εξοπλισμού</div>
+        <div class="title">&#128230; <?= _t('Inventory & Equipment List', 'Λίστα Υλικών &amp; Εξοπλισμού') ?></div>
         <?php if ($activeFilters): ?>
             <div style="margin-top:4px;">
                 <?php foreach ($activeFilters as $f): ?>
@@ -215,25 +215,25 @@ $printDate = date('d/m/Y H:i');
         <?php endif; ?>
     </div>
     <div class="meta">
-        <div>Ημ/νία εκτύπωσης: <strong><?= $printDate ?></strong></div>
-        <div>Σύνολο εγγραφών: <strong><?= $total ?></strong></div>
-        <?php if (!$activeFilters): ?><div>Εμφανίζονται: Όλα τα υλικά</div><?php endif; ?>
+        <div><?= _t('Print date:', 'Ημ/νία εκτύπωσης:') ?> <strong><?= $printDate ?></strong></div>
+        <div><?= _t('Total records:', 'Σύνολο εγγραφών:') ?> <strong><?= $total ?></strong></div>
+        <?php if (!$activeFilters): ?><div><?= _t('Showing: All items', 'Εμφανίζονται: Όλα τα υλικά') ?></div><?php endif; ?>
     </div>
 </div>
 
 <?php if (empty($items)): ?>
-    <p style="margin-top:20px; color:#888; text-align:center;">Δεν βρέθηκαν υλικά με τα επιλεγμένα φίλτρα.</p>
+    <p style="margin-top:20px; color:#888; text-align:center;"><?= _t('No items found matching the selected filters.', 'Δεν βρέθηκαν υλικά με τα επιλεγμένα φίλτρα.') ?></p>
 <?php else: ?>
 <table>
     <thead>
         <tr>
             <th class="td-num">#</th>
             <th>Barcode</th>
-            <th>Όνομα</th>
-            <th>Κατηγορία</th>
-            <th>Τοποθεσία</th>
-            <th>Κατάσταση</th>
-            <th>Χρεωμένο σε</th>
+            <th><?= _t('Name', 'Όνομα') ?></th>
+            <th><?= _t('Category', 'Κατηγορία') ?></th>
+            <th><?= _t('Location', 'Τοποθεσία') ?></th>
+            <th><?= _t('Status', 'Κατάσταση') ?></th>
+            <th><?= _t('Checked Out To', 'Χρεωμένο σε') ?></th>
         </tr>
     </thead>
     <tbody>
@@ -271,8 +271,8 @@ $printDate = date('d/m/Y H:i');
 
 <!-- Footer -->
 <div class="print-footer">
-    <span><?= h($orgName) ?> &mdash; Λίστα Υλικών</span>
-    <span>Εκτυπώθηκε: <?= $printDate ?></span>
+    <span><?= h($orgName) ?> &mdash; <?= _t('Inventory List', 'Λίστα Υλικών') ?></span>
+    <span><?= _t('Printed:', 'Εκτυπώθηκε:') ?> <?= $printDate ?></span>
 </div>
 
 <script>

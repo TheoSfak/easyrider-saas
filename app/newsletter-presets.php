@@ -1,11 +1,11 @@
 <?php
 /**
- * EasyRide - Newsletter Content Presets (Πρότυπα Περιεχομένου)
+ * EasyRide - Newsletter Content Presets
  */
 require_once __DIR__ . '/bootstrap.php';
 requireRole([ROLE_SYSTEM_ADMIN]);
 
-$pageTitle = 'Πρότυπα Περιεχομένου';
+$pageTitle = _t('Content Presets', 'Πρότυπα Περιεχομένου');
 
 // Check if table exists (migration may not have run yet)
 $tableReady = (bool)dbFetchOne(
@@ -23,7 +23,7 @@ if ($tableReady && isPost()) {
         if ($preset) {
             dbExecute("DELETE FROM newsletter_presets WHERE id = ?", [$id]);
             logAudit('newsletter_preset_delete', 'newsletter_presets', $id);
-            setFlash('success', 'Το πρότυπο περιεχομένου διαγράφηκε.');
+            setFlash('success', _t('Content preset deleted.', 'Το πρότυπο περιεχομένου διαγράφηκε.'));
         }
         redirect('newsletter-presets.php');
     }
@@ -55,21 +55,21 @@ include __DIR__ . '/includes/header.php';
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <a href="newsletters.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Ενημερωτικά</a>
+        <a href="newsletters.php" class="text-muted text-decoration-none small"><i class="bi bi-arrow-left me-1"></i><?= _t('Newsletters', 'Ενημερωτικά') ?></a>
         <h1 class="h3 mb-0 mt-1"><i class="bi bi-file-earmark-text me-2 text-success"></i><?= h($pageTitle) ?></h1>
-        <p class="text-muted small mb-0">Έτοιμα κείμενα που φορτώνονται στον editor κατά τη δημιουργία newsletter</p>
+        <p class="text-muted small mb-0"><?= _t('Ready-made texts loaded into the editor when creating a newsletter', 'Έτοιμα κείμενα που φορτώνονται στον editor κατά τη δημιουργία newsletter') ?></p>
     </div>
     <a href="newsletter-preset-form.php" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i>Νέο Πρότυπο
+        <i class="bi bi-plus-lg me-1"></i><?= _t('New Preset', 'Νέο Πρότυπο') ?>
     </a>
 </div>
 
 <?= displayFlash() ?>
 
 <?php if (!$tableReady): ?>
-    <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>Ο πίνακας <code>newsletter_presets</code> δεν έχει δημιουργηθεί ακόμα. Η αυτόματη μετάβαση βάσης (migration) δεν έχει ολοκληρωθεί. Ελέγξτε τα migrations ή ανανεώστε τη σελίδα.</div>
+    <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i><?= _t('The <code>newsletter_presets</code> table has not been created yet. Automatic database migration has not completed. Please check migrations or refresh the page.', 'Ο πίνακας <code>newsletter_presets</code> δεν έχει δημιουργηθεί ακόμα. Η αυτόματη μετάβαση βάσης (migration) δεν έχει ολοκληρωθεί. Ελέγξτε τα migrations ή ανανεώστε τη σελίδα.') ?></div>
 <?php elseif (empty($presets)): ?>
-    <div class="alert alert-info">Δεν υπάρχουν πρότυπα περιεχομένου ακόμα. Δημιουργήστε ένα για να ξεκινήσετε.</div>
+    <div class="alert alert-info"><?= _t('No content presets yet. Create one to get started.', 'Δεν υπάρχουν πρότυπα περιεχομένου ακόμα. Δημιουργήστε ένα για να ξεκινήσετε.') ?></div>
 <?php else: ?>
 
 <div class="row g-4">
@@ -98,13 +98,13 @@ include __DIR__ . '/includes/header.php';
                 </div>
                 <div class="d-flex gap-1">
                     <a href="newsletter-preset-form.php?id=<?= $p['id'] ?>" class="btn btn-sm btn-outline-secondary flex-fill">
-                        <i class="bi bi-pencil me-1"></i>Επεξεργασία
+                        <i class="bi bi-pencil me-1"></i><?= _t('Edit', 'Επεξεργασία') ?>
                     </a>
-                    <form method="post" class="d-inline" onsubmit="return confirm('Διαγραφή του προτύπου \'<?= h($p['name']) ?>\';');">
+                    <form method="post" class="d-inline" onsubmit="return confirm(<?= h(json_encode(_t("Delete preset '" . $p['name'] . "'?", "Διαγραφή του προτύπου '" . $p['name'] . "';"))) ?>)">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="delete">
                         <input type="hidden" name="id" value="<?= $p['id'] ?>">
-                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Διαγραφή">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="<?= h(_t('Delete', 'Διαγραφή')) ?>">
                             <i class="bi bi-trash"></i>
                         </button>
                     </form>

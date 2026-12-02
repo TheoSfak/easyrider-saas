@@ -136,7 +136,7 @@ function subscriptionIrisReportPayment(int $userId): array {
         [$userId]
     );
     if (!$request) {
-        return ['success' => false, 'message' => 'Δεν βρέθηκε ενεργό αίτημα ανανέωσης.'];
+        return ['success' => false, 'message' => _t('No active renewal request found.', 'Δεν βρέθηκε ενεργό αίτημα ανανέωσης.')];
     }
 
     dbExecute(
@@ -149,8 +149,8 @@ function subscriptionIrisReportPayment(int $userId): array {
     foreach ($admins as $admin) {
         sendNotification(
             (int)$admin['id'],
-            'Αναφορά πληρωμής IRIS',
-            ($member['name'] ?? 'Μέλος') . ' ανέφερε πληρωμή IRIS ' . number_format((float)$request['total_amount'], 2) . '€.',
+            _t('IRIS Payment Report', 'Αναφορά πληρωμής IRIS'),
+            ($member['name'] ?? _t('Member', 'Μέλος')) . _t(' reported an IRIS payment of ', ' ανέφερε πληρωμή IRIS ') . number_format((float)$request['total_amount'], 2) . '€.',
             'info',
             'subscription_iris_reported',
             'subscriptions.php?iris_request=' . $request['id']
@@ -158,7 +158,7 @@ function subscriptionIrisReportPayment(int $userId): array {
         if (!empty($admin['email'])) {
             try {
                 sendNotificationEmail('subscription_iris_reported', $admin['email'], [
-                    'member_name' => $member['name'] ?? 'Μέλος',
+                    'member_name' => $member['name'] ?? _t('Member', 'Μέλος'),
                     'amount' => number_format((float)$request['total_amount'], 2),
                     'coverage_years' => $request['coverage_years'],
                 ]);
@@ -189,8 +189,8 @@ function subscriptionIrisMarkSeen(int $requestId, int $adminId): ?array {
     if ($member) {
         sendNotification(
             (int)$member['id'],
-            'Η πληρωμή IRIS εντοπίστηκε',
-            'Είδαμε την αναφορά πληρωμής IRIS σου, θα καταχωρηθεί σύντομα.',
+            _t('IRIS payment detected', 'Η πληρωμή IRIS εντοπίστηκε'),
+            _t('We received your IRIS payment report; it will be recorded shortly.', 'Είδαμε την αναφορά πληρωμής IRIS σου, θα καταχωρηθεί σύντομα.'),
             'success',
             'subscription_iris_confirmed',
             'profile.php'

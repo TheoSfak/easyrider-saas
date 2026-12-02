@@ -1,4 +1,5 @@
 function initRideReplayController(options) {
+    const __isEl = (typeof document !== 'undefined' && document.documentElement.lang === 'el');
     var modalEl = options.modalEl || null;
     var elIds = options.elIds;
     var getData = options.getData;
@@ -54,7 +55,7 @@ function initRideReplayController(options) {
                 mode: 'planned',
                 tracks: [{
                     id: 'route',
-                    label: 'Προγραμματισμένη διαδρομή',
+                    label: __isEl ? 'Προγραμματισμένη διαδρομή' : 'Planned route',
                     color: '#198754',
                     points: raw.points.map(function (p, index) {
                         return { lat: p[0], lng: p[1], ts: now + index };
@@ -100,21 +101,23 @@ function initRideReplayController(options) {
     }
 
     function formatKm(meters) {
-        return meters >= 1000
-            ? (meters / 1000).toFixed(1).replace('.', ',') + ' km'
-            : Math.round(meters) + ' m';
+        if (meters >= 1000) {
+            var km = (meters / 1000).toFixed(1);
+            return (__isEl ? km.replace('.', ',') : km) + ' km';
+        }
+        return Math.round(meters) + ' m';
     }
 
     function formatMinutes(minutes) {
         var rounded = Math.round(minutes);
         var hours = Math.floor(rounded / 60);
         var mins = rounded % 60;
-        return hours > 0 ? (hours + 'ω ' + mins + 'λ') : (mins + ' λεπτά');
+        return hours > 0 ? (hours + (__isEl ? 'ω ' : 'h ') + mins + (__isEl ? 'λ' : 'm')) : (mins + (__isEl ? ' λεπτά' : ' min'));
     }
 
     function formatClockFromTs(ts) {
         var date = new Date(ts * 1000);
-        return date.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        return date.toLocaleTimeString(__isEl ? 'el-GR' : 'en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
 
     function esc(value) {
@@ -318,7 +321,7 @@ function initRideReplayController(options) {
         if (!el) return;
         var events = (data.events || []).slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
         if (!events.length) {
-            el.innerHTML = '<div class="text-muted">Δεν καταγράφηκαν συμβάντα διαδρομής.</div>';
+            el.innerHTML = '<div class="text-muted">' + (__isEl ? 'Δεν καταγράφηκαν συμβάντα διαδρομής.' : 'No ride events recorded.') + '</div>';
             return;
         }
         el.innerHTML = '<div class="d-flex flex-column gap-1">'

@@ -44,7 +44,7 @@ function getFlash() {
  */
 function requireModuleEnabled($settingKey) {
     if (getSetting($settingKey, '0') !== '1') {
-        setFlash('warning', 'Αυτή η λειτουργία δεν είναι ενεργή.');
+        setFlash('warning', _t('This feature is not active.', 'Αυτή η λειτουργία δεν είναι ενεργή.'));
         redirect('dashboard.php');
     }
 }
@@ -185,7 +185,7 @@ function buildGcalLink(string $title, string $startTime, string $endTime, string
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
         . '&text=' . rawurlencode($title)
         . '&dates=' . date('Ymd\THis', strtotime($startTime)) . '/' . date('Ymd\THis', strtotime($endTime))
-        . '&details=' . rawurlencode('Κύκλος Συμμετοχών Λέσχης')
+        . '&details=' . rawurlencode(_t('Club Participation Round', 'Κύκλος Συμμετοχών Λέσχης'))
         . '&location=' . rawurlencode($location);
 }
 
@@ -255,10 +255,10 @@ function roleBadge($role) {
     ];
 
     $localizedRoles = [
-        ROLE_SYSTEM_ADMIN     => function_exists('__') ? __('role_system_admin') : 'System Admin',
-        ROLE_DEPARTMENT_ADMIN => function_exists('__') ? __('role_department_admin') : 'Section Admin',
-        ROLE_SHIFT_LEADER     => function_exists('__') ? __('role_shift_leader') : 'Ride Leader',
-        ROLE_MEMBER           => function_exists('__') ? __('role_member') : 'Member',
+        ROLE_SYSTEM_ADMIN     => _t('System Admin', 'Διαχειριστής Συστήματος'),
+        ROLE_DEPARTMENT_ADMIN => _t('Chapter Admin', 'Διαχειριστής Τμήματος'),
+        ROLE_SHIFT_LEADER     => _t('Road Captain', 'Road Captain'),
+        ROLE_MEMBER           => _t('Member', 'Μέλος'),
     ];
 
     $color = $colors[$role] ?? 'secondary';
@@ -284,7 +284,7 @@ function memberTypeBadge($type) {
 
 function positionBadge($name) {
     if (empty($name)) return '';
-    return ' <span class="badge" style="background-color:#6f42c1" title="Θέση στην ομάδα"><i class="bi bi-award-fill"></i> ' . h($name) . '</span>';
+    return ' <span class="badge" style="background-color:#6f42c1" title="' . h(_t('Team role', 'Θέση στην ομάδα')) . '"><i class="bi bi-award-fill"></i> ' . h($name) . '</span>';
 }
 
 /**
@@ -333,13 +333,13 @@ function csrfField() {
 function verifyCsrf() {
     // Block all writes during role preview mode
     if (function_exists('isPreviewMode') && isPreviewMode()) {
-        setFlash('error', 'Δεν μπορείτε να κάνετε αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.');
+        setFlash('error', _t('You cannot make changes while in role preview mode.', 'Δεν μπορείτε να κάνετε αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.'));
         redirect('dashboard.php');
     }
     $sessionToken = $_SESSION['csrf_token'] ?? '';
     $submittedToken = $_POST['csrf_token'] ?? '';
     if ($sessionToken === '' || !hash_equals($sessionToken, (string)$submittedToken)) {
-        setFlash('error', 'Μη έγκυρο αίτημα. Παρακαλώ δοκιμάστε ξανά.');
+        setFlash('error', _t('Invalid request. Please try again.', 'Μη έγκυρο αίτημα. Παρακαλώ δοκιμάστε ξανά.'));
         // Do NOT use HTTP_REFERER — it is attacker-controlled and enables open redirect
         redirect('dashboard.php');
     }
@@ -353,7 +353,7 @@ function verifyCsrfAjax(): void {
     if (function_exists('isPreviewMode') && isPreviewMode()) {
         http_response_code(403);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'error' => 'Δεν επιτρέπονται αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'error' => _t('Changes are not allowed during role preview mode.', 'Δεν επιτρέπονται αλλαγές κατά τη διάρκεια προεπισκόπησης ρόλου.')], JSON_UNESCAPED_UNICODE);
         exit;
     }
     $sessionToken = $_SESSION['csrf_token'] ?? '';
@@ -369,7 +369,7 @@ function verifyCsrfAjax(): void {
     if ($sessionToken === '' || !hash_equals($sessionToken, (string)$submittedToken)) {
         http_response_code(403);
         header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['ok' => false, 'error' => 'Μη έγκυρο αίτημα (CSRF). Ανανεώστε τη σελίδα.'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok' => false, 'error' => _t('Invalid request (CSRF). Please refresh the page.', 'Μη έγκυρο αίτημα (CSRF). Ανανεώστε τη σελίδα.')], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }
@@ -471,7 +471,7 @@ function paginationLinks($pagination, $baseUrl = null) {
     unset($params['page']);
     $base = '?' . ($params ? http_build_query($params) . '&' : '');
 
-    $html  = '<nav aria-label="Σελιδοποίηση"><ul class="pagination justify-content-center">';
+    $html  = '<nav aria-label="' . h(_t('Pagination', 'Σελιδοποίηση')) . '"><ul class="pagination justify-content-center">';
 
     // Previous
     if ($pagination['has_prev']) {
@@ -615,57 +615,72 @@ function appBaseUrl(): string {
 /**
  * Input validation helpers
  */
-function validateRequired($value, $fieldName = 'Πεδίο') {
+function validateRequired($value, $fieldName = null) {
+    if ($fieldName === null) {
+        $fieldName = _t('Field', 'Πεδίο');
+    }
     if (empty($value)) {
-        return "$fieldName είναι υποχρεωτικό";
+        return _t($fieldName . ' is required', "$fieldName είναι υποχρεωτικό");
     }
     return null;
 }
 
 function validateEmail($email) {
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        return "Μη έγκυρη διεύθυνση email";
+        return _t('Invalid email address', 'Μη έγκυρη διεύθυνση email');
     }
     return null;
 }
 
-function validateLength($value, $min, $max, $fieldName = 'Πεδίο') {
+function validateLength($value, $min, $max, $fieldName = null) {
+    if ($fieldName === null) {
+        $fieldName = _t('Field', 'Πεδίο');
+    }
     $len = mb_strlen($value);
     if ($len < $min) {
-        return "$fieldName πρέπει να είναι τουλάχιστον $min χαρακτήρες";
+        return _t($fieldName . ' must be at least ' . $min . ' characters', "$fieldName πρέπει να είναι τουλάχιστον $min χαρακτήρες");
     }
     if ($len > $max) {
-        return "$fieldName δεν μπορεί να υπερβαίνει τους $max χαρακτήρες";
+        return _t($fieldName . ' cannot exceed ' . $max . ' characters', "$fieldName δεν μπορεί να υπερβαίνει τους $max χαρακτήρες");
     }
     return null;
 }
 
-function validateNumber($value, $min = null, $max = null, $fieldName = 'Πεδίο') {
+function validateNumber($value, $min = null, $max = null, $fieldName = null) {
+    if ($fieldName === null) {
+        $fieldName = _t('Field', 'Πεδίο');
+    }
     if (!is_numeric($value)) {
-        return "$fieldName πρέπει να είναι αριθμός";
+        return _t($fieldName . ' must be a number', "$fieldName πρέπει να είναι αριθμός");
     }
     $num = (float)$value;
     if ($min !== null && $num < $min) {
-        return "$fieldName πρέπει να είναι τουλάχιστον $min";
+        return _t($fieldName . ' must be at least ' . $min, "$fieldName πρέπει να είναι τουλάχιστον $min");
     }
     if ($max !== null && $num > $max) {
-        return "$fieldName δεν μπορεί να υπερβαίνει το $max";
+        return _t($fieldName . ' cannot exceed ' . $max, "$fieldName δεν μπορεί να υπερβαίνει το $max");
     }
     return null;
 }
 
-function validateDate($date, $fieldName = 'Ημερομηνία') {
+function validateDate($date, $fieldName = null) {
+    if ($fieldName === null) {
+        $fieldName = _t('Date', 'Ημερομηνία');
+    }
     $d = DateTime::createFromFormat('Y-m-d', $date);
     if (!$d || $d->format('Y-m-d') !== $date) {
-        return "$fieldName δεν είναι έγκυρη";
+        return _t($fieldName . ' is not valid', "$fieldName δεν είναι έγκυρη");
     }
     return null;
 }
 
-function validateDateTime($datetime, $fieldName = 'Ημερομηνία/Ώρα') {
+function validateDateTime($datetime, $fieldName = null) {
+    if ($fieldName === null) {
+        $fieldName = _t('Date/Time', 'Ημερομηνία/Ώρα');
+    }
     $d = DateTime::createFromFormat('Y-m-d H:i', $datetime);
     if (!$d || $d->format('Y-m-d H:i') !== $datetime) {
-        return "$fieldName δεν είναι έγκυρη";
+        return _t($fieldName . ' is not valid', "$fieldName δεν είναι έγκυρη");
     }
     return null;
 }
@@ -691,7 +706,7 @@ function validateFields($validations) {
 function getSettings() {
     $defaults = [
         'app_name' => 'EasyRide',
-        'app_description' => 'Σύστημα Διαχείρισης Μελών',
+        'app_description' => _t('Member Management System', 'Σύστημα Διαχείρισης Μελών'),
         'app_logo' => '',
         'admin_email' => '',
         'timezone' => 'Europe/Athens',

@@ -191,7 +191,7 @@ function sendEmail(string $to, string $subject, string $htmlBody, ?string $fromN
     $smtp = getSmtpSettings();
     
     if (empty($smtp['host']) || empty($smtp['from_email'])) {
-        $result = ['success' => false, 'message' => 'Οι ρυθμίσεις SMTP δεν έχουν οριστεί'];
+        $result = ['success' => false, 'message' => _t('SMTP settings are not configured', 'Οι ρυθμίσεις SMTP δεν έχουν οριστεί')];
         logEmail($to, $subject, $result, $notificationCode);
         return $result;
     }
@@ -220,7 +220,7 @@ function sendEmail(string $to, string $subject, string $htmlBody, ?string $fromN
     
     $result = [
         'success' => $success,
-        'message' => $success ? 'Το email στάλθηκε' : 'Αποτυχία αποστολής'
+        'message' => $success ? _t('Email sent', 'Το email στάλθηκε') : _t('Sending failed', 'Αποτυχία αποστολής')
     ];
     logEmail($to, $subject, $result, $notificationCode);
     return $result;
@@ -267,7 +267,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         }
         
         if (!$socket) {
-            throw new Exception("Σύνδεση απέτυχε: $errstr ($errno)");
+            throw new Exception(_t("Connection failed: $errstr ($errno)", "Σύνδεση απέτυχε: $errstr ($errno)"));
         }
         
         // Read greeting (may be multi-line, e.g. Exim)
@@ -276,7 +276,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
             $response = $line;
             $log[] = "S: " . trim($line);
             if (substr($line, 0, 3) !== '220') {
-                throw new Exception("Μη αναμενόμενη απάντηση: $line");
+                throw new Exception(_t("Unexpected response: $line", "Μη αναμενόμενη απάντηση: $line"));
             }
             // Last line of multi-line response has space at position 3 (not '-')
             if (substr($line, 3, 1) === ' ' || substr($line, 3, 1) === "\r" || strlen(trim($line)) === 3) break;
@@ -303,12 +303,12 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
             $log[] = "S: " . trim($response);
             
             if (substr($response, 0, 3) !== '220') {
-                throw new Exception("STARTTLS απέτυχε: $response");
+                throw new Exception(_t("STARTTLS failed: $response", "STARTTLS απέτυχε: $response"));
             }
             
             // Enable TLS
             if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new Exception("Αποτυχία ενεργοποίησης TLS");
+                throw new Exception(_t('Failed to enable TLS', 'Αποτυχία ενεργοποίησης TLS'));
             }
             
             // EHLO again after TLS
@@ -328,7 +328,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
             $log[] = "S: " . trim($response);
             
             if (substr($response, 0, 3) !== '334') {
-                throw new Exception("AUTH LOGIN απέτυχε: $response");
+                throw new Exception(_t("AUTH LOGIN failed: $response", "AUTH LOGIN απέτυχε: $response"));
             }
             
             // Username
@@ -344,7 +344,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
             $log[] = "S: " . trim($response);
             
             if (substr($response, 0, 3) !== '235') {
-                throw new Exception("Αποτυχία πιστοποίησης: $response");
+                throw new Exception(_t("Authentication failed: $response", "Αποτυχία πιστοποίησης: $response"));
             }
         }
         
@@ -354,7 +354,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         $response = fgets($socket, 515);
         $log[] = "S: " . trim($response);
         if (substr($response, 0, 3) !== '250') {
-            throw new Exception("MAIL FROM απέτυχε: $response");
+            throw new Exception(_t("MAIL FROM failed: $response", "MAIL FROM απέτυχε: $response"));
         }
         
         // RCPT TO
@@ -363,7 +363,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         $response = fgets($socket, 515);
         $log[] = "S: " . trim($response);
         if (substr($response, 0, 3) !== '250' && substr($response, 0, 3) !== '251') {
-            throw new Exception("RCPT TO απέτυχε: $response");
+            throw new Exception(_t("RCPT TO failed: $response", "RCPT TO απέτυχε: $response"));
         }
         
         // DATA
@@ -372,7 +372,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         $response = fgets($socket, 515);
         $log[] = "S: " . trim($response);
         if (substr($response, 0, 3) !== '354') {
-            throw new Exception("DATA απέτυχε: $response");
+            throw new Exception(_t("DATA failed: $response", "DATA απέτυχε: $response"));
         }
         
         // Build message with proper headers for Yahoo/Gmail/Outlook compatibility
@@ -420,7 +420,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         $response = fgets($socket, 515);
         $log[] = "S: " . trim($response);
         if (substr($response, 0, 3) !== '250') {
-            throw new Exception("Αποστολή απέτυχε: $response");
+            throw new Exception(_t("Sending failed: $response", "Αποστολή απέτυχε: $response"));
         }
         
         // QUIT
@@ -431,7 +431,7 @@ function sendSmtpEmail(string $to, string $subject, string $htmlBody, array $smt
         
         return [
             'success' => true,
-            'message' => 'Το email στάλθηκε επιτυχώς',
+            'message' => _t('Email sent successfully', 'Το email στάλθηκε επιτυχώς'),
             'log' => $log
         ];
         
@@ -455,22 +455,22 @@ function sendTestEmail(string $to): array {
     $smtp = getSmtpSettings();
     $appName = dbFetchValue("SELECT setting_value FROM settings WHERE setting_key = 'app_name'") ?? APP_NAME;
     
-    $subject = "Δοκιμαστικό Email - $appName";
+    $subject = _t("Test Email - $appName", "Δοκιμαστικό Email - $appName");
     $body = '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <div style="background: #3498db; color: white; padding: 20px; text-align: center;">
             <h1>' . h($appName) . '</h1>
         </div>
         <div style="padding: 30px; background: #fff;">
-            <h2>Δοκιμαστικό Email</h2>
-            <p>Αυτό είναι ένα δοκιμαστικό email για να επιβεβαιωθεί ότι οι ρυθμίσεις SMTP είναι σωστές.</p>
-            <p><strong>Ρυθμίσεις:</strong></p>
+            <h2>' . _t('Test Email', 'Δοκιμαστικό Email') . '</h2>
+            <p>' . _t('This is a test email to confirm that your SMTP settings are correct.', 'Αυτό είναι ένα δοκιμαστικό email για να επιβεβαιωθεί ότι οι ρυθμίσεις SMTP είναι σωστές.') . '</p>
+            <p><strong>' . _t('Settings:', 'Ρυθμίσεις:') . '</strong></p>
             <ul>
                 <li>SMTP Host: ' . h($smtp['host']) . '</li>
                 <li>Port: ' . h($smtp['port']) . '</li>
                 <li>Encryption: ' . h($smtp['encryption']) . '</li>
                 <li>From: ' . h($smtp['from_email']) . '</li>
             </ul>
-            <p>Αν λάβατε αυτό το email, οι ρυθμίσεις είναι σωστές! ✓</p>
+            <p>' . _t('If you received this email, the settings are correct! ✓', 'Αν λάβατε αυτό το email, οι ρυθμίσεις είναι σωστές! ✓') . '</p>
         </div>
         <div style="padding: 15px; background: #f8f9fa; text-align: center; font-size: 12px; color: #666;">
             ' . h($appName) . ' - ' . date('d/m/Y H:i:s') . '
@@ -488,21 +488,21 @@ function sendNotificationEmail(string $notificationCode, string $to, array $vari
     // Check if notification is globally enabled by admin
     $setting = getNotificationSetting($notificationCode);
     if (!$setting || !$setting['email_enabled']) {
-        return ['success' => false, 'message' => 'Η ειδοποίηση δεν είναι ενεργοποιημένη'];
+        return ['success' => false, 'message' => _t('Notification is not enabled', 'Η ειδοποίηση δεν είναι ενεργοποιημένη')];
     }
     
     // Check per-user email preference (skip for non-configurable codes)
     if (!in_array($notificationCode, NON_CONFIGURABLE_NOTIFICATIONS)) {
         $recipientUser = dbFetchOne("SELECT id FROM users WHERE email = ? AND deleted_at IS NULL", [$to]);
         if ($recipientUser && !isUserNotifEnabled((int)$recipientUser['id'], $notificationCode, 'email')) {
-            return ['success' => false, 'message' => 'Ο χρήστης έχει απενεργοποιήσει αυτή την ειδοποίηση'];
+            return ['success' => false, 'message' => _t('User has disabled this notification', 'Ο χρήστης έχει απενεργοποιήσει αυτή την ειδοποίηση')];
         }
     }
     
     // Get template
     $template = getEmailTemplate($setting['template_code'] ?? $notificationCode);
     if (!$template) {
-        return ['success' => false, 'message' => 'Δεν βρέθηκε το template'];
+        return ['success' => false, 'message' => _t('Template not found', 'Δεν βρέθηκε το template')];
     }
     
     // Add default variables (using getSetting() which is cached per request — zero extra queries)
