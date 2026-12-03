@@ -124,8 +124,35 @@ function requireInventoryTables() {
 }
 
 // =============================================
-// STATUS BADGE HELPERS
+// STATUS BADGE HELPERS (DYNAMICALLY LOCALIZED)
 // =============================================
+
+function getLocalizedInventoryStatusLabels(): array {
+    return [
+        'available'   => _t('Available', 'Διαθέσιμο'),
+        'booked'      => _t('Checked Out', 'Χρεωμένο'),
+        'maintenance' => _t('Maintenance', 'Συντήρηση'),
+        'damaged'     => _t('Damaged', 'Χαλασμένο'),
+    ];
+}
+
+function getLocalizedBookingStatusLabels(): array {
+    return [
+        'active'   => _t('Active', 'Ενεργή'),
+        'overdue'  => _t('Overdue', 'Εκπρόθεσμη'),
+        'returned' => _t('Returned', 'Επιστράφηκε'),
+        'lost'     => _t('Lost', 'Χαμένο'),
+    ];
+}
+
+function getLocalizedNotePriorityLabels(): array {
+    return [
+        'low'    => _t('Low', 'Χαμηλή'),
+        'medium' => _t('Medium', 'Μεσαία'),
+        'high'   => _t('High', 'Υψηλή'),
+        'urgent' => _t('Urgent', 'Επείγον'),
+    ];
+}
 
 /**
  * Render Bootstrap badge for inventory item status
@@ -137,7 +164,8 @@ function inventoryStatusBadge($status) {
         'maintenance' => 'warning',
         'damaged'     => 'danger',
     ];
-    $label = INVENTORY_STATUS_LABELS[$status] ?? $status;
+    $labels = getLocalizedInventoryStatusLabels();
+    $label = $labels[$status] ?? (INVENTORY_STATUS_LABELS[$status] ?? $status);
     $color = $colors[$status] ?? 'secondary';
     return '<span class="badge bg-' . $color . '">' . h($label) . '</span>';
 }
@@ -152,7 +180,8 @@ function bookingStatusBadge($status) {
         'returned' => 'success',
         'lost'     => 'dark',
     ];
-    $label = BOOKING_STATUS_LABELS[$status] ?? $status;
+    $labels = getLocalizedBookingStatusLabels();
+    $label = $labels[$status] ?? (BOOKING_STATUS_LABELS[$status] ?? $status);
     $color = $colors[$status] ?? 'secondary';
     return '<span class="badge bg-' . $color . '">' . h($label) . '</span>';
 }
@@ -167,7 +196,8 @@ function notePriorityBadge($priority) {
         'high'   => 'warning',
         'urgent' => 'danger',
     ];
-    $label = NOTE_PRIORITY_LABELS[$priority] ?? $priority;
+    $labels = getLocalizedNotePriorityLabels();
+    $label = $labels[$priority] ?? (NOTE_PRIORITY_LABELS[$priority] ?? $priority);
     $color = $colors[$priority] ?? 'secondary';
     return '<span class="badge bg-' . $color . '">' . h($label) . '</span>';
 }

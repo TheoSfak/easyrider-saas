@@ -167,11 +167,16 @@ function initRiderCalculator() {
     const targetId = chosen.dataset.plan;
     const planLabel = chosen.querySelector('.card-plan-name')?.textContent?.trim() || targetId;
 
-    valDisplay.textContent = `${val.toLocaleString()} Members`;
+    const isEl = document.documentElement.lang === 'el';
+    valDisplay.textContent = `${val.toLocaleString()} ${isEl ? 'Μέλη' : 'Members'}`;
     if (recBadge) {
       recBadge.innerHTML = val > scaleMin
-        ? `Scale tier (${effMax.toLocaleString()} active members): <strong>${planLabel} Scale (€${effPrice}/mo)</strong>`
-        : `Recommended for ${val.toLocaleString()} active members: <strong>${planLabel} (€${effPrice}/mo)</strong>`;
+        ? (isEl
+            ? `Κλιμάκωση (${effMax.toLocaleString()} ενεργά μέλη): <strong>${planLabel} Scale (€${effPrice}/μήνα)</strong>`
+            : `Scale tier (${effMax.toLocaleString()} active members): <strong>${planLabel} Scale (€${effPrice}/mo)</strong>`)
+        : (isEl
+            ? `Προτεινόμενο για ${val.toLocaleString()} ενεργά μέλη: <strong>${planLabel} (€${effPrice}/μήνα)</strong>`
+            : `Recommended for ${val.toLocaleString()} active members: <strong>${planLabel} (€${effPrice}/mo)</strong>`);
     }
 
     cards.forEach((card) => {
@@ -241,12 +246,13 @@ let customStackState = {
   modules: new Set(['live_radar'])
 };
 
+const __appIsEl = () => document.documentElement.lang === 'el';
 const MODULE_NAMES = {
-  radar: 'Live Ride Radar (+€15)',
-  academy: 'Rider Academy (+€10)',
-  treasury: 'Treasury & IRIS (+€10)',
-  inventory: 'Club Inventory (+€8)',
-  domain: 'Custom Domain (+€15)'
+  radar: __appIsEl() ? 'Live Ραντάρ (+€15)' : 'Live Ride Radar (+€15)',
+  academy: __appIsEl() ? 'Ακαδημία Αναβατών (+€10)' : 'Rider Academy (+€10)',
+  treasury: __appIsEl() ? 'Ταμείο & IRIS (+€10)' : 'Treasury & IRIS (+€10)',
+  inventory: __appIsEl() ? 'Αποθήκη Λέσχης (+€8)' : 'Club Inventory (+€8)',
+  domain: __appIsEl() ? 'Προσωπικό Domain (+€15)' : 'Custom Domain (+€15)'
 };
 
 function initModularStackBuilder() {
@@ -289,11 +295,12 @@ function initModularStackBuilder() {
       }
     });
 
+    const isEl = __appIsEl();
     if (sumBaseName) sumBaseName.textContent = customStackState.baseName;
-    if (sumBasePrice) sumBasePrice.textContent = `€${customStackState.basePrice} / month`;
-    if (sumAddonsCount) sumAddonsCount.textContent = `${customStackState.modules.size} Active`;
+    if (sumBasePrice) sumBasePrice.textContent = `€${customStackState.basePrice} / ${isEl ? 'μήνα' : 'month'}`;
+    if (sumAddonsCount) sumAddonsCount.textContent = `${customStackState.modules.size} ${isEl ? 'Ενεργά' : 'Active'}`;
     if (sumPillList) sumPillList.innerHTML = selectedPills.join(' ');
-    if (totalPriceEl) totalPriceEl.innerHTML = `€${total}<span style="font-size:0.9rem; color:var(--text-muted); font-family:sans-serif;">/mo</span>`;
+    if (totalPriceEl) totalPriceEl.innerHTML = `€${total}<span style="font-size:0.9rem; color:var(--text-muted); font-family:sans-serif;">/${isEl ? 'μήνα' : 'mo'}</span>`;
   }
 
   // Base plan dropdown change
@@ -952,9 +959,10 @@ function initAdminPreview() {
   if (graceInput && graceDaysBadge) {
     graceInput.addEventListener('input', (e) => {
       const days = parseInt(e.target.value, 10) || 0;
-      graceDaysBadge.textContent = `${days} Days`;
+      const isEl = __appIsEl();
+      graceDaysBadge.textContent = `${days} ${isEl ? 'Ημέρες' : 'Days'}`;
       if (demoTableStatus) {
-        demoTableStatus.innerHTML = `<span class="status-badge status-grace">Grace Period (${days}d remaining)</span>`;
+        demoTableStatus.innerHTML = `<span class="status-badge status-grace">${isEl ? `Περίοδος Χάριτος (${days}ημ.)` : `Grace Period (${days}d remaining)`}</span>`;
       }
     });
   }
@@ -978,14 +986,15 @@ function initAdminPreview() {
       if (tagsContainer) {
         const radarTag = tagsContainer.querySelector('.t-tag:nth-child(2)');
         if (radarTag) {
+          const isEl = __appIsEl();
           if (radarTag.classList.contains('active')) {
             radarTag.classList.remove('active');
             radarTag.style.opacity = '0.35';
-            btn.textContent = 'Enable Radar';
+            btn.textContent = isEl ? 'Ενεργοποίηση Ραντάρ' : 'Enable Radar';
           } else {
             radarTag.classList.add('active');
             radarTag.style.opacity = '1';
-            btn.textContent = 'Edit Modules';
+            btn.textContent = isEl ? 'Επεξεργασία Υποσυστημάτων' : 'Edit Modules';
           }
         }
       }
@@ -1016,11 +1025,14 @@ function initCheckoutModal() {
 
   function updateScaleBadge(maxMembersVal, optMaxMembers) {
     if (!scaleBadge) return;
+    const isEl = __appIsEl();
     const m = parseInt(maxMembersVal || '0', 10);
     const o = parseInt(optMaxMembers || '0', 10);
     if (m > o && m > 0) {
       scaleBadge.style.display = 'block';
-      scaleBadge.textContent = `🎚️ Scale Capacity Selected: Up to ${m.toLocaleString()} active members`;
+      scaleBadge.textContent = isEl
+        ? `🎚️ Επιλεγμένη Κλιμάκωση: Έως ${m.toLocaleString()} ενεργά μέλη`
+        : `🎚️ Scale Capacity Selected: Up to ${m.toLocaleString()} active members`;
     } else {
       scaleBadge.style.display = 'none';
       scaleBadge.textContent = '';
@@ -1028,15 +1040,16 @@ function initCheckoutModal() {
   }
 
   function updatePlanUI(plan) {
+    const isEl = __appIsEl();
     const opt = planSelect ? Array.from(planSelect.options).find(o => o.value === plan) : null;
     const isFree = opt && parseFloat(opt.dataset.price || '1') === 0;
     const gpsPrice = gpsSelect ? parseFloat(gpsSelect.selectedOptions[0]?.dataset?.price || '0') : 0;
     if (isFree && gpsPrice === 0) {
       if (paymentOptions) paymentOptions.style.display = 'none';
-      if (submitBtn) submitBtn.textContent = 'Create Instant Club';
+      if (submitBtn) submitBtn.textContent = isEl ? 'Δημιουργία Δωρεάν Λέσχης' : 'Create Instant Club';
     } else {
       if (paymentOptions) paymentOptions.style.display = 'grid';
-      if (submitBtn) submitBtn.textContent = 'Create Club & Start Instance';
+      if (submitBtn) submitBtn.textContent = isEl ? 'Δημιουργία Λέσχης & Εκκίνηση' : 'Create Club & Start Instance';
     }
   }
 
@@ -1152,9 +1165,11 @@ function initCheckoutModal() {
         });
 
         const data = await response.json();
+        const isEl = __appIsEl();
+        const cycleLabel = (cycle === 'annual') ? (isEl ? 'Ετήσιο' : 'annual') : (isEl ? 'Μηνιαίο' : 'monthly');
 
         if (data.status === 'error') {
-          alert('Provisioning Error: ' + data.message);
+          alert((isEl ? 'Σφάλμα Δημιουργίας: ' : 'Provisioning Error: ') + data.message);
           formWrap.style.display = 'block';
           provView.classList.remove('active');
           return;
@@ -1168,19 +1183,19 @@ function initCheckoutModal() {
           return `
             <div style="font-size:1.18rem; color:var(--success); font-weight:800; margin-bottom:10px;">${headline}</div>
             <div style="background:#090b0e; border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:14px; margin-bottom:16px; text-align:left; font-size:0.85rem; line-height:1.6;">
-              <div>🛡️ <strong>Instance:</strong> <code>${rootDomain}/${slug}</code></div>
+              <div>🛡️ <strong>${isEl ? 'Διεύθυνση:' : 'Instance:'}</strong> <code>${rootDomain}/${slug}</code></div>
               <div>👤 <strong>Road Captain:</strong> <code>${adminEmail}</code></div>
-              ${tempPass ? `<div>🔑 <strong>Temp Password:</strong> <code>${tempPass}</code></div>` : ''}
+              ${tempPass ? `<div>🔑 <strong>${isEl ? 'Προσωρινός Κωδικός:' : 'Temp Password:'}</strong> <code>${tempPass}</code></div>` : ''}
             </div>
             <div style="display:flex; flex-direction:column; gap:10px;">
               <a href="${magicUrl}" target="_blank" class="btn btn-primary" style="width:100%; font-size:1rem; padding:12px;">
-                🚀 Log In to Club App Now &rarr;
+                🚀 ${isEl ? 'Άμεση Είσοδος στην Εφαρμογή Λέσχης' : 'Log In to Club App Now'} &rarr;
               </a>
               <a href="${clubUrl}" target="_blank" class="btn btn-secondary btn-sm" style="width:100%;">
-                🌐 Open Folder URL (${rootDomain}/${slug})
+                🌐 ${isEl ? 'Άνοιγμα URL Φακέλου' : 'Open Folder URL'} (${rootDomain}/${slug})
               </a>
               <a href="${billUrl}" target="_blank" class="btn btn-secondary btn-sm" style="width:100%; opacity:0.85;">
-                ⚙️ Club Settings &amp; Billing
+                ⚙️ ${isEl ? 'Ρυθμίσεις Λέσχης &amp; Χρέωση' : 'Club Settings &amp; Billing'}
               </a>
             </div>
           `;
@@ -1188,25 +1203,25 @@ function initCheckoutModal() {
 
         // CASE A: Instant Free Tier (€0)
         if (data.type === 'free_instant') {
-          if (s1) { s1.className = 'step-item done'; s1.innerHTML = `✓ Private Club Vault Initialized`; }
-          if (s2) { s2.className = 'step-item done'; s2.innerHTML = `✓ Ride Mode, Routes &amp; Road Captain Activated`; }
-          if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ Active Features: <strong>[${data.details.modules.join(', ')}]</strong>`; }
-          if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ Officer Admin: <code>${adminEmail}</code> (Pass: <code>${data.details.admin_temp_pass}</code>)`; }
+          if (s1) { s1.className = 'step-item done'; s1.innerHTML = `✓ ${isEl ? 'Η ιδιωτική βάση λέσχης αρχικοποιήθηκε' : 'Private Club Vault Initialized'}`; }
+          if (s2) { s2.className = 'step-item done'; s2.innerHTML = `✓ ${isEl ? 'Ενεργοποίηση Ride Mode, Διαδρομών &amp; Road Captain' : 'Ride Mode, Routes &amp; Road Captain Activated'}`; }
+          if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Ενεργά Υποσυστήματα:' : 'Active Features:'} <strong>[${data.details.modules.join(', ')}]</strong>`; }
+          if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Διαχειριστής:' : 'Officer Admin:'} <code>${adminEmail}</code> (${isEl ? 'Κωδ:' : 'Pass:'} <code>${data.details.admin_temp_pass}</code>)`; }
 
           const spinner = document.querySelector('.spinner-wrap');
           if (spinner) spinner.style.display = 'none';
           if (successBox) {
             successBox.style.display = 'block';
-            successBox.innerHTML = renderProvisionedCard('🎉 Your Free Club Instance is Live!', data.details);
+            successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Η Δωρεάν Λέσχη σας είναι Ενεργή!' : '🎉 Your Free Club Instance is Live!', data.details);
           }
           return;
         }
 
         // CASE B: Paid Plan (Apple Pay / Google Pay / PayPal / Stripe / Bank Deposit / IRIS)
         if (data.status === 'checkout_ready') {
-          if (s1) { s1.className = 'step-item done'; s1.innerHTML = `✓ Subscription Session Created: <strong>€${data.amount_eur}</strong> (${cycle})`; }
-          if (s2) { s2.className = 'step-item done'; s2.innerHTML = `✓ Selected Gateway: <strong>${gateway.toUpperCase()}</strong>`; }
-          if (s3) { s3.className = 'step-item current'; s3.innerHTML = `● Awaiting Payment Confirmation...`; }
+          if (s1) { s1.className = 'step-item done'; s1.innerHTML = `✓ ${isEl ? 'Δημιουργία Συνεδρίας Συνδρομής:' : 'Subscription Session Created:'} <strong>€${data.amount_eur}</strong> (${cycleLabel})`; }
+          if (s2) { s2.className = 'step-item done'; s2.innerHTML = `✓ ${isEl ? 'Επιλεγμένη Πύλη:' : 'Selected Gateway:'} <strong>${gateway.toUpperCase()}</strong>`; }
+          if (s3) { s3.className = 'step-item current'; s3.innerHTML = `● ${isEl ? 'Αναμονή Επιβεβαίωσης Πληρωμής...' : 'Awaiting Payment Confirmation...'}`; }
 
           const spinner = document.querySelector('.spinner-wrap');
           if (spinner) spinner.style.display = 'none';
@@ -1215,23 +1230,23 @@ function initCheckoutModal() {
             successBox.style.display = 'block';
 
             if (gateway === 'bank_deposit') {
-              if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ Bank Deposit Reference Issued: <strong>${data.order_ref}</strong>`; }
-              if (s4) { s4.className = 'step-item current'; s4.innerHTML = `● Awaiting Bank Transfer Clearance`; }
+              if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Εκδόθηκε Κωδικός Τραπεζικής Κατάθεσης:' : 'Bank Deposit Reference Issued:'} <strong>${data.order_ref}</strong>`; }
+              if (s4) { s4.className = 'step-item current'; s4.innerHTML = `● ${isEl ? 'Αναμονή Επιβεβαίωσης Εμβάσματος' : 'Awaiting Bank Transfer Clearance'}`; }
 
               successBox.innerHTML = `
                 <div style="background:#090b0e; border:1px solid rgba(245,158,11,0.4); border-radius:14px; padding:18px; margin-bottom:14px; text-align:left; font-size:0.86rem; line-height:1.65;">
-                  <div style="font-weight:800; color:var(--accent-amber); font-size:1rem; margin-bottom:10px;">🏦 Bank Deposit (IBAN / Wire Instructions)</div>
-                  <div><strong>Beneficiary:</strong> ${data.account_holder}</div>
-                  <div><strong>Bank:</strong> ${data.bank_name}</div>
+                  <div style="font-weight:800; color:var(--accent-amber); font-size:1rem; margin-bottom:10px;">🏦 ${isEl ? 'Τραπεζική Κατάθεση (Στοιχεία IBAN)' : 'Bank Deposit (IBAN / Wire Instructions)'}</div>
+                  <div><strong>${isEl ? 'Δικαιούχος:' : 'Beneficiary:'}</strong> ${data.account_holder}</div>
+                  <div><strong>${isEl ? 'Τράπεζα:' : 'Bank:'}</strong> ${data.bank_name}</div>
                   <div><strong>IBAN:</strong> <code style="color:#fff;">${data.iban}</code></div>
                   <div><strong>BIC / SWIFT:</strong> <code>${data.bic}</code></div>
-                  <div><strong>Amount:</strong> <strong style="color:var(--success);">€${data.amount_eur}</strong> (${data.cycle})</div>
-                  <div><strong>Required Reference:</strong> <code style="color:var(--accent-amber); font-weight:700;">${data.order_ref}</code></div>
+                  <div><strong>${isEl ? 'Ποσό:' : 'Amount:'}</strong> <strong style="color:var(--success);">€${data.amount_eur}</strong> (${cycleLabel})</div>
+                  <div><strong>${isEl ? 'Αιτιολογία Κατάθεσης:' : 'Required Reference:'}</strong> <code style="color:var(--accent-amber); font-weight:700;">${data.order_ref}</code></div>
                   <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:12px 0;">
-                  <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">Optional: Paste your transfer transaction ID / sender note</label>
+                  <label style="display:block; font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">${isEl ? 'Προαιρετικά: Εισάγετε τον κωδικό συναλλαγής / σημείωση εμβάσματος' : 'Optional: Paste your transfer transaction ID / sender note'}</label>
                   <div style="display:flex; gap:8px;">
-                    <input type="text" id="depositNoteInput" placeholder="e.g. Sent from Eurobank Ref #9921" style="flex:1; background:#121620; border:1px solid rgba(255,255,255,0.14); color:#fff; padding:8px 10px; border-radius:8px; font-size:0.84rem;">
-                    <button type="button" class="btn btn-primary btn-sm" id="btnSubmitDepositNote">Notify Admin</button>
+                    <input type="text" id="depositNoteInput" placeholder="${isEl ? 'π.χ. Έμβασμα Eurobank #9921' : 'e.g. Sent from Eurobank Ref #9921'}" style="flex:1; background:#121620; border:1px solid rgba(255,255,255,0.14); color:#fff; padding:8px 10px; border-radius:8px; font-size:0.84rem;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnSubmitDepositNote">${isEl ? 'Ειδοποίηση' : 'Notify Admin'}</button>
                   </div>
                   <div id="depositNoteFeedback" style="display:none; margin-top:8px; color:var(--success); font-size:0.82rem;"></div>
                 </div>
@@ -1248,7 +1263,7 @@ function initCheckoutModal() {
                 const fb = document.getElementById('depositNoteFeedback');
                 if (fb) {
                   fb.style.display = 'block';
-                  fb.textContent = '✓ ' + (noteData.message || 'Transfer note saved.');
+                  fb.textContent = '✓ ' + (noteData.message || (isEl ? 'Η σημείωση κατάθεσης αποθηκεύτηκε.' : 'Transfer note saved.'));
                 }
               });
 
@@ -1268,21 +1283,21 @@ function initCheckoutModal() {
                     </span>
                   </div>
                   <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-                    Merchant: <strong>${data.display_name}</strong> | Total: <strong style="color:#fff; font-size:1.05rem;">€${data.amount_eur}</strong> (${cycle})
+                    ${isEl ? 'Έμπορος:' : 'Merchant:'} <strong>${data.display_name}</strong> | ${isEl ? 'Σύνολο:' : 'Total:'} <strong style="color:#fff; font-size:1.05rem;">€${data.amount_eur}</strong> (${cycleLabel})
                   </div>
                   <div style="display:flex; flex-direction:column; gap:10px;">
                     <button type="button" class="btn" id="btnExecuteApplePay" style="background:#fff; color:#000; font-weight:800; font-size:1rem; display:flex; align-items:center; justify-content:center; gap:8px; border:none; box-shadow:0 4px 18px rgba(255,255,255,0.2); padding:13px; border-radius:10px;">
-                      <span style="font-size:1.2rem;"></span> Pay with Apple Pay
+                      <span style="font-size:1.2rem;"></span> ${isEl ? 'Πληρωμή με Apple Pay' : 'Pay with Apple Pay'}
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btnSimulateApplePay" style="font-size:0.82rem; opacity:0.85;">
-                      ⚡ Instant Verify FaceID &amp; Provision Club
+                      ⚡ ${isEl ? 'Άμεση Επαλήθευση FaceID &amp; Δημιουργία Λέσχης' : 'Instant Verify FaceID &amp; Provision Club'}
                     </button>
                   </div>
                 </div>
               `;
 
               const handleApplePayConfirmation = async (btn, useNative = false) => {
-                btn.textContent = 'Verifying TouchID / FaceID & Encrypting Club Vault...';
+                btn.textContent = isEl ? 'Επαλήθευση TouchID / FaceID & Κρυπτογράφηση Λέσχης...' : 'Verifying TouchID / FaceID & Encrypting Club Vault...';
                 btn.disabled = true;
 
                 let tokenId = data.session_id || ('AP-' + Date.now());
@@ -1308,9 +1323,9 @@ function initCheckoutModal() {
                 });
                 const hookData = await hookRes.json();
 
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ Apple Pay Confirmed (Biometric Authorized)`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ Private Vault Encrypted &amp; Ready`; }
-                successBox.innerHTML = renderProvisionedCard('🎉 Apple Pay Confirmed &amp; Club Live!', hookData);
+                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Apple Pay Επιβεβαιώθηκε (Βιομετρική Έγκριση)' : 'Apple Pay Confirmed (Biometric Authorized)'}`; }
+                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Apple Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Apple Pay Confirmed &amp; Club Live!', hookData);
               };
 
               document.getElementById('btnExecuteApplePay').addEventListener('click', (e) => handleApplePayConfirmation(e.target, true));
@@ -1324,7 +1339,7 @@ function initCheckoutModal() {
                       <span style="font-size:1.6rem; color:#4285f4;">🌐</span>
                       <div>
                         <div style="font-weight:700; font-size:1.05rem; color:#fff;">Google Pay</div>
-                        <div style="font-size:0.75rem; color:#93c5fd;">Google Wallet &bull; 1-Click Checkout</div>
+                        <div style="font-size:0.75rem; color:#93c5fd;">Google Wallet &bull; ${isEl ? 'Άμεση Πληρωμή 1-Κλικ' : '1-Click Checkout'}</div>
                       </div>
                     </div>
                     <span style="background:rgba(66,133,244,0.2); color:#60a5fa; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid rgba(96,165,250,0.4);">
@@ -1332,21 +1347,21 @@ function initCheckoutModal() {
                     </span>
                   </div>
                   <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
-                    Merchant: <strong>${data.merchant_name}</strong> | Total: <strong style="color:var(--accent-amber); font-size:1.05rem;">€${data.amount_eur}</strong> (${cycle})
+                    ${isEl ? 'Έμπορος:' : 'Merchant:'} <strong>${data.merchant_name}</strong> | ${isEl ? 'Σύνολο:' : 'Total:'} <strong style="color:var(--accent-amber); font-size:1.05rem;">€${data.amount_eur}</strong> (${cycleLabel})
                   </div>
                   <div style="display:flex; flex-direction:column; gap:10px;">
                     <button type="button" class="btn" id="btnExecuteGooglePay" style="background:#fff; color:#1f1f1f; font-weight:800; font-size:1rem; display:flex; align-items:center; justify-content:center; gap:8px; border:none; box-shadow:0 4px 18px rgba(66,133,244,0.25); padding:13px; border-radius:10px;">
                       <span style="font-weight:900; color:#4285f4;">G</span><span style="font-weight:900; color:#ea4335;">o</span><span style="font-weight:900; color:#fbbc05;">o</span><span style="font-weight:900; color:#4285f4;">g</span><span style="font-weight:900; color:#34a853;">l</span><span style="font-weight:900; color:#ea4335;">e</span> Pay €${data.amount_eur}
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btnSimulateGooglePay" style="font-size:0.82rem; opacity:0.85;">
-                      ⚡ Instant Simulate Google Pay &amp; Provision
+                      ⚡ ${isEl ? 'Άμεση Προσομοίωση Google Pay &amp; Δημιουργία' : 'Instant Simulate Google Pay &amp; Provision'}
                     </button>
                   </div>
                 </div>
               `;
 
               const handleGooglePayConfirmation = async (btn) => {
-                btn.textContent = 'Verifying Google Wallet Cryptogram & Provisioning Vault...';
+                btn.textContent = isEl ? 'Επαλήθευση Google Wallet & Δημιουργία Λέσχης...' : 'Verifying Google Wallet Cryptogram & Provisioning Vault...';
                 btn.disabled = true;
 
                 const hookRes = await fetch(`${apiBase}/saas/webhook_wallet.php`, {
@@ -1361,9 +1376,9 @@ function initCheckoutModal() {
                 });
                 const hookData = await hookRes.json();
 
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ Google Pay Confirmed (Token Cryptogram Verified)`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ Private Vault Encrypted &amp; Ready`; }
-                successBox.innerHTML = renderProvisionedCard('🎉 Google Pay Confirmed &amp; Club Live!', hookData);
+                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Google Pay Επιβεβαιώθηκε' : 'Google Pay Confirmed (Token Cryptogram Verified)'}`; }
+                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Google Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Google Pay Confirmed &amp; Club Live!', hookData);
               };
 
               document.getElementById('btnExecuteGooglePay').addEventListener('click', (e) => handleGooglePayConfirmation(e.target));
@@ -1379,28 +1394,28 @@ function initCheckoutModal() {
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <div style="display:flex; align-items:center; gap:8px;">
                       <span style="font-size:1.6rem; color:#0079c1;">🅿️</span>
-                      <span style="font-weight:700; font-size:1.05rem; color:#fff;">PayPal Gateway Checkout</span>
+                      <span style="font-weight:700; font-size:1.05rem; color:#fff;">${isEl ? 'Πληρωμή μέσω PayPal' : 'PayPal Gateway Checkout'}</span>
                     </div>
                     <span style="background:rgba(0,121,193,0.22); color:#38bdf8; font-size:0.75rem; font-weight:700; padding:3px 8px; border-radius:6px; border:1px solid rgba(56,189,248,0.4);">
                       ${(data.mode || 'sandbox').toUpperCase()}
                     </span>
                   </div>
                   <div style="font-size:0.86rem; color:var(--text-muted); margin-bottom:12px;">
-                    Order Reference: <code style="color:var(--accent-amber);">${data.order_id}</code> | Charge: <strong>€${data.amount_eur}</strong> (${cycle})
+                    ${isEl ? 'Κωδ. Παραγγελίας:' : 'Order Reference:'} <code style="color:var(--accent-amber);">${data.order_id}</code> | ${isEl ? 'Χρέωση:' : 'Charge:'} <strong>€${data.amount_eur}</strong> (${cycleLabel})
                   </div>
                   <div style="display:flex; flex-direction:column; gap:10px;">
                     <button type="button" class="btn" id="btnExecutePayPalPayment" style="background:#ffc439; color:#003087; font-weight:800; font-size:0.95rem; display:flex; align-items:center; justify-content:center; gap:8px; border:none; box-shadow:0 4px 15px rgba(255,196,57,0.35); padding:12px;">
-                      <span>🅿️</span> Approve &amp; Pay €${data.amount_eur} with PayPal
+                      <span>🅿️</span> ${isEl ? `Έγκριση &amp; Πληρωμή €${data.amount_eur} με PayPal` : `Approve &amp; Pay €${data.amount_eur} with PayPal`}
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btnSimulatePayPalWebhook" style="font-size:0.82rem; opacity:0.85;">
-                      ⚡ Instant Simulate PayPal Webhook &amp; Provision
+                      ⚡ ${isEl ? 'Άμεση Προσομοίωση PayPal &amp; Δημιουργία' : 'Instant Simulate PayPal Webhook &amp; Provision'}
                     </button>
                   </div>
                 </div>
               `;
 
               const handlePayPalConfirmation = async (btn) => {
-                btn.textContent = 'Processing PayPal Authorization & Vault Provisioning...';
+                btn.textContent = isEl ? 'Επεξεργασία PayPal & Δημιουργία Λέσχης...' : 'Processing PayPal Authorization & Vault Provisioning...';
                 btn.disabled = true;
 
                 const hookRes = await fetch(`${apiBase}/saas/webhook_paypal.php`, {
@@ -1418,9 +1433,9 @@ function initCheckoutModal() {
                 });
                 const hookData = await hookRes.json();
 
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ PayPal Webhook Received: Payment Confirmed`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ Private Vault Encrypted &amp; Ready`; }
-                successBox.innerHTML = renderProvisionedCard('🎉 PayPal Payment Confirmed &amp; Club Live!', hookData);
+                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'PayPal Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'PayPal Webhook Received: Payment Confirmed'}`; }
+                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Πληρωμή PayPal Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 PayPal Payment Confirmed &amp; Club Live!', hookData);
               };
 
               document.getElementById('btnExecutePayPalPayment').addEventListener('click', (e) => handlePayPalConfirmation(e.target));
@@ -1431,20 +1446,22 @@ function initCheckoutModal() {
                 window.location.href = data.checkout_url;
                 return;
               }
-              const gatewayTitle = gateway === 'iris' ? 'Greek IRIS Direct QR' : 'Stripe Cards';
+              const gatewayTitle = gateway === 'iris'
+                ? (isEl ? 'Ελληνικό IRIS Άμεσο QR' : 'Greek IRIS Direct QR')
+                : (isEl ? 'Κάρτες Stripe' : 'Stripe Cards');
               successBox.innerHTML = `
                 <div style="background:#090b0e; border:1px solid rgba(232,121,44,0.3); border-radius:12px; padding:18px; margin-bottom:18px; text-align:left;">
-                  <div style="font-weight:700; color:var(--accent-amber); margin-bottom:6px;">💳 Ready for Payment (€${data.amount_eur})</div>
-                  <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">Method: <strong>${gatewayTitle}</strong> | Cycle: ${cycle}</div>
+                  <div style="font-weight:700; color:var(--accent-amber); margin-bottom:6px;">💳 ${isEl ? 'Έτοιμο για Πληρωμή' : 'Ready for Payment'} (€${data.amount_eur})</div>
+                  <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">${isEl ? 'Μέθοδος:' : 'Method:'} <strong>${gatewayTitle}</strong> | ${isEl ? 'Κύκλος:' : 'Cycle:'} ${cycleLabel}</div>
                   <button type="button" class="btn btn-primary" id="btnSimulateWebhookPayment" style="width:100%; font-size:0.92rem;">
-                    ⚡ Simulate Webhook Payment &amp; Provision Live
+                    ⚡ ${isEl ? 'Προσομοίωση Πληρωμής &amp; Άμεση Εκκίνηση' : 'Simulate Webhook Payment &amp; Provision Live'}
                   </button>
                 </div>
               `;
 
               document.getElementById('btnSimulateWebhookPayment').addEventListener('click', async () => {
                 const hookBtn = document.getElementById('btnSimulateWebhookPayment');
-                hookBtn.textContent = 'Activating Club Instance...';
+                hookBtn.textContent = isEl ? 'Ενεργοποίηση Λέσχης...' : 'Activating Club Instance...';
                 hookBtn.disabled = true;
 
                 const hookRes = await fetch(`${apiBase}/saas/webhook_stripe.php`, {
@@ -1465,16 +1482,16 @@ function initCheckoutModal() {
                 });
                 const hookData = await hookRes.json();
 
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ Webhook Received: Payment Confirmed`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ Private Vault Encrypted &amp; Ready`; }
-                successBox.innerHTML = renderProvisionedCard('🎉 Club Instance Successfully Live!', hookData);
+                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'Webhook Received: Payment Confirmed'}`; }
+                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Η Λέσχη σας Δημιουργήθηκε &amp; είναι Ενεργή!' : '🎉 Club Instance Successfully Live!', hookData);
               });
             }
           }
         }
 
       } catch (err) {
-        alert('Network error connecting to server: ' + err.message);
+        alert((__appIsEl() ? 'Σφάλμα δικτύου κατά τη σύνδεση με τον server: ' : 'Network error connecting to server: ') + err.message);
         formWrap.style.display = 'block';
         provView.classList.remove('active');
       }
@@ -1502,7 +1519,7 @@ function initFaqAccordion() {
 /**
  * 8. Safari Runs, 4x4 Fleets & Off-Road Expeditions Mockup Switcher
  */
-const SAFARI_MOCKUPS = {
+const SAFARI_MOCKUPS_EN = {
   overland: {
     id: 'overland',
     badge: 'MOCKUP 01 • OVERLAND EXPEDITION FLEET',
@@ -1562,8 +1579,69 @@ const SAFARI_MOCKUPS = {
   }
 };
 
+const SAFARI_MOCKUPS_EL = {
+  overland: {
+    id: 'overland',
+    badge: 'MOCKUP 01 • ΣΤΟΛΟΣ EXPEDITION & OVERLAND',
+    title: 'Αλπικά Κομβόι Overland & Υψηλά Ορεινά Περάσματα',
+    desc: 'Σχεδιασμένο για βαριά 4x4 overland, Toyota Land Cruiser, Land Rover Defender και στόλους roof-tent. Συντονίζει σκαλωτές αποστάσεις κομβόι σε στενές χαράδρες, περάσματα ποταμών και κοιλάδες χωρίς σήμα με offline τοπογραφικό ραντάρ.',
+    image: 'assets/images/safari-overland-fleet.jpg',
+    hudTop: 'ΕΠΙΚΕΦΑΛΗΣ 4X4 • 2.640Μ ΥΨΟΜΕΤΡΟ',
+    hudRight: '✓ 14 ΟΧΗΜΑΤΑ ΣΕ ΣΧΗΜΑΤΙΣΜΟ',
+    stat1Lbl: 'Απόσταση Εδάφους / Νερού',
+    stat1Val: 'Βύθισμα 65 εκ.',
+    stat2Lbl: 'Κλίση Κομβόι',
+    stat2Val: '24° Κλίση • 2.640μ',
+    stat3Lbl: 'Ουραγός Βαρούλκου',
+    stat3Val: 'Κλειδωμένος (80μ πίσω)',
+    spec1: 'Οχήματα Overland 4x4 & Campers',
+    spec2: '45μ Απόσταση Σκόνης & Φρεναρίσματος',
+    spec3: 'Offline Τοπογραφικό GPX & Υψόμετρα',
+    spec4: 'Βαρύ Όχημα Ουραγού με Βαρούλκο'
+  },
+  desert: {
+    id: 'desert',
+    badge: 'MOCKUP 02 • DESERT SAFARI & RALLIES',
+    title: 'Εμπορικές Διαδρομές Safari Ερήμου & Κομβόι Αμμόλοφων',
+    desc: 'Κατασκευασμένο για διοργανωτές desert safari, στόλους buggy και αγωνιστικά stages άμμου. Συντονίζει αποστάσεις υψηλής ταχύτητας, λίστες επιβατών, οχήματα οδηγών και αυτοματοποιημένα εισιτήρια εκδρομών.',
+    image: 'assets/images/desert-safari-rally.jpg',
+    hudTop: 'ΕΙΔΙΚΗ ΕΡΗΜΟΥ 04 • 84 ΧΛΜ/Ω',
+    hudRight: '✓ 8 BUGGIES & 4 ΦΟΡΤΗΓΑ ΣΕ ΚΟΜΒΟΪ',
+    stat1Lbl: 'Λίστα Επιβατών',
+    stat1Val: '28 Επιβάτες / 3 Οδηγοί',
+    stat2Lbl: 'Πυξίδα & Αμμόλοφοι',
+    stat2Val: '198° ΝΔ • Ασφαλής Κορυφή',
+    stat3Lbl: 'Θερμοκρασία Κινητήρα',
+    stat3Val: 'Βέλτιστη (88°C Μ.Ο.)',
+    spec1: 'Εμπορικά Φορτηγά Safari & Buggies',
+    spec2: '80μ Απόσταση Υψηλής Ταχύτητας',
+    spec3: 'Πυξίδα Waypoints & Αμμόλοφων',
+    spec4: 'Φάρος Οδηγού + Διπλός Ουραγός'
+  },
+  mud: {
+    id: 'mud',
+    badge: 'MOCKUP 03 • OFF-ROAD TROPHY & ΕΠΙΔΕΙΞΕΙΣ',
+    title: 'Ακραίες Διοργανώσεις Mud Trophy & Απεγκλωβισμός',
+    desc: 'Εξειδικευμένο για αγώνες 4x4 trial, διαγωνισμούς βαρούλκου, rock crawling και συντονισμό βαριάς ανάκτησης. Παρακολουθεί εμπόδια, περιμέτρους ασφαλείας βαρούλκου, ειδοποιήσεις κλίσης και αποστολή οχήματος υποστήριξης.',
+    image: 'assets/images/offroad-mud-trophy.jpg',
+    hudTop: 'ΒΑΡΟΥΛΚΟ ΣΕ ΕΝΕΡΓΕΙΑ • 12.000 LBS',
+    hudRight: '⚠️ ΕΙΔΙΚΗ ΒΑΡΙΑΣ ΛΑΣΠΗΣ',
+    stat1Lbl: 'Κλίση Οχήματος',
+    stat1Val: '28° Πλάγια • 32° Εμπρός',
+    stat2Lbl: 'Πρόοδος Εμποδίων',
+    stat2Val: 'Πύλη 04 / 06 Ολοκληρώθηκε',
+    stat3Lbl: 'Ουραγός Διάσωσης',
+    stat3Val: 'Επί Τόπου (Unimog 6x6)',
+    spec1: 'Τροποποιημένα Crawlers & Trophy 4x4',
+    spec2: 'Διαχείριση Αναμονής σε Πύλες',
+    spec3: 'Υψομετρικά & Σημεία Βαρούλκου',
+    spec4: 'Βαρύ Τρακτέρ / Unimog 6x6 Ανάκτησης'
+  }
+};
+
 window.selectSafariMockup = function(key) {
-  const data = SAFARI_MOCKUPS[key];
+  const dict = __appIsEl() ? SAFARI_MOCKUPS_EL : SAFARI_MOCKUPS_EN;
+  const data = dict[key];
   if (!data) return;
 
   // Update tabs

@@ -153,9 +153,9 @@ include __DIR__ . '/includes/header.php';
                         ?>
                         <tr class="<?= (!$globalEnabled && !$isMandatory) ? 'table-secondary' : '' ?>">
                             <td>
-                                <strong><?= h($gs['name']) ?></strong>
+                                <strong><?= h(localizeSeed($gs['name'])) ?></strong>
                                 <?php if (!empty($gs['description'])): ?>
-                                    <br><small class="text-muted"><?= h($gs['description']) ?></small>
+                                    <br><small class="text-muted"><?= h(localizeSeed($gs['description'])) ?></small>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">

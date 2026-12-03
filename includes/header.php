@@ -9,11 +9,16 @@ require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/module_pages_catalog.php';
 $__headerModules = saas_module_nav_entries(site_lang() === 'el');
 
+$__hdrIsEl = (site_lang() === 'el');
 if (!isset($pageTitle)) {
-    $pageTitle = 'EasyRide Clubs — The Complete Operating System for Motorcycle Clubs';
+    $pageTitle = $__hdrIsEl
+        ? 'EasyRide Clubs — Το Ολοκληρωμένο Σύστημα Λειτουργίας για Λέσχες Μοτοσικλετών'
+        : 'EasyRide Clubs — The Complete Operating System for Motorcycle Clubs';
 }
 if (!isset($pageDesc)) {
-    $pageDesc = 'Empower your motorcycle club with real-time GPS formation radar, mobile ride mode, sweeper telemetry, multi-day expedition planning, and automated dues.';
+    $pageDesc = $__hdrIsEl
+        ? 'Εξοπλίστε τη λέσχη σας με Mobile Ride Mode, live GPS ραντάρ κομβόι, πολυήμερες εκδρομές και αυτοματοποιημένες συνδρομές.'
+        : 'Empower your motorcycle club with real-time GPS formation radar, mobile ride mode, sweeper telemetry, multi-day expedition planning, and automated dues.';
 }
 if (!isset($activeNav)) {
     $activeNav = 'home';

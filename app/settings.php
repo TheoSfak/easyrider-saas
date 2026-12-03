@@ -1754,10 +1754,10 @@ function previewTemplate(id) {
                             </td>
                             <td>
                                 <label for="notif_<?= h($ns['code']) ?>" class="mb-0">
-                                    <strong><?= h($ns['name']) ?></strong>
+                                    <strong><?= h(localizeSeed($ns['name'])) ?></strong>
                                 </label>
                             </td>
-                            <td class="text-muted"><?= h($ns['description']) ?></td>
+                            <td class="text-muted"><?= h(localizeSeed($ns['description'])) ?></td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -1959,7 +1959,7 @@ $invStats = [
                         <?php foreach ($invLocations as $loc): ?>
                             <div class="list-group-item d-flex justify-content-between align-items-center py-2">
                                 <div>
-                                    <strong><?= h($loc['name']) ?></strong>
+                                    <strong><?= h(localizeSeed($loc['name'])) ?></strong>
                                 </div>
                                 <span class="badge bg-secondary"><?= h($loc['location_type']) ?></span>
                             </div>

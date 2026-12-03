@@ -411,7 +411,7 @@ include __DIR__ . '/includes/header.php';
                             <li class="mb-2">
                                 <i class="bi bi-person-circle me-2"></i>
                                 <?= h($assignedUser['name']) ?>
-                                <small class="text-muted">(<?= h($GLOBALS['ROLE_LABELS'][$assignedUser['role']]) ?>)</small>
+                                <small class="text-muted">(<?= h(getLocalizedRoleLabels()[$assignedUser['role']] ?? $assignedUser['role']) ?>)</small>
                             </li>
                         <?php endforeach; ?>
                     </ul>

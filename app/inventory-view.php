@@ -345,11 +345,11 @@ include __DIR__ . '/includes/header.php';
                     <?= csrfField() ?>
                     <input type="hidden" name="action" value="change_status">
                     <div class="d-grid gap-2">
-                        <?php foreach (['available' => 'success', 'maintenance' => 'warning', 'damaged' => 'danger'] as $st => $color): ?>
+                        <?php $invStatusLabels = getLocalizedInventoryStatusLabels(); foreach (['available' => 'success', 'maintenance' => 'warning', 'damaged' => 'danger'] as $st => $color): ?>
                             <?php if ($item['status'] !== $st): ?>
                                 <button type="submit" name="new_status" value="<?= $st ?>" 
                                         class="btn btn-outline-<?= $color ?> btn-sm">
-                                    <?= h(INVENTORY_STATUS_LABELS[$st]) ?>
+                                    <?= h($invStatusLabels[$st] ?? $st) ?>
                                 </button>
                             <?php endif; ?>
                         <?php endforeach; ?>

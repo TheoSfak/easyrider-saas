@@ -84,7 +84,7 @@ require_once __DIR__ . '/header.php';
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:12px;">
-            <button type="button" class="btn btn-primary open-checkout-btn" data-plan="cruiser">
+            <button type="button" class="btn btn-primary open-checkout-btn" data-plan="club-150">
               <?= $isEl ? 'Ενεργοποίηση σε Νέα Λέσχη →' : 'Launch Club With This Module →' ?>
             </button>
             <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" class="btn btn-secondary">

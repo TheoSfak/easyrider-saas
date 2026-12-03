@@ -75,7 +75,7 @@ if (isPost() && hasPagePermission('complaints_manage')) {
             );
             if (isNotificationEnabled('complaint_response')) {
                 $complaintUrl = rtrim(BASE_URL, '/') . '/complaint-view.php?id=' . $id;
-                $statusLabel = COMPLAINT_STATUS_LABELS[$newStatus] ?? $newStatus;
+                $statusLabel = getLocalizedComplaintStatusLabels()[$newStatus] ?? $newStatus;
                 $responderName = getCurrentUser()['name'] ?? _t('Administrator', 'Διαχειριστής');
                 sendNotificationEmail('complaint_response', $complaint['user_email'], [
                     'user_name'          => $complaint['user_name'],
@@ -127,7 +127,7 @@ include __DIR__ . '/includes/header.php';
                 <h2 class="mb-0">
                     <i class="bi bi-chat-left-dots me-2"></i><?= _t('Complaint', 'Παράπονο') ?> #<?= $id ?>
                     <span class="badge bg-<?= COMPLAINT_STATUS_COLORS[$complaint['status']] ?? 'secondary' ?> ms-2">
-                        <?= h(COMPLAINT_STATUS_LABELS[$complaint['status']] ?? $complaint['status']) ?>
+                        <?= h(getLocalizedComplaintStatusLabels()[$complaint['status']] ?? $complaint['status']) ?>
                     </span>
                 </h2>
             </div>
@@ -154,12 +154,12 @@ include __DIR__ . '/includes/header.php';
                     <div class="row mb-3">
                         <div class="col-md-4">
                             <small class="text-muted d-block"><?= _t('Category', 'Κατηγορία') ?></small>
-                            <strong><?= h(COMPLAINT_CATEGORY_LABELS[$complaint['category']] ?? $complaint['category']) ?></strong>
+                            <strong><?= h(getLocalizedComplaintCategoryLabels()[$complaint['category']] ?? $complaint['category']) ?></strong>
                         </div>
                         <div class="col-md-4">
                             <small class="text-muted d-block"><?= _t('Priority', 'Προτεραιότητα') ?></small>
                             <span class="badge bg-<?= COMPLAINT_PRIORITY_COLORS[$complaint['priority']] ?? 'secondary' ?>">
-                                <?= h(COMPLAINT_PRIORITY_LABELS[$complaint['priority']] ?? $complaint['priority']) ?>
+                                <?= h(getLocalizedComplaintPriorityLabels()[$complaint['priority']] ?? $complaint['priority']) ?>
                             </span>
                         </div>
                         <div class="col-md-4">
@@ -213,7 +213,7 @@ include __DIR__ . '/includes/header.php';
                                 <input type="hidden" name="action" value="change_status">
                                 <label class="fw-semibold me-2 text-nowrap"><?= _t('Change Status:', 'Αλλαγή Κατάστασης:') ?></label>
                                 <select name="new_status" class="form-select form-select-sm" style="width:auto;">
-                                    <?php foreach (COMPLAINT_STATUS_LABELS as $key => $label): ?>
+                                    <?php foreach (getLocalizedComplaintStatusLabels() as $key => $label): ?>
                                         <option value="<?= h($key) ?>" <?= $complaint['status'] === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -240,7 +240,7 @@ include __DIR__ . '/includes/header.php';
                                 <div class="col-md-4 mb-3">
                                     <label for="respond_status" class="form-label"><?= _t('New Status', 'Νέα Κατάσταση') ?></label>
                                     <select name="new_status" id="respond_status" class="form-select">
-                                        <?php foreach (COMPLAINT_STATUS_LABELS as $key => $label): ?>
+                                        <?php foreach (getLocalizedComplaintStatusLabels() as $key => $label): ?>
                                             <option value="<?= h($key) ?>" <?= $complaint['status'] === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                                         <?php endforeach; ?>
                                     </select>

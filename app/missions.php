@@ -252,7 +252,7 @@ include __DIR__ . '/includes/header.php';
                     <option value=""><?= __('all_types') ?></option>
                     <?php foreach ($missionTypesFilter as $mtf): ?>
                         <option value="<?= $mtf['id'] ?>" <?= $missionType == $mtf['id'] ? 'selected' : '' ?>>
-                            <?= h($mtf['name']) ?>
+                            <?= h(localizeSeed($mtf['name'])) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -313,7 +313,7 @@ include __DIR__ . '/includes/header.php';
                                     <?php if (!empty($mission['type_name'])): ?>
                                         <span class="badge bg-<?= h($mission['type_color'] ?? 'secondary') ?>">
                                             <i class="bi <?= h($mission['type_icon'] ?? 'bi-flag') ?>"></i>
-                                            <?= h($mission['type_name']) ?>
+                                            <?= h(localizeSeed($mission['type_name'])) ?>
                                         </span>
                                     <?php else: ?>
                                         <span class="text-muted">-</span>
@@ -427,7 +427,7 @@ include __DIR__ . '/includes/header.php';
                                 <?php if (!empty($mission['type_name'])): ?>
                                     <span class="badge bg-<?= h($mission['type_color'] ?? 'secondary') ?>">
                                         <i class="bi <?= h($mission['type_icon'] ?? 'bi-flag') ?>"></i>
-                                        <?= h($mission['type_name']) ?>
+                                        <?= h(localizeSeed($mission['type_name'])) ?>
                                     </span>
                                 <?php endif; ?>
                             </div>

@@ -315,7 +315,7 @@ include __DIR__ . '/includes/header.php';
             <select id="filterType" class="form-select form-select-sm" style="min-width:170px;">
                 <option value=""><?= _t('All types', 'Όλοι οι τύποι') ?></option>
                 <?php foreach ($missionTypes as $mt): ?>
-                    <option value="<?= $mt['id'] ?>"><?= h($mt['name']) ?></option>
+                    <option value="<?= $mt['id'] ?>"><?= h(localizeSeed($mt['name'])) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>

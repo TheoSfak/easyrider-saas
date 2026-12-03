@@ -216,6 +216,54 @@ function getLocalizedParticipationLabels(): array {
 }
 
 /**
+ * Get localized role labels
+ */
+function getLocalizedRoleLabels(): array {
+    return [
+        ROLE_SYSTEM_ADMIN     => _t('System Admin', 'Διαχειριστής Συστήματος'),
+        ROLE_DEPARTMENT_ADMIN => _t('Chapter Admin', 'Διαχειριστής Τμήματος'),
+        ROLE_SHIFT_LEADER     => _t('Road Captain', 'Road Captain'),
+        ROLE_MEMBER           => _t('Member', 'Μέλος'),
+    ];
+}
+
+/**
+ * Get localized complaint status labels
+ */
+function getLocalizedComplaintStatusLabels(): array {
+    return [
+        'NEW'       => _t('New', 'Νέο'),
+        'IN_REVIEW' => _t('In Review', 'Σε Εξέταση'),
+        'RESOLVED'  => _t('Resolved', 'Επιλύθηκε'),
+        'REJECTED'  => _t('Rejected', 'Απορρίφθηκε'),
+    ];
+}
+
+/**
+ * Get localized complaint priority labels
+ */
+function getLocalizedComplaintPriorityLabels(): array {
+    return [
+        'LOW'    => _t('Low', 'Χαμηλή'),
+        'MEDIUM' => _t('Medium', 'Μεσαία'),
+        'HIGH'   => _t('High', 'Υψηλή'),
+    ];
+}
+
+/**
+ * Get localized complaint category labels
+ */
+function getLocalizedComplaintCategoryLabels(): array {
+    return [
+        'MISSION'   => _t('Ride / Event', 'Δράση / Διαδρομή'),
+        'EQUIPMENT' => _t('Equipment', 'Εξοπλισμός'),
+        'BEHAVIOR'  => _t('Behavior', 'Συμπεριφορά'),
+        'ADMIN'     => _t('Administration', 'Διοίκηση'),
+        'OTHER'     => _t('Other', 'Άλλο'),
+    ];
+}
+
+/**
  * Get localized member type labels
  */
 function getLocalizedMemberTypeLabels(): array {
@@ -284,7 +332,8 @@ function memberTypeBadge($type) {
 
 function positionBadge($name) {
     if (empty($name)) return '';
-    return ' <span class="badge" style="background-color:#6f42c1" title="' . h(_t('Team role', 'Θέση στην ομάδα')) . '"><i class="bi bi-award-fill"></i> ' . h($name) . '</span>';
+    $display = function_exists('localizeSeed') ? localizeSeed($name) : $name;
+    return ' <span class="badge" style="background-color:#6f42c1" title="' . h(_t('Team role', 'Θέση στην ομάδα')) . '"><i class="bi bi-award-fill"></i> ' . h($display) . '</span>';
 }
 
 /**

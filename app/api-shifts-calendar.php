@@ -177,7 +177,7 @@ foreach ($shifts as $s) {
             'shift_id'       => $s['id'],
             'mission_title'  => $s['mission_title'],
             'mission_status' => $s['mission_status'],
-            'type_name'      => $s['type_name'],
+            'type_name'      => localizeSeed($s['type_name'] ?? ''),
             'approved_count' => $approved,
             'max_members' => $max,
             'pending_count'  => (int) $s['pending_count'],

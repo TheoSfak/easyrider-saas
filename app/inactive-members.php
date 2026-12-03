@@ -218,7 +218,7 @@ include __DIR__ . '/includes/header.php';
                 <label class="form-label"><?= _t('Role', 'Ρόλος') ?></label>
                 <select name="role" class="form-select">
                     <option value=""><?= _t('All', 'Όλοι') ?></option>
-                    <?php foreach (ROLE_LABELS as $r => $label): ?>
+                    <?php foreach (getLocalizedRoleLabels() as $r => $label): ?>
                         <?php if (in_array($r, [ROLE_DEPARTMENT_ADMIN, ROLE_SHIFT_LEADER])) continue; ?>
                         <option value="<?= $r ?>" <?= $role === $r ? 'selected' : '' ?>><?= $label ?></option>
                     <?php endforeach; ?>

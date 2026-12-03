@@ -206,9 +206,9 @@ include __DIR__ . '/includes/header.php';
                                             <span class="badge me-1" style="background-color: <?= h($cat['color']) ?>; font-size: 1.1em;">
                                                 <?= $cat['icon'] ?>
                                             </span>
-                                            <strong><?= h($cat['name']) ?></strong>
+                                            <strong><?= h(localizeSeed($cat['name'])) ?></strong>
                                             <?php if ($cat['description']): ?>
-                                                <br><small class="text-muted"><?= h($cat['description']) ?></small>
+                                                <br><small class="text-muted"><?= h(localizeSeed($cat['description'])) ?></small>
                                             <?php endif; ?>
                                         </td>
                                         <td class="text-center">

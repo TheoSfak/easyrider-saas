@@ -40,18 +40,18 @@ require_once __DIR__ . '/includes/header.php';
       </h1>
       <p class="page-hero-subtitle">
         <?= $isEl
-            ? 'Επιλέξτε χωρητικότητα αναβατών (Rookie, Cruiser, Chapter ή Federation), μηνιαία ή ετήσια χρέωση (-2 μήνες δώρο) και προσθέστε μόνο τα υποσυστήματα που δεν περιλαμβάνονται ήδη στο πακέτο σας.'
-            : 'Choose your rider capacity tier, switch between Monthly or Annual billing (2 months free), and see immediately which modules are already bundled free vs. added à la carte.' ?>
+            ? 'Επιλέξτε χωρητικότητα ενεργών μελών λέσχης (50, 150, 300 ή 500–3.000), ξεχωριστές θέσεις Live GPS (5–30), μηνιαία ή ετήσια χρέωση (2 μήνες δώρο) και τα υποσυστήματα που χρειάζεστε.'
+            : 'Choose your active club member capacity tier (50, 150, 300 or 500–3,000), separate Live GPS Radar slots (5–30), Monthly or Annual billing (2 months free), and the modules your club needs.' ?>
       </p>
 
       <div class="calc-explain-grid">
         <div style="background:#121620; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
           <div style="font-size:1.4rem; margin-bottom:8px;">📊</div>
-          <h3 style="font-family:'Outfit',sans-serif; font-size:1.05rem; margin:0 0 6px; color:#fff;"><?= $isEl ? 'Αυτόματος Εντοπισμός Πακέτου' : 'Smart Bundle Detection' ?></h3>
+          <h3 style="font-family:'Outfit',sans-serif; font-size:1.05rem; margin:0 0 6px; color:#fff;"><?= $isEl ? 'Ξεχωριστή Χρέωση Μελών & Live GPS' : 'Split Roster & Live GPS Pricing' ?></h3>
           <p style="margin:0; font-size:0.86rem; color:#94a3b8; line-height:1.55;">
             <?= $isEl
-                ? 'Αν το Cruiser, Chapter ή Federation περιλαμβάνει ήδη ένα plugin (π.χ. Live Radar), ο υπολογιστής το σημειώνει αυτόματα με €0 ώστε να μην χρεωθείτε ποτέ διπλά.'
-                : 'When you pick Cruiser, Chapter, or Federation, bundled modules automatically switch to ✓ Included (€0) so you never double-pay.' ?>
+                ? 'Πληρώστε για τα ενεργά μέλη της λέσχης (τα ανενεργά δεν μετράνε) και επιλέξτε ανεξάρτητα 5–30 θέσεις Live GPS για τις εκδρομές σας.'
+                : 'Scale your active club roster up to 3,000 members (deactivated excluded) while sizing Live GPS Radar telemetry strictly to your on-road pack.' ?>
           </p>
         </div>
         <div style="background:#121620; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">

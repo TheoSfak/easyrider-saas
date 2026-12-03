@@ -121,7 +121,7 @@ include __DIR__ . '/includes/header.php';
             <div class="col-md-2">
                 <select class="form-select" name="status">
                     <option value=""><?= _t('All statuses', 'Όλες οι καταστάσεις') ?></option>
-                    <?php foreach (INVENTORY_STATUS_LABELS as $key => $label): ?>
+                    <?php foreach (getLocalizedInventoryStatusLabels() as $key => $label): ?>
                         <option value="<?= $key ?>" <?= $status === $key ? 'selected' : '' ?>>
                             <?= h($label) ?>
                         </option>
@@ -133,7 +133,7 @@ include __DIR__ . '/includes/header.php';
                     <option value=""><?= _t('All categories', 'Όλες οι κατηγορίες') ?></option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= $cat['id'] ?>" <?= $categoryId == $cat['id'] ? 'selected' : '' ?>>
-                            <?= $cat['icon'] ?> <?= h($cat['name']) ?>
+                            <?= $cat['icon'] ?> <?= h(localizeSeed($cat['name'])) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

@@ -353,12 +353,22 @@ function saas_demo_reset(?PDO $db = null, array $overrideSettings = []): array {
             $setUp->execute([$k, $v]);
         }
 
-        // 4. Seed Chapters / Departments
+        // 4. Seed Chapters / Departments & Clean Mission Types
         $pdo->exec("
             INSERT INTO `{$p}departments` (`id`, `name`, `description`, `is_active`) VALUES
             (1, 'Athens Road Pack', 'Sunday mountain & coastal group rides', 1),
             (2, 'Adventure & Overland', 'Multi-day dual-sport & 4x4 expeditions', 1)
             ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)
+        ");
+        $pdo->exec("
+            INSERT INTO `{$p}mission_types` (`id`, `name`, `description`, `color`, `icon`, `sort_order`) VALUES
+            (1, 'Club Ride', 'Organized member group ride', 'primary', 'bi-signpost-split', 1),
+            (2, 'Multi-Day Tour', 'Long-distance ride or multi-day expedition', 'success', 'bi-map', 2),
+            (3, 'Chapter Briefing', 'Club meeting or rider safety briefing', 'info', 'bi-people', 3),
+            (4, 'Support / Escort', 'Ride with roadside recovery & coordination support', 'warning', 'bi-tools', 4),
+            (5, 'Club Event', 'Social gathering, rally presence or partner event', 'purple', 'bi-calendar-event', 5),
+            (6, 'Training Ride', 'Group riding formation & road safety practice', 'teal', 'bi-arrow-repeat', 6)
+            ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `description` = VALUES(`description`)
         ");
 
         // 5. Seed Demo Users (Admin + Regular Member + Realistic Pack Roster)

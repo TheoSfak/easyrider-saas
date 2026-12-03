@@ -436,4 +436,5 @@ return array (
   'you' => 'Εσείς',
   'msg_to_participants' => 'Μήνυμα προς συμμετέχοντες...',
   'send' => 'Αποστολή',
+  'coverage_label' => 'Κάλυψη: :approved / :capacity',
 );

@@ -244,7 +244,7 @@ include __DIR__ . '/includes/header.php';
                                 <option value="">-- <?= _t('Select', 'Επιλέξτε') ?> --</option>
                                 <?php foreach ($categories as $cat): ?>
                                     <option value="<?= $cat['id'] ?>" <?= ($item['category_id'] ?? post('category_id')) == $cat['id'] ? 'selected' : '' ?>>
-                                        <?= $cat['icon'] ?> <?= h($cat['name']) ?>
+                                        <?= $cat['icon'] ?> <?= h(localizeSeed($cat['name'])) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -257,7 +257,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="col-md-3 mb-3">
                             <label for="status" class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                             <select class="form-select" id="status" name="status">
-                                <?php foreach (INVENTORY_STATUS_LABELS as $key => $label): ?>
+                                <?php foreach (getLocalizedInventoryStatusLabels() as $key => $label): ?>
                                     <option value="<?= $key ?>" <?= ($item['status'] ?? post('status', 'available')) === $key ? 'selected' : '' ?>>
                                         <?= h($label) ?>
                                     </option>
@@ -280,7 +280,7 @@ include __DIR__ . '/includes/header.php';
                                 <option value="">-- <?= _t('Select', 'Επιλέξτε') ?> --</option>
                                 <?php foreach ($locations as $loc): ?>
                                     <option value="<?= $loc['id'] ?>" <?= ($item['location_id'] ?? post('location_id')) == $loc['id'] ? 'selected' : '' ?>>
-                                        <?= h($loc['name']) ?>
+                                        <?= h(localizeSeed($loc['name'])) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>

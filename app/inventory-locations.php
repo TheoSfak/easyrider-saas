@@ -171,12 +171,12 @@ include __DIR__ . '/includes/header.php';
                                 <?php foreach ($locations as $loc): ?>
                                     <tr class="<?= !$loc['is_active'] ? 'table-secondary' : '' ?>">
                                         <td>
-                                            <strong><?= h($loc['name']) ?></strong>
+                                            <strong><?= h(localizeSeed($loc['name'])) ?></strong>
                                             <?php if ($loc['address']): ?>
                                                 <br><small class="text-muted"><i class="bi bi-pin-map me-1"></i><?= h($loc['address']) ?></small>
                                             <?php endif; ?>
                                             <?php if ($loc['notes']): ?>
-                                                <br><small class="text-muted"><?= h($loc['notes']) ?></small>
+                                                <br><small class="text-muted"><?= h(localizeSeed($loc['notes'])) ?></small>
                                             <?php endif; ?>
                                         </td>
                                         <td>

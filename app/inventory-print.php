@@ -34,16 +34,17 @@ if ($categoryId) {
     $categories = getInventoryCategories();
     foreach ($categories as $cat) {
         if ($cat['id'] == $categoryId) {
-            $categoryName = $cat['icon'] . ' ' . $cat['name'];
+            $categoryName = $cat['icon'] . ' ' . localizeSeed($cat['name']);
             break;
         }
     }
 }
 
 // Status label for header
+$invStatusLabelsPrint = getLocalizedInventoryStatusLabels();
 $statusLabel = null;
 if ($status) {
-    $statusLabel = INVENTORY_STATUS_LABELS[$status] ?? $status;
+    $statusLabel = $invStatusLabelsPrint[$status] ?? $status;
 }
 
 // Organization name
@@ -245,7 +246,7 @@ $printDate = date('d/m/Y H:i');
                 'damaged'     => 'dot-damaged',
                 default       => ''
             };
-            $statusLabel = INVENTORY_STATUS_LABELS[$item['status']] ?? $item['status'];
+            $statusLabel = $invStatusLabelsPrint[$item['status']] ?? $item['status'];
         ?>
         <tr>
             <td class="td-num"><?= $i + 1 ?></td>
@@ -253,7 +254,7 @@ $printDate = date('d/m/Y H:i');
             <td class="td-name"><?= h($item['name']) ?></td>
             <td class="td-cat">
                 <?php if ($item['category_name']): ?>
-                    <?= h($item['category_icon']) ?> <?= h($item['category_name']) ?>
+                    <?= h($item['category_icon']) ?> <?= h(localizeSeed($item['category_name'])) ?>
                 <?php else: ?>
                     <span style="color:#aaa;">—</span>
                 <?php endif; ?>

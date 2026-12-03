@@ -222,7 +222,7 @@ include __DIR__ . '/includes/header.php';
                 <label class="form-label"><?= _t('Status', 'Κατάσταση') ?></label>
                 <select class="form-select" name="status">
                     <option value=""><?= _t('All', 'Όλες') ?></option>
-                    <?php foreach (PARTICIPATION_LABELS as $key => $label): ?>
+                    <?php foreach (getLocalizedParticipationLabels() as $key => $label): ?>
                         <option value="<?= $key ?>" <?= $filterStatus === $key ? 'selected' : '' ?>>
                             <?= h($label) ?>
                         </option>

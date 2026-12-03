@@ -332,7 +332,7 @@ include __DIR__ . '/includes/header.php';
 
                 <?php elseif ($preselectedItem && $preselectedItem['status'] !== 'available'): ?>
                     <div class="alert alert-warning">
-                        <?= _t('Item', 'Το υλικό') ?> <strong><?= h($preselectedItem['name']) ?></strong> <?= _t('is currently unavailable (Status:', 'δεν είναι διαθέσιμο αυτή τη στιγμή (Κατάσταση:') ?> <?= h(INVENTORY_STATUS_LABELS[$preselectedItem['status']] ?? $preselectedItem['status']) ?>).
+                        <?= _t('Item', 'Το υλικό') ?> <strong><?= h($preselectedItem['name']) ?></strong> <?= _t('is currently unavailable (Status:', 'δεν είναι διαθέσιμο αυτή τη στιγμή (Κατάσταση:') ?> <?= h(getLocalizedInventoryStatusLabels()[$preselectedItem['status']] ?? $preselectedItem['status']) ?>).
                     </div>
                     
                     <?php if ($preselectedItem['status'] === 'booked'): ?>

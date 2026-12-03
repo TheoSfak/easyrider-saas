@@ -1287,8 +1287,8 @@ include __DIR__ . '/includes/header.php';
                         <label class="form-label"><?= _t('Select User', 'Επιλογή Χρήστη') ?> <span class="text-danger">*</span></label>
                         <select class="form-select" name="member_id" required id="memberSelect">
                             <option value=""><?= _t('Search user...', 'Αναζήτηση χρήστη...') ?></option>
-                            <?php foreach ($availableMembers as $v): ?>
-                                <option value="<?= $v['id'] ?>"><?= h($v['name']) ?> (<?= h($v['email']) ?>) — <?= h(ROLE_LABELS[$v['role']] ?? $v['role']) ?></option>
+                            <?php $locRoleLabelsShift = getLocalizedRoleLabels(); foreach ($availableMembers as $v): ?>
+                                <option value="<?= $v['id'] ?>"><?= h($v['name']) ?> (<?= h($v['email']) ?>) — <?= h($locRoleLabelsShift[$v['role']] ?? $v['role']) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -1343,7 +1343,7 @@ include __DIR__ . '/includes/header.php';
                                 <input class="form-check-input flex-shrink-0 member-checkbox" type="checkbox" name="member_ids[]" value="<?= $v['id'] ?>">
                                 <span>
                                     <span class="member-name fw-bold"><?= h($v['name']) ?></span>
-                                    <small class="text-muted member-email d-block"><?= h($v['email']) ?> — <?= h(ROLE_LABELS[$v['role']] ?? $v['role']) ?></small>
+                                    <small class="text-muted member-email d-block"><?= h($v['email']) ?> — <?= h($locRoleLabelsShift[$v['role']] ?? $v['role']) ?></small>
                                 </span>
                             </label>
                         <?php endforeach; ?>

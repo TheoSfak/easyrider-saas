@@ -70,8 +70,8 @@ if (isPost()) {
                     'admin_name'          => $admin['name'],
                     'member_name'      => $currentUser['name'],
                     'complaint_subject'   => $subject,
-                    'complaint_category'  => COMPLAINT_CATEGORY_LABELS[$category] ?? $category,
-                    'complaint_priority'  => COMPLAINT_PRIORITY_LABELS[$priority] ?? $priority,
+                    'complaint_category'  => getLocalizedComplaintCategoryLabels()[$category] ?? $category,
+                    'complaint_priority'  => getLocalizedComplaintPriorityLabels()[$priority] ?? $priority,
                     'complaint_body'      => $body,
                     'mission_title'       => $missionTitle,
                     'complaint_url'       => $complaintUrl,
@@ -121,7 +121,7 @@ include __DIR__ . '/includes/header.php';
                             <div class="col-md-6">
                                 <label for="category" class="form-label fw-semibold"><?= _t('Category', 'Κατηγορία') ?> <span class="text-danger">*</span></label>
                                 <select name="category" id="category" class="form-select" required>
-                                    <?php foreach (COMPLAINT_CATEGORY_LABELS as $key => $label): ?>
+                                    <?php foreach (getLocalizedComplaintCategoryLabels() as $key => $label): ?>
                                         <option value="<?= h($key) ?>" <?= post('category') === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                                     <?php endforeach; ?>
                                 </select>
@@ -129,7 +129,7 @@ include __DIR__ . '/includes/header.php';
                             <div class="col-md-6">
                                 <label for="priority" class="form-label fw-semibold"><?= _t('Priority', 'Προτεραιότητα') ?> <span class="text-danger">*</span></label>
                                 <select name="priority" id="priority" class="form-select" required>
-                                    <?php foreach (COMPLAINT_PRIORITY_LABELS as $key => $label): ?>
+                                    <?php foreach (getLocalizedComplaintPriorityLabels() as $key => $label): ?>
                                         <option value="<?= h($key) ?>" <?= (post('priority', COMPLAINT_PRIORITY_MEDIUM) === $key) ? 'selected' : '' ?>><?= h($label) ?></option>
                                     <?php endforeach; ?>
                                 </select>

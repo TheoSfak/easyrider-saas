@@ -436,4 +436,5 @@ return array (
   'you' => 'You',
   'msg_to_participants' => 'Message to riders...',
   'send' => 'Send',
+  'coverage_label' => 'Coverage: :approved / :capacity',
 );

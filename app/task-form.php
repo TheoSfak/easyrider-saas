@@ -343,12 +343,12 @@ include __DIR__ . '/includes/header.php';
                                        form="taskForm"
                                        name="assigned_to[]" value="<?= $u['id'] ?>" 
                                        data-name="<?= h($u['name']) ?>"
-                                       data-role="<?= h($GLOBALS['ROLE_LABELS'][$u['role']]) ?>"
+                                       data-role="<?= h(getLocalizedRoleLabels()[$u['role']] ?? $u['role']) ?>"
                                        <?= in_array($u['id'], $assignedUsers) ? 'checked' : '' ?>>
                                 <div>
                                     <strong><?= h($u['name']) ?></strong>
                                     <br>
-                                    <small class="text-muted"><?= h($GLOBALS['ROLE_LABELS'][$u['role']]) ?></small>
+                                    <small class="text-muted"><?= h(getLocalizedRoleLabels()[$u['role']] ?? $u['role']) ?></small>
                                 </div>
                             </div>
                         </label>

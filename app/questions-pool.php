@@ -313,7 +313,7 @@ include __DIR__ . '/includes/header.php';
                         <option value="all"><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                         <?php foreach ($categories as $cat): ?>
                             <option value="<?= $cat['id'] ?>" <?= $categoryFilter == $cat['id'] ? 'selected' : '' ?>>
-                                <?= h($cat['name']) ?>
+                                <?= h(localizeSeed($cat['name'])) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -375,7 +375,7 @@ include __DIR__ . '/includes/header.php';
                         <select class="form-select" name="category_id" id="categorySelect">
                             <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>"><?= h($cat['name']) ?></option>
+                                <option value="<?= $cat['id'] ?>"><?= h(localizeSeed($cat['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -490,7 +490,7 @@ include __DIR__ . '/includes/header.php';
                         <select name="category_id" class="form-select" required>
                             <option value=""><?= _t('-- Select Category --', '-- Επιλέξτε Κατηγορία --') ?></option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>"><?= h($cat['name']) ?></option>
+                                <option value="<?= $cat['id'] ?>"><?= h(localizeSeed($cat['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
@@ -639,7 +639,7 @@ include __DIR__ . '/includes/header.php';
                         <select name="category_id" id="editCategoryId" class="form-select" required>
                             <option value=""><?= _t('-- Select Category --', '-- Επιλέξτε Κατηγορία --') ?></option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>"><?= h($cat['name']) ?></option>
+                                <option value="<?= $cat['id'] ?>"><?= h(localizeSeed($cat['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

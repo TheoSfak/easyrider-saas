@@ -151,7 +151,7 @@ $appLogo = getSetting('app_logo', '');
                         <option value="">-- <?= _t('Select department', 'Επιλέξτε τμήμα') ?> --</option>
                         <?php foreach ($departments as $dept): ?>
                             <option value="<?= $dept['id'] ?>" <?= post('department_id') == $dept['id'] ? 'selected' : '' ?>>
-                                <?= h($dept['name']) ?>
+                                <?= h(localizeSeed($dept['name'])) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

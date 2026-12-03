@@ -132,10 +132,10 @@ include __DIR__ . '/includes/header.php';
                             <td>
                                 <span class="badge bg-<?= h($pos['color']) ?> fs-6 me-2">
                                     <?php if ($pos['icon']): ?><i class="<?= h($pos['icon']) ?> me-1"></i><?php endif; ?>
-                                    <?= h($pos['name']) ?>
+                                    <?= h(localizeSeed($pos['name'])) ?>
                                 </span>
                                 <?php if ($pos['description']): ?>
-                                    <small class="text-muted d-block mt-1"><?= h($pos['description']) ?></small>
+                                    <small class="text-muted d-block mt-1"><?= h(localizeSeed($pos['description'])) ?></small>
                                 <?php endif; ?>
                             </td>
                             <td class="text-center">

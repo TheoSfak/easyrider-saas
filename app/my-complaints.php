@@ -70,10 +70,10 @@ include __DIR__ . '/includes/header.php';
                                         <br><small class="text-success"><i class="bi bi-reply"></i> <?= _t('Response available', 'Υπάρχει απάντηση') ?></small>
                                     <?php endif; ?>
                                 </td>
-                                <td><?= h(COMPLAINT_CATEGORY_LABELS[$c['category']] ?? $c['category']) ?></td>
+                                <td><?= h(getLocalizedComplaintCategoryLabels()[$c['category']] ?? $c['category']) ?></td>
                                 <td>
                                     <span class="badge bg-<?= COMPLAINT_PRIORITY_COLORS[$c['priority']] ?? 'secondary' ?>">
-                                        <?= h(COMPLAINT_PRIORITY_LABELS[$c['priority']] ?? $c['priority']) ?>
+                                        <?= h(getLocalizedComplaintPriorityLabels()[$c['priority']] ?? $c['priority']) ?>
                                     </span>
                                 </td>
                                 <td>
@@ -85,7 +85,7 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td>
                                     <span class="badge bg-<?= COMPLAINT_STATUS_COLORS[$c['status']] ?? 'secondary' ?>">
-                                        <?= h(COMPLAINT_STATUS_LABELS[$c['status']] ?? $c['status']) ?>
+                                        <?= h(getLocalizedComplaintStatusLabels()[$c['status']] ?? $c['status']) ?>
                                     </span>
                                 </td>
                                 <td><small><?= formatDateTime($c['created_at']) ?></small></td>

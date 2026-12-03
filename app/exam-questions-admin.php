@@ -99,7 +99,7 @@ include __DIR__ . '/includes/header.php';
             <strong><?= _t('Random pool selection is active.', 'Τυχαία επιλογή από pool είναι ενεργή.') ?></strong>
             <?= _t(
                 'When the exam starts, the system will automatically select <strong>' . $exam['questions_per_attempt'] . ' random questions</strong> from <em>all questions in the "' . h($exam['category_name']) . '" category</em>. You can add questions here or from the <a href="questions-pool.php">question pool</a> — they will be included immediately.',
-                'Κατά την έναρξη του διαγωνίσματος, ο συστημζ θα επιλέξει αυτόματα <strong>' . $exam['questions_per_attempt'] . ' τυχαίες ερωτήσεις</strong> από <em>όλες τις ερωτήσεις της κατηγορίας "' . h($exam['category_name']) . '"</em>. Μπορείτε να προσθέσετε ερωτήσεις εδώ ή από το <a href="questions-pool.php">σύνολο pool ερωτήσεων</a> — θα συμπεριληφθούν άμεσα.'
+                'Κατά την έναρξη του διαγωνίσματος, το σύστημα θα επιλέξει αυτόματα <strong>' . $exam['questions_per_attempt'] . ' τυχαίες ερωτήσεις</strong> από <em>όλες τις ερωτήσεις της κατηγορίας "' . h($exam['category_name']) . '"</em>. Μπορείτε να προσθέσετε ερωτήσεις εδώ ή από το <a href="questions-pool.php">σύνολο pool ερωτήσεων</a> — θα συμπεριληφθούν άμεσα.'
             ) ?>
         </div>
     <?php endif; ?>

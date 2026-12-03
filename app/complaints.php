@@ -132,7 +132,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="form-label small mb-1"><?= _t('Status', 'Κατάσταση') ?></label>
                     <select name="status" class="form-select form-select-sm">
                         <option value=""><?= _t('All', 'Όλες') ?></option>
-                        <?php foreach (COMPLAINT_STATUS_LABELS as $key => $label): ?>
+                        <?php foreach (getLocalizedComplaintStatusLabels() as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterStatus === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -141,7 +141,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="form-label small mb-1"><?= _t('Category', 'Κατηγορία') ?></label>
                     <select name="category" class="form-select form-select-sm">
                         <option value=""><?= _t('All', 'Όλες') ?></option>
-                        <?php foreach (COMPLAINT_CATEGORY_LABELS as $key => $label): ?>
+                        <?php foreach (getLocalizedComplaintCategoryLabels() as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterCategory === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -150,7 +150,7 @@ include __DIR__ . '/includes/header.php';
                     <label class="form-label small mb-1"><?= _t('Priority', 'Προτεραιότητα') ?></label>
                     <select name="priority" class="form-select form-select-sm">
                         <option value=""><?= _t('All', 'Όλες') ?></option>
-                        <?php foreach (COMPLAINT_PRIORITY_LABELS as $key => $label): ?>
+                        <?php foreach (getLocalizedComplaintPriorityLabels() as $key => $label): ?>
                             <option value="<?= h($key) ?>" <?= $filterPriority === $key ? 'selected' : '' ?>><?= h($label) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -201,10 +201,10 @@ include __DIR__ . '/includes/header.php';
                                         <br><small class="text-success"><i class="bi bi-reply"></i> <?= _t('Responded', 'Απαντήθηκε') ?></small>
                                     <?php endif; ?>
                                 </td>
-                                <td><small><?= h(COMPLAINT_CATEGORY_LABELS[$c['category']] ?? $c['category']) ?></small></td>
+                                <td><small><?= h(getLocalizedComplaintCategoryLabels()[$c['category']] ?? $c['category']) ?></small></td>
                                 <td>
                                     <span class="badge bg-<?= COMPLAINT_PRIORITY_COLORS[$c['priority']] ?? 'secondary' ?>">
-                                        <?= h(COMPLAINT_PRIORITY_LABELS[$c['priority']] ?? $c['priority']) ?>
+                                        <?= h(getLocalizedComplaintPriorityLabels()[$c['priority']] ?? $c['priority']) ?>
                                     </span>
                                 </td>
                                 <td>
@@ -216,7 +216,7 @@ include __DIR__ . '/includes/header.php';
                                 </td>
                                 <td>
                                     <span class="badge bg-<?= COMPLAINT_STATUS_COLORS[$c['status']] ?? 'secondary' ?>">
-                                        <?= h(COMPLAINT_STATUS_LABELS[$c['status']] ?? $c['status']) ?>
+                                        <?= h(getLocalizedComplaintStatusLabels()[$c['status']] ?? $c['status']) ?>
                                     </span>
                                 </td>
                                 <td><small><?= formatDateTime($c['created_at']) ?></small></td>

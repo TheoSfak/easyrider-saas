@@ -427,7 +427,7 @@ include __DIR__ . '/includes/header.php';
                 <label class="form-label"><?= _t('Role', 'Ρόλος') ?></label>
                 <select name="role" class="form-select">
                     <option value=""><?= _t('All', 'Όλοι') ?></option>
-                    <?php foreach (ROLE_LABELS as $r => $label): ?>
+                    <?php foreach (getLocalizedRoleLabels() as $r => $label): ?>
                         <?php if (in_array($r, [ROLE_DEPARTMENT_ADMIN, ROLE_SHIFT_LEADER])) continue; ?>
                         <option value="<?= $r ?>" <?= $role === $r ? 'selected' : '' ?>><?= $label ?></option>
                     <?php endforeach; ?>
@@ -594,7 +594,7 @@ include __DIR__ . '/includes/header.php';
                                             <div class="modal-body">
                                                 <p><?= _t('Change role for', 'Αλλαγή ρόλου για') ?> <strong><?= h($v['name']) ?></strong></p>
                                                 <select class="form-select" name="new_role" required>
-                                                    <?php foreach (ROLE_LABELS as $r => $label): ?>
+                                                    <?php foreach (getLocalizedRoleLabels() as $r => $label): ?>
                                                         <?php if ($r !== ROLE_SYSTEM_ADMIN || $user['role'] === ROLE_SYSTEM_ADMIN): ?>
                                                         <?php if (in_array($r, [ROLE_DEPARTMENT_ADMIN, ROLE_SHIFT_LEADER])) continue; ?>
                                                             <option value="<?= $r ?>" <?= $v['role'] === $r ? 'selected' : '' ?>>

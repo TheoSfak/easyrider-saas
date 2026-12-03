@@ -118,8 +118,8 @@ include __DIR__ . '/includes/header.php';
             <tbody>
                 <?php foreach ($departments as $d): ?>
                     <tr class="<?= !$d['is_active'] ? 'table-secondary' : '' ?>">
-                        <td><strong><?= h($d['name']) ?></strong></td>
-                        <td><?= h($d['description'] ?: '-') ?></td>
+                        <td><strong><?= h(localizeSeed($d['name'])) ?></strong></td>
+                        <td><?= h($d['description'] ? localizeSeed($d['description']) : '-') ?></td>
                         <td class="text-center">
                             <span class="badge bg-secondary"><?= $d['users_count'] ?></span>
                         </td>

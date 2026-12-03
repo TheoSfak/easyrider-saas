@@ -1940,7 +1940,7 @@ document.getElementById('clearPreferencesBtn')?.addEventListener('click', functi
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <span style="font-size:1.4rem;"><?= h($ach['icon']) ?></span>
                         <div>
-                            <div class="fw-semibold small"><?= h($ach['name']) ?></div>
+                            <div class="fw-semibold small"><?= h(localizeSeed($ach['name'])) ?></div>
                             <div class="text-muted" style="font-size:.75rem;"><?= formatDate($ach['earned_at']) ?></div>
                         </div>
                     </div>

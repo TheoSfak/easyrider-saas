@@ -219,7 +219,7 @@ include __DIR__ . '/includes/header.php';
                                     <span class="badge bg-primary"><?= _t('you', 'εσείς') ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td><?= h($entry['department_name'] ?? '-') ?></td>
+                            <td><?= h(!empty($entry['department_name']) ? localizeSeed($entry['department_name']) : '-') ?></td>
                             <td class="text-center">
                                 <span class="badge bg-secondary"><?= $entry['shifts_count'] ?></span>
                             </td>

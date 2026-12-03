@@ -9,6 +9,20 @@
 declare(strict_types=1);
 
 /**
+ * Helper: resolves whether the active UI language is Greek ('el') across either Portal or App context.
+ */
+function easyride_guard_is_el(): bool {
+    if (function_exists('app_lang')) {
+        return app_lang() === 'el';
+    }
+    if (function_exists('site_lang')) {
+        return site_lang() === 'el';
+    }
+    $lang = strtolower(trim((string)($_GET['lang'] ?? $_SESSION['app_lang'] ?? $_COOKIE['app_lang'] ?? $_SESSION['site_lang'] ?? $_COOKIE['site_lang'] ?? 'en')));
+    return $lang === 'el';
+}
+
+/**
  * Checks if a specific SaaS module is active for the current tenant.
  *
  * Available modules:
@@ -71,7 +85,11 @@ function easyride_member_limit_error(?PDO $pdo = null, int $addingCount = 1): ?s
         $billingHint = ($slug !== '' && function_exists('saas_club_href'))
             ? saas_club_href($slug, 'billing')
             : '';
-        return "Το όριο ενεργών μελών του πακέτου σας ({$currentCount}/{$maxMembers}) έχει συμπληρωθεί. Απενεργοποιήστε ανενεργά μέλη ή αναβαθμίστε το πακέτο σας"
+        if (easyride_guard_is_el()) {
+            return "Το όριο ενεργών μελών του πακέτου σας ({$currentCount}/{$maxMembers}) έχει συμπληρωθεί. Απενεργοποιήστε ανενεργά μέλη ή αναβαθμίστε το πακέτο σας"
+                . ($billingHint ? " ({$billingHint})" : "") . ".";
+        }
+        return "Your plan's active member limit ({$currentCount}/{$maxMembers}) has been reached. Deactivate inactive members or upgrade your plan"
             . ($billingHint ? " ({$billingHint})" : "") . ".";
     }
     return null;
@@ -94,14 +112,15 @@ function easyride_require_module(string $module, string $moduleTitle = '', strin
     }
 
     $title = $moduleTitle ?: ucfirst(str_replace('_', ' ', $module));
+    $isEl  = easyride_guard_is_el();
     
     // Render upgrade modal / screen
     ?>
     <!DOCTYPE html>
-    <html lang="en">
+    <html lang="<?= $isEl ? 'el' : 'en' ?>">
     <head>
         <meta charset="UTF-8">
-        <title>Module Required — <?= htmlspecialchars($title) ?></title>
+        <title><?= $isEl ? 'Απαιτείται Υποσύστημα' : 'Module Required' ?> — <?= htmlspecialchars($title) ?></title>
         <style>
             body {
                 background: #0d1017;
@@ -166,13 +185,18 @@ function easyride_require_module(string $module, string $moduleTitle = '', strin
     <body>
         <div class="lock-card">
             <div class="lock-icon">🔒</div>
-            <h2><?= htmlspecialchars($title) ?> Module Locked</h2>
+            <h2><?= htmlspecialchars($title) ?> — <?= $isEl ? 'Κλειδωμένο Υποσύστημα' : 'Module Locked' ?></h2>
             <p>
-                Your club subscription currently does not include the <strong><?= htmlspecialchars($title) ?></strong> module.
-                Activate this add-on to unlock live formation tracking, GPS radar, and high-frequency telemetry for all members.
+                <?php if ($isEl): ?>
+                    Η συνδρομή της λέσχης σας δεν περιλαμβάνει το υποσύστημα <strong><?= htmlspecialchars($title) ?></strong>.
+                    Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε ζωντανή παρακολούθηση, τηλεμετρία GPS ή τα εργαλεία του.
+                <?php else: ?>
+                    Your club subscription currently does not include the <strong><?= htmlspecialchars($title) ?></strong> module.
+                    Activate this add-on to unlock live formation tracking, GPS radar, and high-frequency telemetry for all members.
+                <?php endif; ?>
             </p>
-            <a href="<?= htmlspecialchars($upgradeUrl) ?>" class="upgrade-btn">Activate Module in Club Portal</a>
-            <a href="javascript:history.back()" class="back-link">← Return to Dashboard</a>
+            <a href="<?= htmlspecialchars($upgradeUrl) ?>" class="upgrade-btn"><?= $isEl ? 'Ενεργοποίηση στην Πύλη Λέσχης' : 'Activate Module in Club Portal' ?></a>
+            <a href="javascript:history.back()" class="back-link">← <?= $isEl ? 'Επιστροφή στον Πίνακα Ελέγχου' : 'Return to Dashboard' ?></a>
         </div>
     </body>
     </html>
@@ -194,10 +218,16 @@ function easyride_render_grace_period_banner(): void {
     $billingHref = function_exists('saas_club_href')
         ? saas_club_href($slug, 'billing')
         : ('club_billing.php?club=' . urlencode($slug));
+    $isEl = easyride_guard_is_el();
     ?>
     <div class="saas-grace-banner" style="background:linear-gradient(90deg, #b45309 0%, #d97706 100%); color:#fff; padding:10px 18px; font-size:0.88rem; font-weight:600; text-align:center; width:100%; box-shadow:0 2px 10px rgba(0,0,0,0.2);">
-        ⚠️ <strong>Subscription Notice:</strong> Your monthly renewal is overdue. Your club instance is in a <strong>Grace Period (<?= (int)$daysLeft ?> days remaining)</strong>. 
-        <a href="<?= htmlspecialchars($billingHref) ?>" style="color:#fef08a; text-decoration:underline; margin-left:8px; font-weight:700;">Update Payment Method</a>
+        <?php if ($isEl): ?>
+            ⚠️ <strong>Ειδοποίηση Συνδρομής:</strong> Η μηνιαία ανανέωση έχει καθυστερήσει. Η λέσχη βρίσκεται σε <strong>Περίοδο Χάριτος (απομένουν <?= (int)$daysLeft ?> ημέρες)</strong>.
+            <a href="<?= htmlspecialchars($billingHref) ?>" style="color:#fef08a; text-decoration:underline; margin-left:8px; font-weight:700;">Ενημέρωση Πληρωμής</a>
+        <?php else: ?>
+            ⚠️ <strong>Subscription Notice:</strong> Your monthly renewal is overdue. Your club instance is in a <strong>Grace Period (<?= (int)$daysLeft ?> days remaining)</strong>. 
+            <a href="<?= htmlspecialchars($billingHref) ?>" style="color:#fef08a; text-decoration:underline; margin-left:8px; font-weight:700;">Update Payment Method</a>
+        <?php endif; ?>
     </div>
     <?php
 }
@@ -220,11 +250,12 @@ function easyride_render_impersonation_banner(): void {
         ? saas_club_href($slug, 'billing')
         : ('club_billing.php?club=' . urlencode($slug));
     $exitHref = (function_exists('saas_base_path') ? saas_base_path() : '') . '/saas/magic_login.php?exit_impersonation=1&club=' . urlencode($slug);
+    $isEl = easyride_guard_is_el();
     ?>
     <div class="saas-impersonation-banner" style="background:linear-gradient(90deg, #3730a3 0%, #6366f1 100%); color:#fff; padding:8px 16px; font-size:0.84rem; font-weight:600; text-align:center; width:100%; box-shadow:0 3px 10px rgba(0,0,0,0.22); display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
-        <span>👑 <strong>Superadmin Mode:</strong> Impersonating <strong><?= htmlspecialchars($presName) ?></strong></span>
-        <a href="<?= htmlspecialchars($billingHref) ?>" style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; white-space:nowrap;">💳 Club Billing Portal</a>
-        <a href="<?= htmlspecialchars($exitHref) ?>" style="background:#dc2626; color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; font-weight:700; white-space:nowrap;">🚪 Return to Superadmin</a>
+        <span>👑 <strong><?= $isEl ? 'Λειτουργία Superadmin:' : 'Superadmin Mode:' ?></strong> <?= $isEl ? 'Συνδεδεμένος ως' : 'Impersonating' ?> <strong><?= htmlspecialchars($presName) ?></strong></span>
+        <a href="<?= htmlspecialchars($billingHref) ?>" style="background:rgba(255,255,255,0.22); color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; white-space:nowrap;">💳 <?= $isEl ? 'Πύλη Συνδρομής Λέσχης' : 'Club Billing Portal' ?></a>
+        <a href="<?= htmlspecialchars($exitHref) ?>" style="background:#dc2626; color:#fff; padding:3px 10px; border-radius:6px; text-decoration:none; font-size:0.78rem; font-weight:700; white-space:nowrap;">🚪 <?= $isEl ? 'Επιστροφή στο Superadmin' : 'Return to Superadmin' ?></a>
     </div>
     <?php
 }

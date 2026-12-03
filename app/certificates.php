@@ -329,7 +329,7 @@ include __DIR__ . '/includes/header.php';
                     <option value=""><?= _t('All', 'Όλοι') ?></option>
                     <?php foreach ($certTypes as $ct): ?>
                         <option value="<?= $ct['id'] ?>" <?= $filterType == $ct['id'] ? 'selected' : '' ?>>
-                            <?= h($ct['name']) ?>
+                            <?= h(localizeSeed($ct['name'])) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -389,7 +389,7 @@ include __DIR__ . '/includes/header.php';
                             <?php if ($cert['is_required']): ?>
                                 <i class="bi bi-exclamation-circle text-danger me-1" title="<?= _t('Required', 'Υποχρεωτικό') ?>"></i>
                             <?php endif; ?>
-                            <?= h($cert['type_name']) ?>
+                            <?= h(localizeSeed($cert['type_name'])) ?>
                         </td>
                         <td><?= formatDate($cert['issue_date']) ?></td>
                         <td><?= $cert['expiry_date'] ? formatDate($cert['expiry_date']) : '—' ?></td>
@@ -402,8 +402,9 @@ include __DIR__ . '/includes/header.php';
                             <?php if ($cert['expiry_date']):
                                 $gcDate = date('Ymd', strtotime($cert['expiry_date']));
                                 $gcDateEnd = date('Ymd', strtotime($cert['expiry_date'] . ' +1 day'));
-                                $gcTitle = urlencode(_t('Certificate Expiry: ', 'Λήξη Πιστοποιητικού: ') . $cert['type_name'] . ' – ' . $cert['member_name']);
-                                $gcDetails = urlencode(_t('Member: ', 'Μέλος: ') . $cert['member_name'] . '\n' . _t('Certificate Type: ', 'Τύπος Πιστοποιητικού: ') . $cert['type_name']);
+                                $locTypeName = localizeSeed($cert['type_name']);
+                                $gcTitle = urlencode(_t('Certificate Expiry: ', 'Λήξη Πιστοποιητικού: ') . $locTypeName . ' – ' . $cert['member_name']);
+                                $gcDetails = urlencode(_t('Member: ', 'Μέλος: ') . $cert['member_name'] . '\n' . _t('Certificate Type: ', 'Τύπος Πιστοποιητικού: ') . $locTypeName);
                                 $gcUrl = "https://calendar.google.com/calendar/render?action=TEMPLATE&text={$gcTitle}&dates={$gcDate}/{$gcDateEnd}&details={$gcDetails}";
                             ?>
                             <a href="<?= $gcUrl ?>" target="_blank" class="btn btn-sm btn-outline-success" title="<?= _t('Add to Google Calendar', 'Προσθήκη στο Google Calendar') ?>">

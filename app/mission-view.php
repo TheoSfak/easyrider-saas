@@ -483,10 +483,12 @@ if (isPost()) {
                     // Human-readable label for flash message
                     $targetLabel = _t('all users', 'όλους τους χρήστες');
                     if ($notifyTarget === 'roles' && !empty($roles ?? [])) {
-                        $roleLabels = array_map(fn($r) => ROLE_LABELS[$r] ?? $r, $roles);
+                        $locRoleLabels = getLocalizedRoleLabels();
+                        $roleLabels = array_map(fn($r) => $locRoleLabels[$r] ?? $r, $roles);
                         $targetLabel = implode(', ', $roleLabels);
                     } elseif ($notifyTarget === 'vtypes' && !empty($vtypes ?? [])) {
-                        $vtypeLabels = array_map(fn($v) => MEMBER_TYPE_LABELS[$v] ?? $v, $vtypes);
+                        $locVtypeLabels = getLocalizedMemberTypeLabels();
+                        $vtypeLabels = array_map(fn($v) => $locVtypeLabels[$v] ?? $v, $vtypes);
                         $targetLabel = implode(', ', $vtypeLabels);
                     } elseif ($notifyTarget === 'positions' && !empty($positions ?? [])) {
                         $posPh = implode(',', array_fill(0, count($positions), '?'));
@@ -494,7 +496,7 @@ if (isPost()) {
                             "SELECT name FROM member_positions WHERE id IN ($posPh)",
                             $positions
                         );
-                        $targetLabel = implode(', ', array_column($posRows, 'name'));
+                        $targetLabel = implode(', ', array_map('localizeSeed', array_column($posRows, 'name')));
                     }
                     
                     $userIds = array_column($members, 'id');
@@ -1107,7 +1109,7 @@ include __DIR__ . '/includes/header.php';
                             <div class="text-primary mt-1" style="font-size:1.1rem"><i class="bi bi-tag-fill"></i></div>
                             <div>
                                 <div class="text-muted small fw-semibold text-uppercase" style="letter-spacing:.05em;font-size:.72rem"><?= _t('Type', 'Τύπος') ?></div>
-                                <div class="fw-semibold text-dark" style="font-size:.9rem"><?= h($mission['type_name'] ?? $mission['type'] ?? _t('Unknown', 'Άγνωστος')) ?></div>
+                                <div class="fw-semibold text-dark" style="font-size:.9rem"><?= h(!empty($mission['type_name']) ? localizeSeed($mission['type_name']) : (!empty($mission['type']) ? localizeSeed($mission['type']) : _t('Unknown', 'Άγνωστος'))) ?></div>
                             </div>
                         </div>
                     </div>
@@ -1822,7 +1824,7 @@ include __DIR__ . '/includes/header.php';
                                                name="notify_positions[]" value="<?= (int)$pos['id'] ?>"
                                                id="pos<?= (int)$pos['id'] ?>">
                                         <label class="form-check-label" for="pos<?= (int)$pos['id'] ?>">
-                                            <?= h($pos['name']) ?>
+                                            <?= h(localizeSeed($pos['name'])) ?>
                                         </label>
                                     </div>
                                     <?php endforeach; ?>
@@ -2513,9 +2515,9 @@ document.querySelectorAll('.apply-btn').forEach(function(btn) {
                         <label class="form-label"><?= _t('Select User', 'Επιλογή Χρήστη') ?></label>
                         <select class="form-select" name="member_id" required>
                             <option value="">-- <?= _t('Select user', 'Επιλέξτε χρήστη') ?> --</option>
-                            <?php foreach ($availableMembers as $vol): ?>
+                            <?php $locRoleLabelsModal = getLocalizedRoleLabels(); foreach ($availableMembers as $vol): ?>
                                 <option value="<?= $vol['id'] ?>">
-                                    <?= h($vol['name']) ?> (<?= h($vol['email']) ?>) — <?= h(ROLE_LABELS[$vol['role']] ?? $vol['role']) ?>
+                                    <?= h($vol['name']) ?> (<?= h($vol['email']) ?>) — <?= h($locRoleLabelsModal[$vol['role']] ?? $vol['role']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -3144,7 +3146,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             } catch (err) {
                 sw.checked = !sw.checked;
-                alert('Network error updating GPS switch');
+                alert(<?= json_encode(_t('Network error updating GPS switch', 'Σφάλμα δικτύου κατά την ενημέρωση διακόπτη GPS')) ?>);
             } finally {
                 if (sw.checked) sw.disabled = false;
                 else {

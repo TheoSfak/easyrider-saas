@@ -472,7 +472,7 @@ include __DIR__ . '/includes/header.php';
                 <?php if (!empty($member['position_name'])): ?>
                     <span class="badge bg-<?= h($member['position_color'] ?? 'secondary') ?> ms-1" style="font-size:.7rem">
                         <?php if ($member['position_icon']): ?><i class="<?= h($member['position_icon']) ?> me-1"></i><?php endif; ?>
-                        <?= h($member['position_name']) ?>
+                        <?= h(localizeSeed($member['position_name'])) ?>
                     </span>
                 <?php endif; ?>
             </h1>
@@ -679,7 +679,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="vp-info-value">
                             <span class="badge bg-<?= h($member['position_color'] ?? 'secondary') ?>">
                                 <?php if ($member['position_icon']): ?><i class="<?= h($member['position_icon']) ?> me-1"></i><?php endif; ?>
-                                <?= h($member['position_name']) ?>
+                                <?= h(localizeSeed($member['position_name'])) ?>
                             </span>
                         </div>
                         <?php endif; ?>
@@ -919,7 +919,7 @@ include __DIR__ . '/includes/header.php';
                         <div class="d-flex align-items-center mb-2">
                             <span class="fs-4 me-2"><?= h($ach['icon'] ?: '🏆') ?></span>
                             <div>
-                                <strong><?= h($ach['name']) ?></strong>
+                                <strong><?= h(localizeSeed($ach['name'])) ?></strong>
                                 <br><small class="text-muted"><?= formatDate($ach['earned_at']) ?></small>
                             </div>
                         </div>

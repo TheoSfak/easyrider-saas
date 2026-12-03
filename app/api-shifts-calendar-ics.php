@@ -180,8 +180,8 @@ foreach ($shifts as $s) {
 
     // Build description
     $desc  = $s['mission_title'];
-    if ($s['type_name'])  $desc .= "\n" . _t('Type: ', 'Τύπος: ') . $s['type_name'];
-    if ($s['dept_name'])  $desc .= "\n" . _t('Department: ', 'Τμήμα: ') . $s['dept_name'];
+    if ($s['type_name'])  $desc .= "\n" . _t('Type: ', 'Τύπος: ') . localizeSeed($s['type_name']);
+    if ($s['dept_name'])  $desc .= "\n" . _t('Department: ', 'Τμήμα: ') . localizeSeed($s['dept_name']);
     $desc .= "\n" . _t('Members: ', 'Μέλη: ') . $s['approved_count'] . '/' . $s['max_members'];
     if ($s['notes'])      $desc .= "\n" . _t('Notes: ', 'Σημειώσεις: ') . $s['notes'];
     $desc .= "\n\n" . _t('Details: ', 'Λεπτομέρειες: ') . (isset($_SERVER['HTTP_HOST'])

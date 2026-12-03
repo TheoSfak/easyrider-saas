@@ -87,9 +87,9 @@ include __DIR__ . '/includes/header.php';
                             <div class="fs-1 mb-2">
                                 <?= $ach['icon'] ?: '🏆' ?>
                             </div>
-                            <h6 class="card-title mb-1"><?= h($ach['name']) ?></h6>
+                            <h6 class="card-title mb-1"><?= h(localizeSeed($ach['name'])) ?></h6>
                             <p class="card-text small text-muted mb-2">
-                                <?= h($ach['description']) ?>
+                                <?= h(localizeSeed($ach['description'])) ?>
                             </p>
                             <?php if ($ach['earned']): ?>
                                 <span class="badge bg-success">

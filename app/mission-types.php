@@ -153,8 +153,8 @@ include __DIR__ . '/includes/header.php';
                             <td>
                                 <i class="bi <?= h($mt['icon'] ?: 'bi-flag') ?> fs-5 text-<?= h($mt['color']) ?>"></i>
                             </td>
-                            <td><strong><?= h($mt['name']) ?></strong></td>
-                            <td><small class="text-muted"><?= h($mt['description'] ?: '-') ?></small></td>
+                            <td><strong><?= h(localizeSeed($mt['name'])) ?></strong></td>
+                            <td><small class="text-muted"><?= h($mt['description'] ? localizeSeed($mt['description']) : '-') ?></small></td>
                             <td>
                                 <span class="badge bg-<?= h($mt['color']) ?>"><?= h($mt['color']) ?></span>
                             </td>

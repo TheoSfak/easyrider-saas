@@ -9,8 +9,11 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../includes/i18n.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/payments.php';
+
+$isEl = (function_exists('site_lang') && site_lang() === 'el');
 
 $gateway = strtolower(trim((string)($_GET['gateway'] ?? '')));
 $errorMsg = null;
@@ -108,11 +111,11 @@ try {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= $isEl ? 'el' : 'en' ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EasyRide Clubs — Payment Confirmation</title>
+  <title>EasyRide Clubs — <?= $isEl ? 'Επιβεβαίωση Πληρωμής' : 'Payment Confirmation' ?></title>
   <style>
     body { background: #06080c; color: #f8fafc; font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; }
     .card { background: #0c1017; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 18px; max-width: 540px; width: 100%; padding: 34px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); }
@@ -125,18 +128,18 @@ try {
 <body>
   <div class="card">
     <?php if ($errorMsg): ?>
-      <h1 style="color:#ef4444;">Payment Verification Issue</h1>
+      <h1 style="color:#ef4444;"><?= $isEl ? 'Πρόβλημα Επιβεβαίωσης Πληρωμής' : 'Payment Verification Issue' ?></h1>
       <p style="color:#94a3b8; line-height:1.6;"><?= htmlspecialchars($errorMsg) ?></p>
-      <a href="<?= htmlspecialchars(saas_base_url()) ?>" class="btn-alt">&larr; Return to EasyRide Portal</a>
+      <a href="<?= htmlspecialchars(saas_base_url()) ?>" class="btn-alt">&larr; <?= $isEl ? 'Επιστροφή στην Πύλη EasyRide' : 'Return to EasyRide Portal' ?></a>
     <?php else: ?>
-      <h1 style="color:#10b981;">&#127881; Payment Confirmed &amp; Club Live!</h1>
-      <p style="color:#94a3b8; margin-bottom:18px;">Your dedicated DB has been created and activated.</p>
-      <div class="row"><span>Club URL</span><code><?= htmlspecialchars(saas_club_display_url($provisioned['slug'])) ?></code></div>
-      <div class="row"><span>Road Captain Email</span><strong><?= htmlspecialchars($provisioned['admin_email']) ?></strong></div>
-      <div class="row"><span>Temp Password</span><code><?= htmlspecialchars($provisioned['admin_temp_pass']) ?></code></div>
-      <div class="row"><span>Amount Paid</span><strong>€<?= htmlspecialchars($provisioned['amount_eur']) ?></strong></div>
-      <a href="<?= htmlspecialchars($provisioned['magic_login_url']) ?>" class="btn">Log In to Your Club App Now &rarr;</a>
-      <a href="<?= htmlspecialchars($provisioned['club_href']) ?>" class="btn-alt">Open Folder URL: <?= htmlspecialchars(saas_club_display_url($provisioned['slug'])) ?></a>
+      <h1 style="color:#10b981;">&#127881; <?= $isEl ? 'Η Πληρωμή Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : 'Payment Confirmed &amp; Club Live!' ?></h1>
+      <p style="color:#94a3b8; margin-bottom:18px;"><?= $isEl ? 'Η ξεχωριστή βάση δεδομένων σας δημιουργήθηκε και ενεργοποιήθηκε.' : 'Your dedicated DB has been created and activated.' ?></p>
+      <div class="row"><span><?= $isEl ? 'Διεύθυνση Λέσχης' : 'Club URL' ?></span><code><?= htmlspecialchars(saas_club_display_url($provisioned['slug'])) ?></code></div>
+      <div class="row"><span>Email Road Captain</span><strong><?= htmlspecialchars($provisioned['admin_email']) ?></strong></div>
+      <div class="row"><span><?= $isEl ? 'Προσωρινός Κωδικός' : 'Temp Password' ?></span><code><?= htmlspecialchars($provisioned['admin_temp_pass']) ?></code></div>
+      <div class="row"><span><?= $isEl ? 'Ποσό Πληρωμής' : 'Amount Paid' ?></span><strong>€<?= htmlspecialchars($provisioned['amount_eur']) ?></strong></div>
+      <a href="<?= htmlspecialchars($provisioned['magic_login_url']) ?>" class="btn"><?= $isEl ? 'Σύνδεση στην Εφαρμογή Λέσχης →' : 'Log In to Your Club App Now &rarr;' ?></a>
+      <a href="<?= htmlspecialchars($provisioned['club_href']) ?>" class="btn-alt"><?= $isEl ? 'Άνοιγμα URL Φακέλου: ' : 'Open Folder URL: ' ?><?= htmlspecialchars(saas_club_display_url($provisioned['slug'])) ?></a>
     <?php endif; ?>
   </div>
 </body>

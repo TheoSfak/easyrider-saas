@@ -350,7 +350,7 @@ include __DIR__ . '/includes/header.php';
                         <select class="form-select" name="certificate_type_id" required>
                             <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                             <?php foreach ($certTypes as $ct): ?>
-                                <option value="<?= (int)$ct['id'] ?>" data-duration="<?= (int)($ct['duration_months'] ?? 12) ?>"><?= h($ct['name']) ?></option>
+                                <option value="<?= (int)$ct['id'] ?>" data-duration="<?= (int)($ct['duration_months'] ?? 12) ?>"><?= h(localizeSeed($ct['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

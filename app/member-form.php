@@ -324,7 +324,7 @@ include __DIR__ . '/includes/header.php';
                 <div class="col-md-6 mb-3">
                     <label class="form-label"><?= _t('Role', 'Ρόλος') ?> *</label>
                     <select class="form-select" name="role" id="roleSelect" required>
-                        <?php foreach (ROLE_LABELS as $r => $label): ?>
+                        <?php foreach (getLocalizedRoleLabels() as $r => $label): ?>
                             <?php 
                             // Dept admins can't create system admins
                             if ($r === ROLE_SYSTEM_ADMIN && $currentUser['role'] !== ROLE_SYSTEM_ADMIN) continue;
@@ -340,8 +340,8 @@ include __DIR__ . '/includes/header.php';
                 <div class="col-md-6 mb-3">
                     <label class="form-label"><?= _t('Member Type', 'Τύπος Μέλους') ?></label>
                     <select class="form-select" name="member_type">
-                        <?php foreach (MEMBER_TYPE_LABELS as $vt => $vtLabel): ?>
-                            <option value="<?= $vt ?>" <?= ($form['member_type'] ?? VTYPE_RESCUER) === $vt ? 'selected' : '' ?>>>
+                        <?php foreach (getLocalizedMemberTypeLabels() as $vt => $vtLabel): ?>
+                            <option value="<?= $vt ?>" <?= ($form['member_type'] ?? VTYPE_RESCUER) === $vt ? 'selected' : '' ?>>
                                 <?= (MEMBER_TYPE_ICONS[$vt] ?? '') . ' ' . $vtLabel ?>
                             </option>
                         <?php endforeach; ?>
@@ -382,7 +382,7 @@ include __DIR__ . '/includes/header.php';
                         <option value=""><?= _t('— No position —', '— Χωρίς θέση —') ?></option>
                         <?php foreach ($memberPositions as $pos): ?>
                             <option value="<?= $pos['id'] ?>" <?= ($form['position_id'] ?? '') == $pos['id'] ? 'selected' : '' ?>>
-                                <?= h($pos['name']) ?>
+                                <?= h(localizeSeed($pos['name'])) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>

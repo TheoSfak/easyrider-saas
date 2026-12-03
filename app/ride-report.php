@@ -147,7 +147,7 @@ function reportEventLabel(array $event, array $typeLabels): string {
     <div class="muted"><?= h($mission['title']) ?> · <?= _t('Generated', 'Δημιουργήθηκε') ?> <?= date('d/m/Y H:i') ?></div>
 
     <div class="meta-grid">
-        <div class="meta"><strong><?= _t('Type:', 'Τύπος:') ?></strong> <?= h($mission['type_name'] ?: '-') ?></div>
+        <div class="meta"><strong><?= _t('Type:', 'Τύπος:') ?></strong> <?= h($mission['type_name'] ? localizeSeed($mission['type_name']) : '-') ?></div>
         <div class="meta"><strong><?= _t('Location:', 'Τοποθεσία:') ?></strong> <?= h($mission['location'] ?: '-') ?></div>
         <div class="meta"><strong><?= _t('Start:', 'Έναρξη:') ?></strong> <?= formatDateTime($mission['start_datetime']) ?></div>
         <div class="meta"><strong><?= _t('End:', 'Λήξη:') ?></strong> <?= formatDateTime($mission['end_datetime']) ?></div>

@@ -77,8 +77,11 @@ function getWeatherForMission(array $mission): ?array
     $lon = isset($mission['longitude']) && $mission['longitude'] !== null ? (float)$mission['longitude'] : null;
 
     if (($lat === null || $lon === null) && !empty($mission['location'])) {
-        // Append country hint for better geocoding accuracy with Greek location names
-        $locationQuery = trim($mission['location']) . ', Ελλάδα';
+        // Append country hint only when location contains Greek characters and has no explicit country/comma
+        $rawLoc = trim($mission['location']);
+        $locationQuery = (strpos($rawLoc, ',') === false && preg_match('/[\x{0370}-\x{03FF}]/u', $rawLoc))
+            ? $rawLoc . ', Greece'
+            : $rawLoc;
         [$lat, $lon] = _owmGeocode($locationQuery, $apiKey);
     }
 

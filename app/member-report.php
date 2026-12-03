@@ -345,9 +345,9 @@ $monthNames = [
         <div class="section-title"><i class="bi bi-trophy me-1"></i><?= _t('Achievements', 'Επιτεύγματα') ?></div>
         <div class="mb-3">
             <?php foreach ($achievements as $a): ?>
-                <span class="ach-badge" title="<?= h($a['description']) ?> — <?= formatDate($a['earned_at']) ?>">
+                <span class="ach-badge" title="<?= h(localizeSeed($a['description'])) ?> — <?= formatDate($a['earned_at']) ?>">
                     <span class="icon"><?= h($a['icon']) ?></span>
-                    <span><?= h($a['name']) ?></span>
+                    <span><?= h(localizeSeed($a['name'])) ?></span>
                     <span class="text-muted" style="font-size:11px;"><?= formatDate($a['earned_at']) ?></span>
                 </span>
             <?php endforeach; ?>

@@ -12,9 +12,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once __DIR__ . '/includes/i18n.php';
 require_once __DIR__ . '/saas/config.php';
 require_once __DIR__ . '/saas/tenant_router.php';
 require_once __DIR__ . '/saas/easyride_module_guard.php';
+
+$isEl = (function_exists('site_lang') && site_lang() === 'el');
 
 // 1. Boot Multi-Tenant Router & Validate License
 $boot = EasyRideTenantRouter::boot();
@@ -47,12 +50,12 @@ $view = $_GET['view'] ?? $defaultView;
 
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= $isEl ? 'el' : 'en' ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <base href="<?= htmlspecialchars(saas_base_url()) ?>">
-  <title><?= htmlspecialchars($tenant['club_name']) ?> — EasyRide Portal</title>
+  <title><?= htmlspecialchars($tenant['club_name']) ?> — <?= $isEl ? 'Πύλη Λέσχης EasyRide' : 'EasyRide Portal' ?></title>
 
   <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -262,7 +265,7 @@ $view = $_GET['view'] ?? $defaultView;
         <h1 class="club-name"><?= htmlspecialchars($tenant['club_name']) ?></h1>
         <div class="club-subdomain">
           <code><?= htmlspecialchars(saas_club_display_url($tenant['slug'])) ?></code> &bull; 
-          <span style="color:#10b981; font-weight:600;">🔒 Private Encrypted Vault</span>
+          <span style="color:#10b981; font-weight:600;">🔒 <?= $isEl ? 'Ιδιωτική Κρυπτογραφημένη Βάση' : 'Private Encrypted Vault' ?></span>
         </div>
       </div>
     </div>
@@ -270,23 +273,26 @@ $view = $_GET['view'] ?? $defaultView;
     <!-- Navigation Tabs -->
     <nav class="club-nav-tabs">
       <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>?view=radar" class="club-tab-link <?= $view === 'radar' ? 'active' : '' ?>">
-        📡 Ride Radar
+        📡 <?= $isEl ? 'Ραντάρ Διαδρομής' : 'Ride Radar' ?>
       </a>
       <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>?view=roster" class="club-tab-link <?= $view === 'roster' ? 'active' : '' ?>">
-        👥 Roster (<?= count($users) ?>)
+        👥 <?= $isEl ? 'Μητρώο Μελών' : 'Roster' ?> (<?= count($users) ?>)
       </a>
       <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>?view=treasury" class="club-tab-link <?= $view === 'treasury' ? 'active' : '' ?>">
-        💳 Treasury
+        💳 <?= $isEl ? 'Ταμείο' : 'Treasury' ?>
       </a>
       <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>?view=academy" class="club-tab-link <?= $view === 'academy' ? 'active' : '' ?>">
-        🎓 Academy
+        🎓 <?= $isEl ? 'Ακαδημία' : 'Academy' ?>
       </a>
       <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'], 'billing')) ?>" class="club-tab-link" style="color:var(--accent-gold);">
-        ⚙️ Plan &amp; Billing
+        ⚙️ <?= $isEl ? 'Πλάνο &amp; Χρέωση' : 'Plan &amp; Billing' ?>
       </a>
     </nav>
 
-    <div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>?view=<?= urlencode($view) ?>&lang=<?= $isEl ? 'en' : 'el' ?>" style="text-decoration:none; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#f8fafc; padding:5px 10px; border-radius:8px; font-size:0.75rem; font-weight:700;">
+        <?= $isEl ? '🇬🇧 EN' : '🇬🇷 EL' ?>
+      </a>
       <span class="badge" style="background:rgba(16, 185, 129, 0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); padding:6px 12px; border-radius:999px; font-size:0.75rem; font-weight:700; text-transform:uppercase;">
         <?= htmlspecialchars($tenant['plan_id']) ?> TIER
       </span>
@@ -301,12 +307,16 @@ $view = $_GET['view'] ?? $defaultView;
         <!-- Module Locked Upgrade Screen -->
         <div class="locked-card">
           <div style="font-size:3.5rem; margin-bottom:14px;">📡</div>
-          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;">Live Ride Radar is Locked</h2>
+          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;"><?= $isEl ? 'Το Live Ραντάρ είναι Κλειδωμένο' : 'Live Ride Radar is Locked' ?></h2>
           <p style="color:#94a3b8; font-size:0.95rem; line-height:1.6; margin-bottom:24px;">
-            Your club is currently on the <strong><?= strtoupper($tenant['plan_id']) ?></strong> plan which includes static GPX route planning. To enable live GPS telemetry, sweeper distance alerts, and convoy formation tracking, add the Live Radar module.
+            <?php if ($isEl): ?>
+              Η λέσχη σας βρίσκεται στο πλάνο <strong><?= strtoupper($tenant['plan_id']) ?></strong> με στατικές διαδρομές GPX. Για ζωντανή τηλεμετρία GPS, ειδοποιήσεις ουραγού και παρακολούθηση κομβόι, ενεργοποιήστε ένα πακέτο Live Radar.
+            <?php else: ?>
+              Your club is currently on the <strong><?= strtoupper($tenant['plan_id']) ?></strong> plan which includes static GPX route planning. To enable live GPS telemetry, sweeper distance alerts, and convoy formation tracking, add a Live Radar GPS tier.
+            <?php endif; ?>
           </p>
           <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'], 'billing')) ?>" class="btn btn-primary">
-            Enable Live Radar Module (+€15/mo)
+            <?= $isEl ? 'Ενεργοποίηση Live GPS Radar →' : 'Enable Live GPS Radar →' ?>
           </a>
         </div>
       <?php else: ?>
@@ -315,20 +325,20 @@ $view = $_GET['view'] ?? $defaultView;
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
             <div>
               <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 4px; color:#f8fafc;">
-                📡 Active Convoy Radar &amp; Sweeper Guard
+                📡 <?= $isEl ? 'Ενεργό Ραντάρ Κομβόι &amp; Ουραγός' : 'Active Convoy Radar &amp; Sweeper Guard' ?>
               </h2>
               <div style="font-size:0.85rem; color:#94a3b8;">
-                Real-time telemetry &bull; Formation: Staggered Double &bull; Next Regroup: 24 km
+                <?= $isEl ? 'Ζωντανή τηλεμετρία &bull; Σχηματισμός: Διπλός Σκαλωτός &bull; Επόμενη Ανασυγκρότηση: 24 χλμ' : 'Real-time telemetry &bull; Formation: Staggered Double &bull; Next Regroup: 24 km' ?>
               </div>
             </div>
 
             <!-- Road Captain Action Controls -->
             <div style="display:flex; gap:10px;">
-              <button class="btn btn-sm" style="background:rgba(245, 158, 11, 0.15); border:1px solid #f59e0b; color:#fbbf24;" onclick="alert('⚠️ Hazard Warning broadcasted to pack: Road Debris in Turn 3!')">
-                🚨 Broadcast Hazard
+              <button class="btn btn-sm" style="background:rgba(245, 158, 11, 0.15); border:1px solid #f59e0b; color:#fbbf24;" onclick="alert(<?= htmlspecialchars(json_encode($isEl ? '⚠️ Προειδοποίηση Κινδύνου στάλθηκε στην ομάδα: Εμπόδιο στη στροφή 3!' : '⚠️ Hazard Warning broadcasted to pack: Road Debris in Turn 3!'), ENT_QUOTES) ?>)">
+                🚨 <?= $isEl ? 'Ειδοποίηση Κινδύνου' : 'Broadcast Hazard' ?>
               </button>
-              <button class="btn btn-sm" style="background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; color:#f87171;" onclick="alert('🚨 Regroup Alert Sent: Sweeper has halted!')">
-                🛑 Halt Convoy
+              <button class="btn btn-sm" style="background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; color:#f87171;" onclick="alert(<?= htmlspecialchars(json_encode($isEl ? '🚨 Σήμα Ανασυγκρότησης στάλθηκε: Ο Ουραγός σταμάτησε!' : '🚨 Regroup Alert Sent: Sweeper has halted!'), ENT_QUOTES) ?>)">
+                🛑 <?= $isEl ? 'Παύση Κομβόι' : 'Halt Convoy' ?>
               </button>
             </div>
           </div>
@@ -340,33 +350,33 @@ $view = $_GET['view'] ?? $defaultView;
             <!-- Road Captain Blip -->
             <div class="radar-blip" style="top:25%; left:62%;" title="Road Captain — Point Rider">
               <div class="blip-dot" style="background:#f59e0b; color:#f59e0b;"></div>
-              <span class="blip-title" style="color:#fbbf24;">⚡ Road Captain (Lead &bull; 92 km/h)</span>
+              <span class="blip-title" style="color:#fbbf24;">⚡ <?= $isEl ? 'Road Captain (Επικεφαλής &bull; 92 χλμ/ώ)' : 'Road Captain (Lead &bull; 92 km/h)' ?></span>
             </div>
 
             <!-- Wingman / Buddy Blip -->
             <div class="radar-blip" style="top:44%; left:48%;" title="Wingman Buddy 1">
               <div class="blip-dot" style="background:#10b981; color:#10b981;"></div>
-              <span class="blip-title" style="color:#34d399;">🏍️ Wingman (Formation Staggered)</span>
+              <span class="blip-title" style="color:#34d399;">🏍️ <?= $isEl ? 'Συνοδός (Σκαλωτός Σχηματισμός)' : 'Wingman (Formation Staggered)' ?></span>
             </div>
 
             <!-- Mid Pack Blip -->
             <div class="radar-blip" style="top:58%; left:36%;" title="Mid-Pack Convoy">
               <div class="blip-dot" style="background:#3b82f6; color:#3b82f6;"></div>
-              <span class="blip-title" style="color:#93c5fd;">🏍️ Pack Rider (In Range)</span>
+              <span class="blip-title" style="color:#93c5fd;">🏍️ <?= $isEl ? 'Αναβάτης Κομβόι (Εντός Εμβέλειας)' : 'Pack Rider (In Range)' ?></span>
             </div>
 
             <!-- Sweeper Blip (Rear Guard) -->
             <div class="radar-blip" style="top:78%; left:22%;" title="Sweeper — Rear Guard">
               <div class="blip-dot" style="background:#ef4444; color:#ef4444;"></div>
-              <span class="blip-title" style="color:#f87171;">🛡️ Sweeper Guard (280m Gap &bull; All Clear)</span>
+              <span class="blip-title" style="color:#f87171;">🛡️ <?= $isEl ? 'Ουραγός / Σκούπα (280μ Απόσταση &bull; Καθαρά)' : 'Sweeper Guard (280m Gap &bull; All Clear)' ?></span>
             </div>
 
             <!-- Telemetry HUD Bottom Overlay -->
             <div style="position:absolute; bottom:16px; left:16px; right:16px; background:rgba(9, 11, 14, 0.88); backdrop-filter:blur(10px); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:12px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; font-size:0.85rem;">
-              <div>Formation Speed: <strong style="color:#10b981;">92 km/h</strong></div>
-              <div>Convoy Length: <strong>410 meters</strong></div>
-              <div>Rear Sweeper Guard: <strong style="color:#10b981;">CONNECTED</strong></div>
-              <div>Elevation: <strong>1,840m (Pindus Pass)</strong></div>
+              <div><?= $isEl ? 'Ταχύτητα Σχηματισμού:' : 'Formation Speed:' ?> <strong style="color:#10b981;">92 km/h</strong></div>
+              <div><?= $isEl ? 'Μήκος Κομβόι:' : 'Convoy Length:' ?> <strong><?= $isEl ? '410 μέτρα' : '410 meters' ?></strong></div>
+              <div><?= $isEl ? 'Ουραγός (Σκούπα):' : 'Rear Sweeper Guard:' ?> <strong style="color:#10b981;"><?= $isEl ? 'ΣΥΝΔΕΔΕΜΕΝΟΣ' : 'CONNECTED' ?></strong></div>
+              <div><?= $isEl ? 'Υψόμετρο:' : 'Elevation:' ?> <strong><?= $isEl ? '1.840μ (Πίνδος)' : '1,840m (Pindus Pass)' ?></strong></div>
             </div>
           </div>
         </div>
@@ -378,14 +388,14 @@ $view = $_GET['view'] ?? $defaultView;
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
           <div>
             <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 4px;">
-              👥 Member Roster &amp; Motorcycle Registry
+              👥 <?= $isEl ? 'Μητρώο Μελών &amp; Στόλος Μοτοσικλετών' : 'Member Roster &amp; Motorcycle Registry' ?>
             </h2>
             <div style="font-size:0.85rem; color:#94a3b8;">
-              Isolated Table: <code>users</code> in Database: <code><?= htmlspecialchars($tenant['db_name']) ?></code>
+              <?= $isEl ? 'Απομονωμένος Πίνακας:' : 'Isolated Table:' ?> <code>users</code> <?= $isEl ? 'στη Βάση:' : 'in Database:' ?> <code><?= htmlspecialchars($tenant['db_name']) ?></code>
             </div>
           </div>
           <span style="font-size:0.85rem; color:var(--accent-gold); font-weight:600;">
-            <?= count($users) ?> / <?= (int)$tenant['max_members'] ?> Members Enrolled
+            <?= count($users) ?> / <?= (int)$tenant['max_members'] ?> <?= $isEl ? 'Μέλη' : 'Members Enrolled' ?>
           </span>
         </div>
 
@@ -393,10 +403,10 @@ $view = $_GET['view'] ?? $defaultView;
           <thead>
             <tr>
               <th>ID</th>
-              <th>Member Name</th>
+              <th><?= $isEl ? 'Όνομα Μέλους' : 'Member Name' ?></th>
               <th>Email</th>
-              <th>Rank / Role</th>
-              <th>Status</th>
+              <th><?= $isEl ? 'Βαθμός / Ρόλος' : 'Rank / Role' ?></th>
+              <th><?= $isEl ? 'Κατάσταση' : 'Status' ?></th>
             </tr>
           </thead>
           <tbody>
@@ -406,7 +416,7 @@ $view = $_GET['view'] ?? $defaultView;
                 <td><strong><?= htmlspecialchars($u['name']) ?></strong></td>
                 <td style="color:#94a3b8;"><?= htmlspecialchars($u['email']) ?></td>
                 <td><span style="color:var(--accent-gold); font-weight:700;"><?= htmlspecialchars($u['role']) ?></span></td>
-                <td><span style="color:#10b981; font-size:0.8rem; font-weight:600;">● ACTIVE</span></td>
+                <td><span style="color:#10b981; font-size:0.8rem; font-weight:600;">● <?= $isEl ? 'ΕΝΕΡΓΟ' : 'ACTIVE' ?></span></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -418,27 +428,29 @@ $view = $_GET['view'] ?? $defaultView;
       <?php if (!easyride_has_module('treasury')): ?>
         <div class="locked-card">
           <div style="font-size:3.5rem; margin-bottom:14px;">💳</div>
-          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;">Club Treasury is Locked</h2>
+          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;"><?= $isEl ? 'Το Ταμείο Λέσχης είναι Κλειδωμένο' : 'Club Treasury is Locked' ?></h2>
           <p style="color:#94a3b8; font-size:0.95rem; line-height:1.6; margin-bottom:24px;">
-            Automate your club dues, generate Greek IRIS bank transfer QR codes, and issue instant tax receipts by adding the Club Treasury module.
+            <?= $isEl
+                ? 'Αυτοματοποιήστε τις συνδρομές μελών, δημιουργήστε κωδικούς IRIS QR και εκδώστε αποδείξεις προσθέτοντας το υποσύστημα Ταμείου.'
+                : 'Automate your club dues, generate Greek IRIS bank transfer QR codes, and issue instant tax receipts by adding the Club Treasury module.' ?>
           </p>
           <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'], 'billing')) ?>" class="btn btn-primary">
-            Enable Treasury Module (+€10/mo)
+            <?= $isEl ? 'Ενεργοποίηση Ταμείου (+€10/μήνα)' : 'Enable Treasury Module (+€10/mo)' ?>
           </a>
         </div>
       <?php else: ?>
         <div class="panel-card">
-          <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 16px;">💳 Automated Club Treasury &amp; Dues Collection</h2>
+          <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 16px;">💳 <?= $isEl ? 'Αυτοματοποιημένο Ταμείο Λέσχης &amp; Συνδρομές' : 'Automated Club Treasury &amp; Dues Collection' ?></h2>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px; margin-bottom:24px;">
             <div style="background:#090b0e; border:1px solid rgba(255,255,255,0.08); padding:20px; border-radius:10px;">
-              <div style="font-size:0.8rem; color:#94a3b8; text-transform:uppercase;">Monthly Dues Pool</div>
+              <div style="font-size:0.8rem; color:#94a3b8; text-transform:uppercase;"><?= $isEl ? 'Μηνιαίο Ταμείο Συνδρομών' : 'Monthly Dues Pool' ?></div>
               <div style="font-size:1.8rem; font-weight:800; color:#10b981; font-family:'Outfit',sans-serif;">€1,250.00</div>
-              <div style="font-size:0.8rem; color:#64748b; margin-top:4px;">100% On-Time Collection</div>
+              <div style="font-size:0.8rem; color:#64748b; margin-top:4px;"><?= $isEl ? '100% Εμπρόθεσμη Είσπραξη' : '100% On-Time Collection' ?></div>
             </div>
             <div style="background:#090b0e; border:1px solid rgba(255,255,255,0.08); padding:20px; border-radius:10px;">
-              <div style="font-size:0.8rem; color:#94a3b8; text-transform:uppercase;">Active Gateway</div>
-              <div style="font-size:1.3rem; font-weight:700; color:#f2b134; margin-top:4px;">Greek IRIS QR + Stripe</div>
-              <div style="font-size:0.8rem; color:#10b981; margin-top:4px;">● Connected</div>
+              <div style="font-size:0.8rem; color:#94a3b8; text-transform:uppercase;"><?= $isEl ? 'Ενεργή Πύλη Πληρωμών' : 'Active Gateway' ?></div>
+              <div style="font-size:1.3rem; font-weight:700; color:#f2b134; margin-top:4px;"><?= $isEl ? 'Ελληνικό IRIS QR + Stripe' : 'Greek IRIS QR + Stripe' ?></div>
+              <div style="font-size:0.8rem; color:#10b981; margin-top:4px;">● <?= $isEl ? 'Συνδεδεμένο' : 'Connected' ?></div>
             </div>
           </div>
         </div>
@@ -449,18 +461,20 @@ $view = $_GET['view'] ?? $defaultView;
       <?php if (!easyride_has_module('academy')): ?>
         <div class="locked-card">
           <div style="font-size:3.5rem; margin-bottom:14px;">🎓</div>
-          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;">Rider Academy is Locked</h2>
+          <h2 style="font-family:'Outfit',sans-serif; color:#f2b134; margin:0 0 12px;"><?= $isEl ? 'Η Ακαδημία Αναβατών είναι Κλειδωμένη' : 'Rider Academy is Locked' ?></h2>
           <p style="color:#94a3b8; font-size:0.95rem; line-height:1.6; margin-bottom:24px;">
-            Train new members on group riding rules, emergency braking, hand signals, and first aid by adding the Rider Academy module.
+            <?= $isEl
+                ? 'Εκπαιδεύστε νέα μέλη στους κανόνες ομαδικής οδήγησης, φρεναρίσματος, σημάτων χεριών και πρώτων βοηθειών με το υποσύστημα Ακαδημίας.'
+                : 'Train new members on group riding rules, emergency braking, hand signals, and first aid by adding the Rider Academy module.' ?>
           </p>
           <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'], 'billing')) ?>" class="btn btn-primary">
-            Enable Academy Module (+€10/mo)
+            <?= $isEl ? 'Ενεργοποίηση Ακαδημίας (+€10/μήνα)' : 'Enable Academy Module (+€10/mo)' ?>
           </a>
         </div>
       <?php else: ?>
         <div class="panel-card">
-          <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 16px;">🎓 Rider Safety Academy &amp; Quizzes</h2>
-          <p style="color:#94a3b8; font-size:0.9rem;">Course materials, certified exam questions, and prospect progress tracking.</p>
+          <h2 style="font-family:'Outfit',sans-serif; font-size:1.4rem; margin:0 0 16px;">🎓 <?= $isEl ? 'Ακαδημία Ασφαλείας Αναβατών &amp; Κουίζ' : 'Rider Safety Academy &amp; Quizzes' ?></h2>
+          <p style="color:#94a3b8; font-size:0.9rem;"><?= $isEl ? 'Εκπαιδευτικό υλικό, εξετάσεις πιστοποίησης και παρακολούθηση προόδου υποψηφίων μελών.' : 'Course materials, certified exam questions, and prospect progress tracking.' ?></p>
         </div>
       <?php endif; ?>
     <?php endif; ?>
@@ -468,7 +482,7 @@ $view = $_GET['view'] ?? $defaultView;
   </main>
 
   <footer style="text-align:center; padding:24px; color:#64748b; font-size:0.8rem; border-top:1px solid rgba(255,255,255,0.06);">
-    <?= htmlspecialchars($tenant['club_name']) ?> &bull; Powered by EasyRide Clubs &bull; Private Encrypted Instance
+    <?= htmlspecialchars($tenant['club_name']) ?> &bull; Powered by EasyRide Clubs &bull; <?= $isEl ? 'Ιδιωτικό Κρυπτογραφημένο Περιβάλλον' : 'Private Encrypted Instance' ?>
   </footer>
 
 </body>

@@ -100,7 +100,7 @@ include __DIR__ . '/includes/header.php';
                             <option value=""><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $categoryFilter == $cat['id'] ? 'selected' : '' ?>>
-                                    <?= h($cat['icon']) ?> <?= h($cat['name']) ?>
+                                    <?= h($cat['icon']) ?> <?= h(localizeSeed($cat['name'])) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

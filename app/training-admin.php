@@ -183,8 +183,8 @@ include __DIR__ . '/includes/header.php';
                             <?php foreach ($categories as $cat): ?>
                                 <tr>
                                     <td><?= h($cat['icon']) ?></td>
-                                    <td><?= h($cat['name']) ?></td>
-                                    <td><?= h($cat['description']) ?></td>
+                                    <td><?= h(localizeSeed($cat['name'])) ?></td>
+                                    <td><?= h(localizeSeed($cat['description'])) ?></td>
                                     <td><?= $cat['display_order'] ?></td>
                                     <td><?= $cat['is_active'] ? '<span class="badge bg-success">' . _t('Yes', 'Ναι') . '</span>' : '<span class="badge bg-secondary">' . _t('No', 'Όχι') . '</span>' ?></td>
                                     <td>
@@ -350,7 +350,7 @@ include __DIR__ . '/includes/header.php';
                         <select name="category_id" class="form-select" required>
                             <option value=""><?= _t('-- Select --', '-- Επιλέξτε --') ?></option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>"><?= h($cat['icon']) ?> <?= h($cat['name']) ?></option>
+                                <option value="<?= $cat['id'] ?>"><?= h($cat['icon']) ?> <?= h(localizeSeed($cat['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

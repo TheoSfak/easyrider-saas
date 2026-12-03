@@ -148,9 +148,9 @@ include __DIR__ . '/includes/header.php';
                     <tr class="<?= !$t['is_active'] ? 'table-secondary' : '' ?>">
                         <td class="fw-semibold">
                             <i class="bi bi-award me-1 <?= $t['is_required'] ? 'text-danger' : 'text-primary' ?>"></i>
-                            <?= h($t['name']) ?>
+                            <?= h(localizeSeed($t['name'])) ?>
                         </td>
-                        <td class="text-muted small"><?= h($t['description'] ?? '—') ?></td>
+                        <td class="text-muted small"><?= h(!empty($t['description']) ? localizeSeed($t['description']) : '—') ?></td>
                         <td class="text-center">
                             <?php if ($t['default_validity_months']): ?>
                                 <span class="badge bg-info"><?= $t['default_validity_months'] ?> <?= _t('months', 'μήνες') ?></span>

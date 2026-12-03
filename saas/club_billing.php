@@ -17,9 +17,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require_once __DIR__ . '/../includes/i18n.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/easyride_module_guard.php';
+
+$isEl = (function_exists('site_lang') && site_lang() === 'el');
 
 $masterDb = get_saas_master_db();
 
@@ -55,7 +58,7 @@ $planPricing = [];
 foreach ($packagesList as $pkg) {
     $packagesBySlug[$pkg['slug']] = $pkg;
     $planPricing[$pkg['slug']] = [
-        'title'  => $pkg['name_en'],
+        'title'  => $isEl ? ($pkg['name_el'] ?? $pkg['name_en']) : $pkg['name_en'],
         'price'  => $pkg['monthly_eur'],
         'riders' => $pkg['max_members'],
     ];
@@ -75,10 +78,10 @@ foreach (saas_get_addons(true) as $ad) {
     }
     $key = $ad['module_key'];
     $modulePricing[$key] = [
-        'title' => $ad['name_en'],
+        'title' => $isEl ? ($ad['name_el'] ?? $ad['name_en']) : $ad['name_en'],
         'price' => $ad['monthly_eur'],
         'icon'  => $ad['icon'],
-        'desc'  => $ad['desc_en'],
+        'desc'  => $isEl ? ($ad['desc_el'] ?? $ad['desc_en']) : $ad['desc_en'],
     ];
 }
 
@@ -107,7 +110,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $activeModules = $selectedModules;
         $tenant['modules'] = json_encode($selectedModules);
 
-        $feedbackNotice = "✓ Modular add-on subscription updated successfully!";
+        $feedbackNotice = $isEl
+            ? "✓ Τα πρόσθετα υποσυστήματα ενημερώθηκαν επιτυχώς!"
+            : "✓ Modular add-on subscription updated successfully!";
     }
 
     // B. Upgrade / Change Member Tier (supports optional 500 -> 3,000 scale capacity)
@@ -122,7 +127,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tierStmt->execute([$newTier, $newRiders, $tenantId]);
             $tenant['plan_id'] = $newTier;
             $tenant['max_members'] = $newRiders;
-            $feedbackNotice = "✓ Member tier updated to " . strtoupper($newTier) . " (" . $newRiders . " active members max).";
+            $feedbackNotice = $isEl
+                ? "✓ Το πλάνο μελών ενημερώθηκε σε " . strtoupper($newTier) . " (έως " . $newRiders . " ενεργά μέλη)."
+                : "✓ Member tier updated to " . strtoupper($newTier) . " (" . $newRiders . " active members max).";
         }
     }
 
@@ -147,8 +154,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $activeModules = $newMods;
 
         $feedbackNotice = $newMaxRadar > 0
-            ? "✓ Live GPS Radar updated to {$newMaxRadar} concurrent GPS slots."
-            : "✓ Live GPS Radar disabled (Static GPX mode).";
+            ? ($isEl ? "✓ Το Live GPS Radar ενημερώθηκε σε {$newMaxRadar} ταυτόχρονες θέσεις GPS." : "✓ Live GPS Radar updated to {$newMaxRadar} concurrent GPS slots.")
+            : ($isEl ? "✓ Το Live GPS Radar απενεργοποιήθηκε (Μόνο στατικά GPX)." : "✓ Live GPS Radar disabled (Static GPX mode).");
     }
 
     // C. Instant Pay & Resolve Overdue / Grace Period
@@ -176,7 +183,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $tenant['status'] = 'active';
         $tenant['grace_start_at'] = null;
-        $feedbackNotice = "✓ Payment of €" . number_format($totalCents / 100, 2) . " via " . strtoupper($gateway) . " processed successfully! Club subscription is fully ACTIVE.";
+        $feedbackNotice = $isEl
+            ? "✓ Πληρωμή €" . number_format($totalCents / 100, 2) . " μέσω " . strtoupper($gateway) . " ολοκληρώθηκε! Η συνδρομή είναι ΕΝΕΡΓΗ."
+            : "✓ Payment of €" . number_format($totalCents / 100, 2) . " via " . strtoupper($gateway) . " processed successfully! Club subscription is fully ACTIVE.";
     }
 }
 
@@ -207,11 +216,11 @@ $invHistoryStmt->execute([$tenantId]);
 $invoices = $invHistoryStmt->fetchAll();
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= $isEl ? 'el' : 'en' ?>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= htmlspecialchars($tenant['club_name']) ?> — Subscription &amp; Billing Portal</title>
+  <title><?= htmlspecialchars($tenant['club_name']) ?> — <?= $isEl ? 'Συνδρομή &amp; Πύλη Χρέωσης' : 'Subscription &amp; Billing Portal' ?></title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -503,12 +512,15 @@ $invoices = $invHistoryStmt->fetchAll();
       </div>
 
       <div class="nav-actions">
+        <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'], 'billing')) ?>?lang=<?= $isEl ? 'en' : 'el' ?>" class="btn btn-outline" style="padding:7px 12px; font-size:0.8rem;">
+          <?= $isEl ? '🇬🇧 EN' : '🇬🇷 EL' ?>
+        </a>
         <a href="<?= htmlspecialchars(saas_club_href($tenant['slug'])) ?>" class="btn btn-outline">
-          🏍️ Enter Club Portal
+          🏍️ <?= $isEl ? 'Είσοδος στην Εφαρμογή Λέσχης' : 'Enter Club Portal' ?>
         </a>
         <?php if (!empty($_SESSION['is_impersonating'])): ?>
           <a href="<?= htmlspecialchars(saas_base_path() . '/saas/magic_login.php?exit_impersonation=1') ?>" class="btn btn-danger">
-            🚪 Exit Impersonation
+            🚪 <?= $isEl ? 'Έξοδος Προσομοίωσης' : 'Exit Impersonation' ?>
           </a>
         <?php endif; ?>
       </div>
@@ -533,10 +545,14 @@ $invoices = $invHistoryStmt->fetchAll();
       <div class="grace-card-alert">
         <div>
           <div style="font-size:1.05rem; font-weight:700; color:var(--warning); display:flex; align-items:center; gap:8px;">
-            <span>⚠️</span> Subscription Renewal Overdue (Grace Period)
+            <span>⚠️</span> <?= $isEl ? 'Εκπρόθεσμη Ανανέωση Συνδρομής (Περίοδος Χάριτος)' : 'Subscription Renewal Overdue (Grace Period)' ?>
           </div>
           <p style="color:var(--text-muted); font-size:0.88rem; margin-top:4px;">
-            Your club instance has <strong><?= $daysRemaining ?> calendar day(s)</strong> remaining before automated suspension takes effect.
+            <?php if ($isEl): ?>
+              Η λέσχη σας έχει ακόμα <strong><?= $daysRemaining ?> ημερολογιακές ημέρες</strong> πριν την αυτόματη αναστολή λειτουργίας.
+            <?php else: ?>
+              Your club instance has <strong><?= $daysRemaining ?> calendar day(s)</strong> remaining before automated suspension takes effect.
+            <?php endif; ?>
           </p>
         </div>
         <form method="POST" style="margin:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -545,11 +561,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
             <option value="google_pay">🌐 Google Pay (1-Click)</option>
             <option value="paypal">🅿️ PayPal Express</option>
-            <option value="stripe">💳 Stripe Cards</option>
-            <option value="iris">🇬🇷 Greek IRIS QR</option>
+            <option value="stripe">💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
+            <option value="iris">🇬🇷 <?= $isEl ? 'Ελληνικό IRIS QR' : 'Greek IRIS QR' ?></option>
           </select>
           <button type="submit" class="btn btn-primary" style="box-shadow:0 4px 15px rgba(242,177,52,0.3); white-space:nowrap;">
-            💳 Pay €<?= number_format($monthlyTotal, 2) ?> &amp; Activate Now
+            💳 <?= $isEl ? 'Πληρωμή €' . number_format($monthlyTotal, 2) . ' &amp; Ενεργοποίηση' : 'Pay €' . number_format($monthlyTotal, 2) . ' &amp; Activate Now' ?>
           </button>
         </form>
       </div>
@@ -561,83 +577,87 @@ $invoices = $invHistoryStmt->fetchAll();
       <!-- Current Subscription Card -->
       <div class="card">
         <div class="card-title">
-          <span>Active Subscription</span>
+          <span><?= $isEl ? 'Ενεργή Συνδρομή' : 'Active Subscription' ?></span>
           <span class="status-badge status-<?= $tenant['status'] ?>">
             <?= strtoupper($tenant['status']) ?>
           </span>
         </div>
 
-        <div style="font-size:0.9rem; color:var(--text-muted); margin-bottom:8px;">Current Plan Tier</div>
+        <div style="font-size:0.9rem; color:var(--text-muted); margin-bottom:8px;"><?= $isEl ? 'Τρέχον Πακέτο' : 'Current Plan Tier' ?></div>
         <div style="font-size:1.4rem; font-family:'Outfit',sans-serif; font-weight:700; color:var(--accent-amber); text-transform:capitalize;">
-          <?= htmlspecialchars($planPricing[$currentTier]['title'] ?? $currentTier) ?> Tier
+          <?= htmlspecialchars($planPricing[$currentTier]['title'] ?? $currentTier) ?>
         </div>
         <div style="font-size:0.85rem; color:var(--text-dim); margin-top:4px;">
-          Max Active Members: <strong><?= (int)$tenant['max_members'] ?> Members</strong> &bull;
-          Live GPS Slots: <strong style="color:#38bdf8;"><?= $currentMaxRadar > 0 ? ($currentMaxRadar . ' GPS') : 'Off' ?></strong>
+          <?= $isEl ? 'Όριο Ενεργών Μελών:' : 'Max Active Members:' ?> <strong><?= (int)$tenant['max_members'] ?> <?= $isEl ? 'Μέλη' : 'Members' ?></strong> &bull;
+          <?= $isEl ? 'Θέσεις Live GPS:' : 'Live GPS Slots:' ?> <strong style="color:#38bdf8;"><?= $currentMaxRadar > 0 ? ($currentMaxRadar . ' GPS') : ($isEl ? 'Ανενεργό' : 'Off') ?></strong>
         </div>
 
         <div class="price-display">
           €<?= number_format($monthlyTotal, 2) ?>
-          <span class="price-period">/ month (Auto-renews)</span>
+          <span class="price-period">/ <?= $isEl ? 'μήνα (Αυτόματη ανανέωση)' : 'month (Auto-renews)' ?></span>
         </div>
 
         <div style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.06);">
           <div class="breakdown-row">
-            <span>Member Tier (<?= htmlspecialchars(ucfirst($currentTier)) ?> — <?= (int)$tenant['max_members'] ?>):</span>
-            <span>€<?= number_format($baseCost, 2) ?>/mo</span>
+            <span><?= $isEl ? 'Πακέτο Μελών' : 'Member Tier' ?> (<?= htmlspecialchars(ucfirst($currentTier)) ?> — <?= (int)$tenant['max_members'] ?>):</span>
+            <span>€<?= number_format($baseCost, 2) ?>/<?= $isEl ? 'μήνα' : 'mo' ?></span>
           </div>
           <div class="breakdown-row">
-            <span>Live GPS Radar (<?= $currentMaxRadar > 0 ? ($currentMaxRadar . ' slots') : 'Off' ?>):</span>
-            <span>€<?= number_format($gpsCost, 2) ?>/mo</span>
+            <span>Live GPS Radar (<?= $currentMaxRadar > 0 ? ($currentMaxRadar . ($isEl ? ' θέσεις' : ' slots')) : ($isEl ? 'Ανενεργό' : 'Off') ?>):</span>
+            <span>€<?= number_format($gpsCost, 2) ?>/<?= $isEl ? 'μήνα' : 'mo' ?></span>
           </div>
           <div class="breakdown-row">
-            <span>Modular Add-ons:</span>
-            <span>€<?= number_format($addonsCost, 2) ?>/mo</span>
+            <span><?= $isEl ? 'Πρόσθετα Υποσυστήματα:' : 'Modular Add-ons:' ?></span>
+            <span>€<?= number_format($addonsCost, 2) ?>/<?= $isEl ? 'μήνα' : 'mo' ?></span>
           </div>
           <div class="breakdown-row">
-            <span>Total Monthly Charge:</span>
-            <span>€<?= number_format($monthlyTotal, 2) ?>/mo</span>
+            <span><?= $isEl ? 'Συνολική Μηνιαία Χρέωση:' : 'Total Monthly Charge:' ?></span>
+            <span>€<?= number_format($monthlyTotal, 2) ?>/<?= $isEl ? 'μήνα' : 'mo' ?></span>
           </div>
         </div>
 
         <!-- Member Tier Switcher -->
         <form method="POST" style="margin-top:20px;">
           <input type="hidden" name="action" value="change_tier">
-          <label style="font-size:0.8rem; color:var(--text-dim); display:block; margin-bottom:6px;">Change Active Member Tier (or scale 500–<?= number_format($memberScale['max_members']) ?>):</label>
+          <label style="font-size:0.8rem; color:var(--text-dim); display:block; margin-bottom:6px;">
+            <?= $isEl ? 'Αλλαγή Πακέτου Ενεργών Μελών (ή κλιμάκωση 500–' . number_format($memberScale['max_members']) . '):' : 'Change Active Member Tier (or scale 500–' . number_format($memberScale['max_members']) . '):' ?>
+          </label>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <select name="plan_id" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:8px 12px; border-radius:8px; flex:1; font-size:0.88rem;">
               <?php foreach ($planPricing as $pKey => $pInfo): ?>
                 <option value="<?= $pKey ?>" <?= $pKey === $currentTier ? 'selected' : '' ?>>
-                  <?= $pInfo['title'] ?> (€<?= $pInfo['price'] ?>/mo — up to <?= $pInfo['riders'] ?>)
+                  <?= $pInfo['title'] ?> (€<?= $pInfo['price'] ?>/<?= $isEl ? 'μήνα' : 'mo' ?> — <?= ($isEl ? 'έως ' : 'up to ') . $pInfo['riders'] ?>)
                 </option>
               <?php endforeach; ?>
             </select>
             <?php if (!empty($memberScale['enabled'])): ?>
               <select name="custom_max_members" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:8px 10px; border-radius:8px; font-size:0.85rem;">
-                <option value="0">Standard Tier Cap</option>
+                <option value="0"><?= $isEl ? 'Τυπικό Όριο Πακέτου' : 'Standard Tier Cap' ?></option>
                 <?php for ($m = $memberScale['min_members'] + $memberScale['step_members']; $m <= $memberScale['max_members']; $m += $memberScale['step_members']): ?>
-                  <option value="<?= $m ?>" <?= ((int)$tenant['max_members'] === $m) ? 'selected' : '' ?>>Scale: <?= number_format($m) ?> members</option>
+                  <option value="<?= $m ?>" <?= ((int)$tenant['max_members'] === $m) ? 'selected' : '' ?>><?= $isEl ? 'Κλιμάκωση: ' : 'Scale: ' ?><?= number_format($m) ?> <?= $isEl ? 'μέλη' : 'members' ?></option>
                 <?php endfor; ?>
               </select>
             <?php endif; ?>
-            <button type="submit" class="btn btn-outline" style="font-size:0.8rem;">Update</button>
+            <button type="submit" class="btn btn-outline" style="font-size:0.8rem;"><?= $isEl ? 'Ενημέρωση' : 'Update' ?></button>
           </div>
         </form>
 
         <!-- Live GPS Tier Switcher -->
         <form method="POST" style="margin-top:14px;">
           <input type="hidden" name="action" value="change_gps_tier">
-          <label style="font-size:0.8rem; color:#38bdf8; display:block; margin-bottom:6px;">📡 Change Live GPS Radar Tier (Concurrent Slots):</label>
+          <label style="font-size:0.8rem; color:#38bdf8; display:block; margin-bottom:6px;">📡 <?= $isEl ? 'Αλλαγή Πακέτου Live GPS Radar (Ταυτόχρονες Θέσεις):' : 'Change Live GPS Radar Tier (Concurrent Slots):' ?></label>
           <div style="display:flex; gap:8px;">
             <select name="radar_tier_slug" style="background:#0d1016; color:#fff; border:1px solid rgba(56,189,248,0.35); padding:8px 12px; border-radius:8px; flex:1; font-size:0.88rem;">
-              <option value="" <?= $currentMaxRadar === 0 ? 'selected' : '' ?>>GPS Off (€0/mo — Static GPX only)</option>
-              <?php foreach ($gpsTiersList as $gt): ?>
+              <option value="" <?= $currentMaxRadar === 0 ? 'selected' : '' ?>><?= $isEl ? 'Χωρίς Live GPS (€0/μήνα — Μόνο στατικά GPX)' : 'GPS Off (€0/mo — Static GPX only)' ?></option>
+              <?php foreach ($gpsTiersList as $gt):
+                $gtTitle = $isEl ? ($gt['name_el'] ?? $gt['name_en']) : $gt['name_en'];
+              ?>
                 <option value="<?= htmlspecialchars($gt['slug']) ?>" <?= (($tenant['radar_tier_slug'] ?? '') === $gt['slug'] || ($currentMaxRadar === (int)$gt['max_radar_riders'])) ? 'selected' : '' ?>>
-                  <?= htmlspecialchars($gt['name_en']) ?> — <?= (int)$gt['max_radar_riders'] ?> GPS slots (+€<?= number_format($gt['monthly_eur'], 2) ?>/mo)
+                  <?= htmlspecialchars($gtTitle) ?> — <?= (int)$gt['max_radar_riders'] ?> <?= $isEl ? 'θέσεις GPS' : 'GPS slots' ?> (+€<?= number_format($gt['monthly_eur'], 2) ?>/<?= $isEl ? 'μήνα' : 'mo' ?>)
                 </option>
               <?php endforeach; ?>
             </select>
-            <button type="submit" class="btn btn-outline" style="font-size:0.8rem; border-color:#38bdf8; color:#38bdf8;">Update GPS</button>
+            <button type="submit" class="btn btn-outline" style="font-size:0.8rem; border-color:#38bdf8; color:#38bdf8;"><?= $isEl ? 'Ενημέρωση GPS' : 'Update GPS' ?></button>
           </div>
         </form>
       </div>
@@ -645,8 +665,8 @@ $invoices = $invHistoryStmt->fetchAll();
       <!-- Payment Method & Renewal Details Card -->
       <div class="card">
         <div class="card-title">
-          <span>Billing &amp; Payment Gateway</span>
-          <span style="font-size:0.8rem; color:var(--success);">● Active Gateways</span>
+          <span><?= $isEl ? 'Τρόποι Πληρωμής &amp; Ανανέωση' : 'Billing &amp; Payment Gateway' ?></span>
+          <span style="font-size:0.8rem; color:var(--success);">● <?= $isEl ? 'Ενεργές Πύλες' : 'Active Gateways' ?></span>
         </div>
 
         <!-- Apple Pay Option -->
@@ -655,11 +675,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem;">🍎</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">Apple Pay (Biometric Authorization)</div>
-                <div style="font-size:0.8rem; color:var(--text-dim);">FaceID &bull; TouchID &bull; Apple Wallet Instant Renewal</div>
+                <div style="font-weight:700; font-size:0.95rem;">Apple Pay (<?= $isEl ? 'Βιομετρική Έγκριση' : 'Biometric Authorization' ?>)</div>
+                <div style="font-size:0.8rem; color:var(--text-dim);">FaceID &bull; TouchID &bull; <?= $isEl ? 'Άμεση ανανέωση Apple Wallet' : 'Apple Wallet Instant Renewal' ?></div>
               </div>
             </div>
-            <span class="status-badge status-active">Enabled</span>
+            <span class="status-badge status-active"><?= $isEl ? 'Ενεργό' : 'Enabled' ?></span>
           </div>
         </div>
 
@@ -669,11 +689,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem; color:#4285f4;">🌐</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">Google Pay (1-Click Google Wallet)</div>
-                <div style="font-size:0.8rem; color:var(--text-dim);">Tokenized Encrypted Cryptogram Billing</div>
+                <div style="font-weight:700; font-size:0.95rem;">Google Pay (<?= $isEl ? 'Πληρωμή με 1 Κλικ' : '1-Click Google Wallet' ?>)</div>
+                <div style="font-size:0.8rem; color:var(--text-dim);"><?= $isEl ? 'Κρυπτογραφημένη χρέωση Tokenized Cryptogram' : 'Tokenized Encrypted Cryptogram Billing' ?></div>
               </div>
             </div>
-            <span class="status-badge status-active">Enabled</span>
+            <span class="status-badge status-active"><?= $isEl ? 'Ενεργό' : 'Enabled' ?></span>
           </div>
         </div>
 
@@ -683,11 +703,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem; color:#0079c1;">🅿️</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">PayPal Express Checkout &amp; Subscriptions</div>
-                <div style="font-size:0.8rem; color:var(--text-dim);"><?= !empty($tenant['paypal_order_id']) ? 'Connected Order: ' . htmlspecialchars($tenant['paypal_order_id']) : 'Instant PayPal Account &amp; Express Debit' ?></div>
+                <div style="font-weight:700; font-size:0.95rem;">PayPal Express Checkout &amp; <?= $isEl ? 'Συνδρομές' : 'Subscriptions' ?></div>
+                <div style="font-size:0.8rem; color:var(--text-dim);"><?= !empty($tenant['paypal_order_id']) ? (($isEl ? 'Συνδεδεμένη Παραγγελία: ' : 'Connected Order: ') . htmlspecialchars($tenant['paypal_order_id'])) : ($isEl ? 'Άμεσος λογαριασμός PayPal &amp; Κάρτες' : 'Instant PayPal Account &amp; Express Debit') ?></div>
               </div>
             </div>
-            <span class="status-badge status-active">Enabled</span>
+            <span class="status-badge status-active"><?= $isEl ? 'Ενεργό' : 'Enabled' ?></span>
           </div>
         </div>
 
@@ -697,11 +717,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem;">💳</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">Stripe Direct Debit / Visa</div>
-                <div style="font-size:0.8rem; color:var(--text-dim);">Ending in •••• 4242 (Expires 12/28)</div>
+                <div style="font-weight:700; font-size:0.95rem;">Stripe <?= $isEl ? 'Χρέωση Κάρτας / Visa' : 'Direct Debit / Visa' ?></div>
+                <div style="font-size:0.8rem; color:var(--text-dim);"><?= $isEl ? 'Λήγει σε •••• 4242 (Ισχύς 12/28)' : 'Ending in •••• 4242 (Expires 12/28)' ?></div>
               </div>
             </div>
-            <span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);">Available</span>
+            <span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);"><?= $isEl ? 'Διαθέσιμο' : 'Available' ?></span>
           </div>
         </div>
 
@@ -711,17 +731,17 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem;">🇬🇷</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">Greek IRIS Direct Bank Transfer</div>
-                <div style="font-size:0.8rem; color:var(--text-dim);">Direct SEPA QR Billing for Greek MCs</div>
+                <div style="font-weight:700; font-size:0.95rem;"><?= $isEl ? 'Ελληνικό IRIS Άμεση Τραπεζική Μεταφορά' : 'Greek IRIS Direct Bank Transfer' ?></div>
+                <div style="font-size:0.8rem; color:var(--text-dim);"><?= $isEl ? 'Άμεση χρέωση SEPA QR για ελληνικές λέσχες' : 'Direct SEPA QR Billing for Greek MCs' ?></div>
               </div>
             </div>
-            <span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);">Available</span>
+            <span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);"><?= $isEl ? 'Διαθέσιμο' : 'Available' ?></span>
           </div>
         </div>
 
         <div style="font-size:0.85rem; color:var(--text-muted);">
-          <div>Next Scheduled Billing Date: <strong><?= date('F j, Y', strtotime('+1 month')) ?></strong></div>
-          <div style="margin-top:4px;">Billing Contact: <strong><?= htmlspecialchars($tenant['admin_email']) ?></strong></div>
+          <div><?= $isEl ? 'Επόμενη Προγραμματισμένη Χρέωση:' : 'Next Scheduled Billing Date:' ?> <strong><?= date($isEl ? 'd/m/Y' : 'F j, Y', strtotime('+1 month')) ?></strong></div>
+          <div style="margin-top:4px;"><?= $isEl ? 'Email Επικοινωνίας Χρέωσης:' : 'Billing Contact:' ?> <strong><?= htmlspecialchars($tenant['admin_email']) ?></strong></div>
         </div>
 
         <?php if ($tenant['status'] !== 'active'): ?>
@@ -731,11 +751,11 @@ $invoices = $invHistoryStmt->fetchAll();
               <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
               <option value="google_pay">🌐 Google Pay (1-Click)</option>
               <option value="paypal">🅿️ PayPal Express</option>
-              <option value="stripe">💳 Stripe Cards</option>
-              <option value="iris">🇬🇷 Greek IRIS QR</option>
+              <option value="stripe">💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
+              <option value="iris">🇬🇷 <?= $isEl ? 'Ελληνικό IRIS QR' : 'Greek IRIS QR' ?></option>
             </select>
             <button type="submit" class="btn btn-primary" style="flex:2; justify-content:center;">
-              ⚡ Reactivate / Pay (€<?= number_format($monthlyTotal, 2) ?>)
+              ⚡ <?= $isEl ? 'Επανενεργοποίηση / Πληρωμή' : 'Reactivate / Pay' ?> (€<?= number_format($monthlyTotal, 2) ?>)
             </button>
           </form>
         <?php endif; ?>
@@ -747,9 +767,9 @@ $invoices = $invHistoryStmt->fetchAll();
     <div class="card" style="margin-bottom:24px;">
       <div class="card-title">
         <div>
-          <span>🧩 Modular Feature Add-ons</span>
+          <span>🧩 <?= $isEl ? 'Πρόσθετα Υποσυστήματα Λέσχης' : 'Modular Feature Add-ons' ?></span>
           <div style="font-size:0.82rem; color:var(--text-muted); font-weight:400; margin-top:2px;">
-            Enable or disable specialized club tools dynamically without reinstalling.
+            <?= $isEl ? 'Ενεργοποιήστε ή απενεργοποιήστε εξειδικευμένα εργαλεία δυναμικά χωρίς επανεγκατάσταση.' : 'Enable or disable specialized club tools dynamically without reinstalling.' ?>
           </div>
         </div>
       </div>
@@ -766,7 +786,7 @@ $invoices = $invHistoryStmt->fetchAll();
               <div>
                 <div style="font-weight:700; font-size:0.95rem;">
                   <?= htmlspecialchars($mInfo['title']) ?> 
-                  <span style="color:var(--accent-amber); font-size:0.85rem; margin-left:6px;">+€<?= $mInfo['price'] ?>/mo</span>
+                  <span style="color:var(--accent-amber); font-size:0.85rem; margin-left:6px;">+€<?= $mInfo['price'] ?>/<?= $isEl ? 'μήνα' : 'mo' ?></span>
                 </div>
                 <div style="font-size:0.8rem; color:var(--text-dim); margin-top:2px;">
                   <?= htmlspecialchars($mInfo['desc']) ?>
@@ -785,7 +805,7 @@ $invoices = $invHistoryStmt->fetchAll();
 
         <div style="display:flex; justify-content:flex-end; margin-top:18px;">
           <button type="submit" class="btn btn-primary">
-            Save Modular Stack Changes
+            <?= $isEl ? 'Αποθήκευση Υποσυστημάτων' : 'Save Modular Stack Changes' ?>
           </button>
         </div>
       </form>
@@ -794,34 +814,34 @@ $invoices = $invHistoryStmt->fetchAll();
     <!-- Invoices & Billing Receipts History -->
     <div class="card">
       <div class="card-title">
-        <span>📄 Billing Invoices &amp; Payment Receipts</span>
-        <span style="font-size:0.8rem; color:var(--text-dim); font-weight:400;">Official Tax Receipts</span>
+        <span>📄 <?= $isEl ? 'Τιμολόγια &amp; Αποδείξεις Πληρωμής' : 'Billing Invoices &amp; Payment Receipts' ?></span>
+        <span style="font-size:0.8rem; color:var(--text-dim); font-weight:400;"><?= $isEl ? 'Επίσημες Αποδείξεις' : 'Official Tax Receipts' ?></span>
       </div>
 
       <div style="width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;">
       <table style="min-width:640px;">
         <thead>
           <tr>
-            <th>Invoice ID</th>
-            <th>Billing Period</th>
-            <th>Amount</th>
-            <th>Gateway</th>
-            <th>Status</th>
-            <th>Receipt</th>
+            <th><?= $isEl ? 'Κωδ. Τιμολογίου' : 'Invoice ID' ?></th>
+            <th><?= $isEl ? 'Ημερομηνία' : 'Billing Period' ?></th>
+            <th><?= $isEl ? 'Ποσό' : 'Amount' ?></th>
+            <th><?= $isEl ? 'Μέθοδος' : 'Gateway' ?></th>
+            <th><?= $isEl ? 'Κατάσταση' : 'Status' ?></th>
+            <th><?= $isEl ? 'Απόδειξη' : 'Receipt' ?></th>
           </tr>
         </thead>
         <tbody>
           <?php if (empty($invoices)): ?>
             <tr>
               <td colspan="6" style="text-align:center; color:var(--text-dim); padding:24px;">
-                No billing history recorded yet.
+                <?= $isEl ? 'Δεν έχει καταγραφεί ιστορικό χρεώσεων ακόμα.' : 'No billing history recorded yet.' ?>
               </td>
             </tr>
           <?php else: ?>
             <?php foreach ($invoices as $inv): ?>
               <tr>
                 <td><code>#INV-<?= (int)$inv['id'] ?></code></td>
-                <td><?= date('M d, Y', strtotime($inv['created_at'])) ?></td>
+                <td><?= date($isEl ? 'd/m/Y' : 'M d, Y', strtotime($inv['created_at'])) ?></td>
                 <td><strong>€<?= number_format($inv['amount_cents'] / 100, 2) ?></strong></td>
                 <td><span style="text-transform:uppercase; font-size:0.8rem; color:var(--text-muted);"><?= htmlspecialchars($inv['payment_gateway']) ?></span></td>
                 <td>
@@ -830,8 +850,8 @@ $invoices = $invHistoryStmt->fetchAll();
                   </span>
                 </td>
                 <td>
-                  <button class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="viewReceipt(<?= (int)$inv['id'] ?>, '€<?= number_format($inv['amount_cents'] / 100, 2) ?>', '<?= date('F j, Y', strtotime($inv['created_at'])) ?>', '<?= htmlspecialchars($tenant['club_name'], ENT_QUOTES) ?>')">
-                    📄 Print Receipt
+                  <button class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="viewReceipt(<?= (int)$inv['id'] ?>, '€<?= number_format($inv['amount_cents'] / 100, 2) ?>', '<?= date($isEl ? 'd/m/Y' : 'F j, Y', strtotime($inv['created_at'])) ?>', '<?= htmlspecialchars($tenant['club_name'], ENT_QUOTES) ?>')">
+                    📄 <?= $isEl ? 'Εκτύπωση' : 'Print Receipt' ?>
                   </button>
                 </td>
               </tr>
@@ -851,7 +871,7 @@ $invoices = $invHistoryStmt->fetchAll();
       <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #e2e8f0; padding-bottom:16px; margin-bottom:20px;">
         <div>
           <h2 style="font-family:'Outfit',sans-serif; margin:0; font-size:1.5rem; color:#0b0d10;">⚡ EasyRide Clubs</h2>
-          <div style="font-size:0.85rem; color:#64748b; margin-top:4px;">Official Membership &amp; Services Receipt</div>
+          <div style="font-size:0.85rem; color:#64748b; margin-top:4px;"><?= $isEl ? 'Επίσημη Απόδειξη Συνδρομής &amp; Υπηρεσιών' : 'Official Membership &amp; Services Receipt' ?></div>
         </div>
         <div style="text-align:right;">
           <div style="font-size:0.9rem; font-weight:700;" id="modalReceiptId">#INV-001</div>
@@ -860,28 +880,28 @@ $invoices = $invHistoryStmt->fetchAll();
       </div>
 
       <div style="margin-bottom:20px;">
-        <div style="font-size:0.8rem; text-transform:uppercase; color:#64748b; font-weight:700;">Billed To:</div>
+        <div style="font-size:0.8rem; text-transform:uppercase; color:#64748b; font-weight:700;"><?= $isEl ? 'ΠΡΟΣ:' : 'Billed To:' ?></div>
         <div style="font-size:1.1rem; font-weight:700; color:#0b0d10;" id="modalClubName">Athens Iron Riders MC</div>
-        <div style="font-size:0.85rem; color:#64748b;">Club Address: <?= htmlspecialchars(saas_club_display_url($tenant['slug'])) ?></div>
+        <div style="font-size:0.85rem; color:#64748b;"><?= $isEl ? 'Διεύθυνση Λέσχης:' : 'Club Address:' ?> <?= htmlspecialchars(saas_club_display_url($tenant['slug'])) ?></div>
       </div>
 
       <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:16px; margin-bottom:24px;">
         <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-bottom:8px;">
-          <span>EasyRide Clubs Monthly Pack</span>
+          <span><?= $isEl ? 'Μηνιαία Συνδρομή EasyRide Clubs' : 'EasyRide Clubs Monthly Pack' ?></span>
           <span style="font-weight:700;" id="modalReceiptAmount">€39.00</span>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:#10b981; font-weight:600;">
-          <span>Payment Status:</span>
-          <span>PAID IN FULL</span>
+          <span><?= $isEl ? 'Κατάσταση Πληρωμής:' : 'Payment Status:' ?></span>
+          <span><?= $isEl ? 'ΕΞΟΦΛΗΘΗΚΕ' : 'PAID IN FULL' ?></span>
         </div>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap:12px;">
         <button onclick="window.print()" style="background:#0b0d10; color:#fff; border:none; padding:10px 18px; border-radius:6px; font-weight:700; cursor:pointer;">
-          🖨️ Print
+          🖨️ <?= $isEl ? 'Εκτύπωση' : 'Print' ?>
         </button>
         <button onclick="document.getElementById('receiptModal').style.display='none'" style="background:#e2e8f0; color:#0b0d10; border:none; padding:10px 18px; border-radius:6px; font-weight:600; cursor:pointer;">
-          Close
+          <?= $isEl ? 'Κλείσιμο' : 'Close' ?>
         </button>
       </div>
 

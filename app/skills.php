@@ -197,7 +197,7 @@ include __DIR__ . '/includes/header.php';
             <tbody>
                 <?php foreach ($categories as $cat): ?>
                 <tr>
-                    <td class="fw-semibold"><i class="bi bi-tag me-1 text-muted"></i><?= h($cat['name']) ?></td>
+                    <td class="fw-semibold"><i class="bi bi-tag me-1 text-muted"></i><?= h(localizeSeed($cat['name'])) ?></td>
                     <td class="text-center"><span class="badge bg-primary"><?= $cat['skill_count'] ?></span></td>
                     <?php if (isAdmin()): ?>
                     <td class="text-end pe-3">
@@ -245,7 +245,7 @@ include __DIR__ . '/includes/header.php';
 <div class="card mb-3">
     <div class="card-header d-flex align-items-center gap-2">
         <i class="bi bi-tag text-primary"></i>
-        <strong><?= h($catName) ?></strong>
+        <strong><?= h(localizeSeed($catName)) ?></strong>
         <span class="badge bg-secondary ms-1"><?= count($catSkills) ?></span>
     </div>
     <div class="table-responsive">
@@ -260,7 +260,7 @@ include __DIR__ . '/includes/header.php';
             <tbody>
                 <?php foreach ($catSkills as $sk): ?>
                 <tr>
-                    <td class="fw-semibold"><?= h($sk['name']) ?></td>
+                    <td class="fw-semibold"><?= h(localizeSeed($sk['name'])) ?></td>
                     <td class="text-center">
                         <?php if ($sk['member_count'] > 0): ?>
                             <span class="badge bg-primary"><?= $sk['member_count'] ?></span>
@@ -402,7 +402,7 @@ include __DIR__ . '/includes/header.php';
                         <select name="category_id" class="form-select">
                             <option value=""><?= _t('— Uncategorized —', '— Χωρίς κατηγορία —') ?></option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= $cat['id'] ?>"><?= h($cat['name']) ?></option>
+                                <option value="<?= $cat['id'] ?>"><?= h(localizeSeed($cat['name'])) ?></option>
                             <?php endforeach; ?>
                         </select>
                         <?php if (empty($categories)): ?>
@@ -452,7 +452,7 @@ include __DIR__ . '/includes/header.php';
                             <option value=""><?= _t('— Uncategorized —', '— Χωρίς κατηγορία —') ?></option>
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= $cat['id'] ?>" <?= $currentCatId === $cat['id'] ? 'selected' : '' ?>>
-                                    <?= h($cat['name']) ?>
+                                    <?= h(localizeSeed($cat['name'])) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>

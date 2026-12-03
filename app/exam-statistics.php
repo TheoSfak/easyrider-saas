@@ -272,7 +272,7 @@ include __DIR__ . '/includes/header.php';
                     <option value="all" <?= $filterCategory === 'all' ? 'selected' : '' ?>><?= _t('All Categories', 'Όλες οι Κατηγορίες') ?></option>
                     <?php foreach ($categories as $cat): ?>
                         <option value="<?= $cat['id'] ?>" <?= $filterCategory == $cat['id'] ? 'selected' : '' ?>>
-                            <?= h($cat['name']) ?>
+                            <?= h(localizeSeed($cat['name'])) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>

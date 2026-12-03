@@ -571,7 +571,7 @@ include __DIR__ . '/includes/header.php';
                             <select class="form-select" id="mission_type_id" name="mission_type_id">
                                 <?php foreach ($missionTypes as $mt): ?>
                                     <option value="<?= $mt['id'] ?>" <?= ($mission['mission_type_id'] ?? post('mission_type_id', 1)) == $mt['id'] ? 'selected' : '' ?>>
-                                        <?= h($mt['name']) ?>
+                                        <?= h(localizeSeed($mt['name'])) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -744,9 +744,9 @@ include __DIR__ . '/includes/header.php';
                         <label for="responsible_user_id" class="form-label"><?= _t('Ride Leader', 'Υπεύθυνος Δράσης') ?></label>
                         <select class="form-select" id="responsible_user_id" name="responsible_user_id">
                             <option value=""><?= _t('No leader assigned', 'Χωρίς υπεύθυνο') ?></option>
-                            <?php foreach ($allMembers as $v): ?>
+                            <?php $locRoleLabelsForm = getLocalizedRoleLabels(); foreach ($allMembers as $v): ?>
                                 <option value="<?= $v['id'] ?>" <?= ($mission['responsible_user_id'] ?? '') == $v['id'] ? 'selected' : '' ?>>
-                                    <?= h($v['name']) ?> (<?= h($GLOBALS['ROLE_LABELS'][$v['role']]) ?>)
+                                    <?= h($v['name']) ?> (<?= h($locRoleLabelsForm[$v['role']] ?? $v['role']) ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
