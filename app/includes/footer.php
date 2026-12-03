@@ -9,15 +9,9 @@ $_pendingBadges = [];
         <footer class="mt-auto py-3 bg-light border-top">
             <div class="container-fluid">
                 <div class="row align-items-center">
-                    <div class="col-md-6 text-center text-md-start">
+                    <div class="col-12 text-center">
                         <span class="text-muted fs-6">
                             &copy; <?= date('Y') ?> EasyRide. <?= __('footer_all_rights') ?>
-                        </span>
-                    </div>
-                    <div class="col-md-6 text-center text-md-end">
-                        <span class="fw-semibold fs-6">
-                            Made with <span class="text-danger">&hearts;</span> by <span class="text-primary">Theodore Sfakianakis</span>
-                            &nbsp;&bull;&nbsp; Powered by <a href="https://activeweb.gr" target="_blank" rel="noopener" class="text-decoration-none">ActiveWeb</a>
                         </span>
                     </div>
                 </div>
