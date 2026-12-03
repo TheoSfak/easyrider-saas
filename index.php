@@ -1,16 +1,17 @@
 <?php
 /**
- * EasyRide Clubs SaaS — Main Homepage (Tactical Telemetry Command, Bilingual EN/EL)
+ * EasyRide Clubs SaaS — Main Homepage (Visual-First Command, Bilingual EN/EL)
  * Pure PHP & Native MySQL
  */
 
 require_once __DIR__ . '/includes/i18n.php';
-$pageTitle = (site_lang() === 'el')
+$isGreek   = (site_lang() === 'el');
+$pageTitle = $isGreek
     ? 'EasyRide Clubs — Το Λειτουργικό Σύστημα για Λέσχες Μοτοσικλετιστών'
     : 'EasyRide Clubs — The Operating System for Motorcycle Clubs';
-$pageDesc  = (site_lang() === 'el')
-    ? 'Εξοπλίστε τη λέσχη σας με Mobile Ride Mode & Wake-Lock, live ραντάρ κομβόι, πολυήμερες εκδρομές, γκαράζ μελών & ICE επαφές και αυτοματοποιημένες συνδρομές.'
-    : 'Empower your motorcycle club with mobile Ride Mode & Wake-Lock, live GPS formation radar, multi-day tour dispatch, member garage & ICE medical, and automated club dues.';
+$pageDesc  = $isGreek
+    ? 'Live GPS ραντάρ κομβόι, Ride Mode τιμονιού, πολυήμερες εκδρομές και συνδρομές μελών για κάθε λέσχη.'
+    : 'Live GPS convoy radar, handlebar Ride Mode, multi-day tours, and club dues in one private portal.';
 $activeNav = 'home';
 $extraCss  = ['css/tactical-home.css'];
 $bodyClass = 'tactical-page';
@@ -19,362 +20,331 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/saas/catalog.php';
 
 $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
-$isGreek      = (site_lang() === 'el');
 $livePackages = saas_get_packages(true);
 $liveGpsTiers = saas_get_gps_tiers(true);
 $memberScale  = saas_get_member_scale_config();
 $liveAddons   = array_values(array_filter(saas_get_addons(true), static fn($a) => $a['module_key'] !== 'radar'));
 
-// Bilingual 8-capability deck payload for interactive stage
-$tacticalCaps = [
-    'radar' => [
-        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: LIVE_RADAR (5–30 ΘΕΣΕΙΣ GPS)' : 'MODULE: LIVE_RADAR (5–30 GPS SLOTS)',
-        'title'   => $isGreek ? 'Live Ραντάρ Κομβόι & Έλεγχος Απόστασης Ουραγού' : 'Real-Time Convoy Radar & Sweeper Distance Guard',
-        'desc'    => $isGreek
-            ? 'Παρακολουθήστε Lead Road Captain, Wingmen και Ουραγό σε πραγματικό χρόνο. Αυτόματες ειδοποιήσεις αν η απόσταση του κομβόι ξεπεράσει το όριο ασφαλείας.'
-            : 'Track Lead Road Captain, Wingmen, and Trailing Sweeper in real time. Automatic alerts trigger if pack spacing exceeds your safety threshold.',
-        'bullets' => $isGreek
-            ? ['Live τηλεμετρία GPS με offline αποθήκευση διαδρομής σε κοιλάδες', 'Ειδοποίηση κινδύνου & σήμα ανασυγκρότησης με 1 πάτημα', 'Ειδική ειδοποίηση στον Ουραγό αν μείνει πίσω αναβάτης']
-            : ['Live GPS telemetry with offline valley breadcrumb caching', '1-tap Hazard Broadcast & Convoy Halt signals to all phones', 'Dedicated Sweeper alert when any rider drops behind'],
-        'img'     => 'assets/images/cockpit-gps-route.jpg',
-    ],
-    'ridemode' => [
-        'tag'     => $isGreek ? 'ΠΕΡΙΛΑΜΒΑΝΕΤΑΙ ΣΤΟ ΒΑΣΙΚΟ' : 'INCLUDED IN CORE',
-        'title'   => $isGreek ? 'Κινητό Ride Mode Τιμονιού & Wake-Lock Οθόνης' : 'Mobile Handlebar Ride Mode & Screen Wake-Lock',
-        'desc'    => $isGreek
-            ? 'Πίνακας υψηλής αντίθεσης σχεδιασμένος για γάντια και ήλιο. Κρατά την οθόνη ενεργή με μεγάλα κουμπιά κατάστασης 1-tap.'
-            : 'High-contrast handlebar cockpit built for gloves and sunlight. Keeps the display awake with large 1-tap status controls.',
-        'bullets' => $isGreek
-            ? ['Hardware Wake-Lock κρατά το GPS ενεργό σε μεγάλες διαδρομές', 'Κουμπιά 1-Tap: OK, Βλάβη, Καύσιμα & Ανασυγκρότηση', 'Φωνητικά μηνύματα απευθείας στους αξιωματικούς του κομβόι']
-            : ['Hardware Wake-Lock keeps GPS active on long mountain passes', '1-Tap OK, Breakdown, Fuel Stop & Regroup signals', 'Voice memo broadcast directly to pack officers'],
+// Hero 4-slide visual scenes
+$heroScenes = [
+    [
+        'id'      => 'convoy',
+        'thumb'   => $isGreek ? 'Κομβόι Δρόμου' : 'Road Convoy',
+        'tag'     => $isGreek ? 'LIVE TELEMETRY • ΣΤΑΔΙΟ 02' : 'LIVE TELEMETRY • STAGE 02',
+        'title'   => $isGreek ? 'Πραγματικός Έλεγχος Κομβόι & Ουραγού' : 'Full Pack Visibility & Sweeper Lock',
+        'sub'     => $isGreek ? 'Ενεργό Live GPS για έως 30 αναβάτες' : 'Active Live GPS across up to 30 riders',
+        'speed'   => '94 km/h',
+        'gap'     => '310m OK',
+        'status'  => $isGreek ? 'ΣΥΝΔΕΔΕΜΕΝΟ' : 'LIVE',
         'img'     => 'assets/images/hero-motorcycle-action.jpg',
     ],
-    'tours' => [
-        'tag'     => $isGreek ? 'ΠΕΡΙΛΑΜΒΑΝΕΤΑΙ ΣΤΟ ΒΑΣΙΚΟ' : 'INCLUDED IN CORE',
-        'title'   => $isGreek ? 'Πολυήμερες Εκδρομές, Στάδια & Αρχεία GPX' : 'Multi-Day Tours, Daily Stages & GPX Dispatch',
-        'desc'    => $isGreek
-            ? 'Οργανώστε πολυήμερα ράλι με καρτέλες Ημέρας 1 / 2 / 3, ξενοδοχεία, στάσεις ανεφοδιασμού και διαδρομές GPX.'
-            : 'Organize multi-day rallies with Day 1 / Day 2 / Day 3 stage tabs, hotel pins, fuel checkpoints, and downloadable GPX tracks.',
-        'bullets' => $isGreek
-            ? ['Δομημένα ημερήσια στάδια με αντίστροφη μέτρηση εκκίνησης', 'Δηλώσεις συμμετοχής (RSVP) & κατανομή δωματίων', 'Αναφορές μετά τη διαδρομή & κοινή χρήση replay']
-            : ['Structured daily stages with departure countdowns', 'Attendance RSVP & rooming / passenger manifest', 'After-ride debrief reports & replay sharing'],
-        'img'     => 'assets/images/convoy-pack-ride.jpg',
+    [
+        'id'      => 'cockpit',
+        'thumb'   => $isGreek ? 'Χάρτης GPS' : 'GPS Radar Map',
+        'tag'     => $isGreek ? 'ΟΔΗΓΟΣ ΤΙΜΟΝΙΟΥ • WAKE-LOCK' : 'HANDLEBAR COCKPIT • WAKE-LOCK',
+        'title'   => $isGreek ? 'Χάρτης Διαδρομής & Σημεία SOS' : 'Live Route Radar & 1-Tap SOS',
+        'sub'     => $isGreek ? 'Offline αποθήκευση σε βουνά & τούνελ' : 'Auto-cached telemetry in mountain passes',
+        'speed'   => '78 km/h',
+        'gap'     => '18 Riders',
+        'status'  => 'WAKE ON',
+        'img'     => 'assets/images/cockpit-gps-route.jpg',
     ],
-    'treasury' => [
-        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: TREASURY (+€10/ΜΗΝΑ)' : 'MODULE: TREASURY (+€10/MO)',
-        'title'   => $isGreek ? 'Αυτοματοποιημένες Συνδρομές, Ελληνικό IRIS QR & Stripe' : 'Automated Club Dues, Stripe Cards & PDF Receipts',
-        'desc'    => $isGreek
-            ? 'Εισπράξτε ετήσιες ή μηνιαίες συνδρομές μελών εύκολα με άμεση επιβεβαίωση πληρωμής μέσω IRIS QR ή Stripe και αποδείξεις PDF.'
-            : 'Collect annual or monthly club membership dues effortlessly with instant payment confirmation via Stripe or SEPA and downloadable PDF receipts.',
-        'bullets' => $isGreek
-            ? ['Σάρωση Ελληνικού IRIS QR + υποστήριξη καρτών Stripe', 'Ατομική καρτέλα πληρωμών & υπενθυμίσεις λήξης', 'Μηδενική χειροκίνητη διαχείριση σε spreadsheets']
-            : ['Stripe recurring cards + SEPA bank transfer matching', 'Per-member ledger & automated renewal reminders', 'Zero manual spreadsheet reconciliation'],
-        'img'     => 'assets/images/riders-brotherhood-summit.jpg',
-    ],
-    'roster' => [
-        'tag'     => $isGreek ? 'ΠΕΡΙΛΑΜΒΑΝΕΤΑΙ ΣΤΟ ΒΑΣΙΚΟ' : 'INCLUDED IN CORE',
-        'title'   => $isGreek ? 'Γκαράζ Μελών, Κάρτα ICE & Οδικοί Συνεργάτες' : 'Member Garage, Emergency ICE & Road Partners',
-        'desc'    => $isGreek
-            ? 'Αποθηκεύστε μοτοσικλέτες, πινακίδες, ομάδες αίματος, τηλέφωνα ανάγκης ICE και συνεργαζόμενα συνεργεία οδικής βοήθειας.'
-            : 'Store member motorcycles, license plates, blood types, ICE contacts, and verified breakdown partner garages along your route.',
-        'bullets' => $isGreek
-            ? ['Κρυπτογραφημένη κάρτα ICE προσβάσιμη στους Road Captains', 'Κατάλογος συνεργαζόμενων συνεργείων & γερανών', 'Ρόλοι αξιωματικών: Πρόεδρος, Road Captain, Ουραγός, Ταμίας']
-            : ['Encrypted ICE medical card accessible to Road Captains', 'Road Partner directory for towing & mechanics', 'Officer roles: President, Road Captain, Sweeper, Treasurer'],
+    [
+        'id'      => 'tours',
+        'thumb'   => $isGreek ? 'Ορεινά Περάσματα' : 'Alpine Passes',
+        'tag'     => $isGreek ? 'ΠΟΛΥΗΜΕΡΕΣ ΕΚΔΡΟΜΕΣ & GPX' : 'MULTI-DAY TOURS & GPX',
+        'title'   => $isGreek ? 'Στάδια Ημέρας, Καύσιμα & Ξενοδοχεία' : 'Daily Stages, Fuel & Hotel Pins',
+        'sub'     => $isGreek ? 'RSVP μελών & κατανομή θέσεων' : 'Rider RSVPs & live roster dispatch',
+        'speed'   => '142 km',
+        'gap'     => '28 RSVP',
+        'status'  => 'READY',
         'img'     => 'assets/images/hero-mountain-lean.jpg',
     ],
-    'academy' => [
-        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: ACADEMY (+€10/ΜΗΝΑ)' : 'MODULE: ACADEMY (+€10/MO)',
-        'title'   => $isGreek ? 'Ακαδημία Ασφάλειας Αναβατών, Κουίζ & Πιστοποιήσεις' : 'Rider Safety Academy, Quizzes & Certifications',
-        'desc'    => $isGreek
-            ? 'Εκπαιδεύστε νέους αναβάτες και υποψηφίους σε κανόνες ομαδικής οδήγησης, σήματα χεριών και εξετάσεις ασφαλείας.'
-            : 'Onboard prospects and new riders with structured group-riding manuals, hand-signal tests, and safety scorecards.',
-        'bullets' => $isGreek
-            ? ['Διαδραστικά τεστ ασφαλείας & υποχρεωτικά briefings', 'Σήματα πιστοποίησης στο προφίλ κάθε μέλους', 'Ενιαίοι κανόνες σχηματισμού σε όλη τη λέσχη']
-            : ['Interactive safety quizzes & mandatory ride briefings', 'Track completion badges on member profiles', 'Reduce convoy incidents with standardized hand signals'],
-        'img'     => 'assets/images/offroad-mountain-trail.jpg',
+    [
+        'id'      => 'overland',
+        'thumb'   => $isGreek ? 'Στόλοι 4x4' : '4x4 Overland',
+        'tag'     => $isGreek ? 'ΣΤΟΛΟΙ 4X4 & EXPEDITIONS' : '4X4 FLEETS & OVERLAND',
+        'title'   => $isGreek ? 'Σαφάρι, Overland & Απεγκλωβισμός' : 'Desert Safari & Winch Recovery',
+        'sub'     => $isGreek ? 'Ενιαίο ραντάρ για μοτο & 4x4 οχήματα' : 'Unified GPS & convoy safety off-road',
+        'speed'   => '2,640 m',
+        'gap'     => '14 Rigs',
+        'status'  => 'TRACKED',
+        'img'     => 'assets/images/safari-overland-fleet.jpg',
     ],
-    'inventory' => [
-        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: INVENTORY (+€8/ΜΗΝΑ)' : 'MODULE: INVENTORY (+€8/MO)',
-        'title'   => $isGreek ? 'Αποθήκη Εξοπλισμού, Patches, Ασύρματοι & Φαρμακεία' : 'Club Gear Depot, Patches, Radios & First-Aid Kits',
+];
+
+// Concise 6-tab visual spotlight payload
+$tacticalCaps = [
+    'radar' => [
+        'tab'     => $isGreek ? '📡 Live GPS Ραντάρ' : '📡 Live GPS Radar',
+        'tag'     => $isGreek ? 'ΕΠΙΧΕΙΡΗΣΙΑΚΟ (5–30 ΘΕΣΕΙΣ)' : 'OPERATIONS (5–30 SLOTS)',
+        'title'   => $isGreek ? 'Ζωντανός Χάρτης Κομβόι & Ουραγού' : 'Real-Time Convoy & Sweeper Map',
         'desc'    => $isGreek
-            ? 'Παρακολουθήστε ενδοεπικοινωνίες λέσχης, φωσφορούχα γιλέκα, φαρμακεία και κεντημένα σήματα σε κάθε αποθήκη.'
-            : 'Track club-owned intercoms, high-vis vests, trauma kits, and embroidered patches across every chapter shelf.',
+            ? 'Ελέγξτε όλο το κομβόι σε έναν χάρτη με switch ενεργοποίησης ανά συμμετέχοντα.'
+            : 'Track Road Captain, pack riders, and Sweeper on one live map with per-rider switches.',
         'bullets' => $isGreek
-            ? ['Χρέωση εξοπλισμού σε Road Captains & Ουραγούς', 'Έλεγχος αποθέματος για patches & εφόδια λέσχης', 'Ιστορικό παράδοσης / παραλαβής ανά εκδρομή']
-            : ['Assign gear custody to Road Captains & Sweepers', 'Track stock levels for club merchandise & patches', 'Audit check-in / check-out logs per event'],
-        'img'     => 'assets/images/offroad-mud-trophy.jpg',
+            ? ['Offline αποθήκευση στίγματος σε κοιλάδες', '1-Tap ειδοποιήσεις Βλάβης, Καυσίμων & SOS', 'Κοινό pool θέσεων GPS σε παράλληλες εκδρομές']
+            : ['Automatic GPS buffering through dead zones', '1-tap Breakdown, Fuel Stop & SOS signals', 'Shared GPS slot pool across concurrent same-day rides'],
+        'img'     => 'assets/images/cockpit-gps-route.jpg',
+        'href'    => 'module-radar.php',
+    ],
+    'ridemode' => [
+        'tab'     => $isGreek ? '📱 Ride Mode Τιμονιού' : '📱 Handlebar Ride Mode',
+        'tag'     => $isGreek ? 'ΒΑΣΙΚΟ ΥΠΟΣΥΣΤΗΜΑ' : 'CORE INCLUDED',
+        'title'   => $isGreek ? 'Μεγάλα Κουμπιά για Γάντια & Ήλιο' : 'Glove-Friendly Wake-Lock Screen',
+        'desc'    => $isGreek
+            ? 'Κρατά την οθόνη ενεργή πάνω στο τιμόνι με άμεση επικοινωνία προς τους αρχηγούς.'
+            : 'Keeps the phone screen awake on the handlebar with instant telemetry status buttons.',
+        'bullets' => $isGreek
+            ? ['Hardware Screen Wake-Lock κατά τη διαδρομή', 'Άμεση αποστολή φωνητικών μηνυμάτων', 'Κοντινότεροι συνεργάτες οδικής στον χάρτη']
+            : ['Hardware Wake-Lock active during rides', 'Instant push-to-talk / voice updates', 'Nearby roadside assistance pinned live'],
+        'img'     => 'assets/images/hero-mountain-lean.jpg',
+        'href'    => 'features.php',
+    ],
+    'tours' => [
+        'tab'     => $isGreek ? '🗺️ Πολυήμερες Εκδρομές' : '🗺️ Multi-Day Tours',
+        'tag'     => $isGreek ? 'ΒΑΣΙΚΟ ΥΠΟΣΥΣΤΗΜΑ' : 'CORE INCLUDED',
+        'title'   => $isGreek ? 'Στάδια Ημερών, GPX & Συμμετοχές' : 'Daily Stages, GPX & Rider RSVPs',
+        'desc'    => $isGreek
+            ? 'Οργανώστε πολυήμερα ταξίδια με ξενοδοχεία, σημεία συνάντησης και replay διαδρομής.'
+            : 'Plan weekend runs and multi-day rallies with GPX routes, hotels, and ride replays.',
+        'bullets' => $isGreek
+            ? ['Αυτόματα αρχεία GPX & ημερήσιο πρόγραμμα', 'Εγκρίσεις συμμετοχής & κάλυψη θέσεων', 'Δημόσιο Replay χάρτη μετά τη λήξη']
+            : ['Downloadable GPX tracks per daily stage', 'One-click participation approval & capacity bars', 'Shareable post-ride replay map'],
+        'img'     => 'assets/images/convoy-pack-ride.jpg',
+        'href'    => 'features.php',
+    ],
+    'treasury' => [
+        'tab'     => $isGreek ? '💳 Ταμείο & Συνδρομές' : '💳 Treasury & Dues',
+        'tag'     => $isGreek ? 'ΠΡΟΣΘΕΤΟ (+€10/ΜΗΝΑ)' : 'ADD-ON (+€10/MO)',
+        'title'   => $isGreek ? 'Αυτόματες Συνδρομές & Αποδείξεις' : 'Automated Club Dues & Receipts',
+        'desc'    => $isGreek
+            ? 'Εισπράξτε ετήσιες συνδρομές με υπενθυμίσεις λήξης, Stripe και Ελληνικό IRIS QR.'
+            : 'Collect member dues with automated expiry reminders, Stripe cards, and instant PDF receipts.',
+        'bullets' => $isGreek
+            ? ['Ελληνικό IRIS QR + κάρτες + μετρητά', 'Εκτυπώσιμες αποδείξεις με αρίθμηση', 'Ειδοποιήσεις πριν τη λήξη συνδρομής']
+            : ['Stripe, SEPA, and IRIS QR payment tracking', 'Instant numbered PDF dues receipts', 'Scheduled renewal reminders to members'],
+        'img'     => 'assets/images/riders-brotherhood-summit.jpg',
+        'href'    => 'module-treasury.php',
+    ],
+    'roster' => [
+        'tab'     => $isGreek ? '🏍️ Γκαράζ & ICE' : '🏍️ Garage & ICE Vault',
+        'tag'     => $isGreek ? 'ΒΑΣΙΚΟ ΥΠΟΣΥΣΤΗΜΑ' : 'CORE INCLUDED',
+        'title'   => $isGreek ? 'Μητρώο Μελών, Οχήματα & Υγεία ICE' : 'Club Roster, Bikes & ICE Medical',
+        'desc'    => $isGreek
+            ? 'Όλα τα ενεργά μέλη, οι μοτοσικλέτες και τα τηλέφωνα ανάγκης σε ασφαλή βάση.'
+            : 'Manage active members, motorcycle plates, blood types, and ICE emergency contacts securely.',
+        'bullets' => $isGreek
+            ? ['Μόνο τα ενεργά μέλη μετράνε στο πλάνο', 'Αυτόματος έλεγχος ορίου & ρόλοι αξιωματικών', 'Κρυπτογραφημένη κάρτα ICE για Road Captains']
+            : ['Only active members count toward tier quota', 'Granular officer roles & custom permissions', 'Protected ICE emergency contacts for captains'],
+        'img'     => 'assets/images/offroad-mountain-trail.jpg',
+        'href'    => 'modules.php',
     ],
     'safari' => [
-        'tag'     => $isGreek ? 'ΕΤΟΙΜΟ ΓΙΑ ΣΤΟΛΟΥΣ 4X4' : 'FLEET & 4X4 READY',
-        'title'   => $isGreek ? '4x4 Overland, Σαφάρι Ερήμου & Απεγκλωβισμός Winch' : '4x4 Overland, Desert Safari & Winch Recovery',
+        'tab'     => $isGreek ? '🚙 4x4 Overland & Safari' : '🚙 4x4 Overland & Safari',
+        'tag'     => $isGreek ? 'ΣΤΟΛΟΙ & OFF-ROAD' : 'FLEET & OFF-ROAD',
+        'title'   => $isGreek ? 'Κομβόι 4x4, Σαφάρι & Απεγκλωβισμός' : '4x4 Safari Fleets & Winch Ops',
         'desc'    => $isGreek
-            ? 'Σχεδιασμένο πέρα από τους δύο τροχούς για τουριστικούς στόλους σαφάρι, αποστολές overland και αγώνες mud trophy.'
-            : 'Purpose-built beyond two wheels for safari tour operators, overland expeditions, and mud trophy events.',
+            ? 'Ιδανικό και για τουριστικούς στόλους 4x4, αποστολές βουνού και mud trials.'
+            : 'Built just as tough for 4x4 overland expeditions, dune safaris, and mud trophy stages.',
         'bullets' => $isGreek
-            ? ['Λίστες επιβατών & σήματα οχημάτων οδηγών', 'Σημεία αγκύρωσης εργάτη (winch) & οχήματα ανάσυρσης', 'Offline τοπογραφικοί χάρτες σε απομονωμένες διαδρομές']
-            : ['Passenger manifest & guide lead beacons', 'Winch anchor points & recovery truck dispatch', 'Offline topographical contours in zero-signal valleys'],
-        'img'     => 'assets/images/safari-overland-fleet.jpg',
+            ? ['Σκαλωτές αποστάσεις σκόνης & ορατότητας', 'Συντονισμός οχήματος υποστήριξης (Unimog / 4x4)', 'Offline τοπογραφικό GPS εκτός δικτύου']
+            : ['Dust-gap convoy telemetry & passenger manifests', 'Recovery winch & trailing sweeper dispatch', 'Offline mountain & desert waypoint navigation'],
+        'img'     => 'assets/images/offroad-mud-trophy.jpg',
+        'href'    => 'features.php',
     ],
 ];
 ?>
 
-  <!-- Tactical Hero Section -->
+  <!-- Cinematic Visual Hero -->
   <header class="tactical-hero" id="hero">
+    <div class="hero-backdrop" aria-hidden="true">
+      <img id="heroBgImg" src="assets/images/hero-motorcycle-action.jpg" alt="">
+    </div>
+
     <div class="container tactical-hero-grid">
       <div>
-        <div class="status-chip"><span class="pulse-dot"></span> <?= __('hero_pill') ?></div>
-        <h1><?= __('hero_title_1') ?> <br><span class="tactical-grad-text"><?= __('hero_title_2') ?></span></h1>
+        <div class="status-chip"><span class="pulse-dot"></span> <?= $isGreek ? 'Multi-Club Cloud • EN / EL' : 'Multi-Club Cloud • Dedicated DB' ?></div>
+        <h1>
+          <?= $isGreek ? 'Ελέγξτε Κάθε Διαδρομή.' : 'Command Every Ride.' ?><br>
+          <span class="tactical-grad-text"><?= $isGreek ? 'Όλα σε Μία Πύλη.' : 'Lead the Pack Live.' ?></span>
+        </h1>
         <p class="tactical-hero-sub">
-          <?= __('hero_subtitle') ?> <code class="tactical-mono" style="color:var(--t-amber);"><?= htmlspecialchars($rootDomain) ?>/creteriders</code>.
+          <?= $isGreek
+              ? 'Live GPS ραντάρ κομβόι, Ride Mode τιμονιού, πολυήμερες εκδρομές και συνδρομές μελών σε μία ιδιωτική εφαρμογή λέσχης.'
+              : 'Live GPS convoy radar, handlebar Ride Mode, multi-day tours, and club dues in one private portal.' ?>
         </p>
 
         <div class="claim-box" id="domainChecker">
-          <label class="claim-label" for="clubSlugInput"><?= __('hero_claim_address') ?></label>
           <div class="claim-row">
-            <span class="claim-prefix tactical-mono">https://<strong><?= htmlspecialchars($rootDomain) ?>/</strong></span>
-            <input type="text" id="clubSlugInput" class="claim-input" placeholder="creteriders" value="creteriders" spellcheck="false" autocomplete="off">
-            <a href="#packages" class="btn btn-primary btn-sm"><?= __('hero_claim_btn') ?></a>
+            <span class="claim-prefix tactical-mono"><?= htmlspecialchars($rootDomain) ?>/</span>
+            <input type="text" id="clubSlugInput" class="claim-input" placeholder="creteriders" value="creteriders" spellcheck="false" autocomplete="off" aria-label="Club URL slug">
+            <a href="#packages" class="btn btn-primary btn-sm"><?= $isGreek ? 'Επιλογή Πακέτου →' : 'Launch Club →' ?></a>
           </div>
-          <div class="claim-meta">
-            <span id="checkerFeedback">&#10003; <strong class="tactical-mono" id="liveAddrText"><?= htmlspecialchars($rootDomain) ?>/creteriders</strong> <?= __('hero_available_msg') ?></span>
-            <span style="color:var(--t-muted);"><?= $isGreek ? 'Θέλετε πρώτα δοκιμή;' : 'Want to test first?' ?> <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" style="color:var(--t-amber); font-weight:700;"><?= $isGreek ? 'Άνοιγμα Ζωντανού Demo →' : 'Open Live Demo →' ?></a></span>
-          </div>
+        </div>
+
+        <div class="hero-cta-row">
+          <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" class="btn btn-primary">
+            ⚡ <?= $isGreek ? 'Δοκιμή Ζωντανού Demo' : 'Open Live Demo' ?>
+          </a>
+          <a href="#capabilities" class="btn btn-secondary">
+            <?= $isGreek ? 'Δείτε τις Οθόνες' : 'Explore Platform' ?>
+          </a>
         </div>
 
         <div class="tactical-trust">
-          <span class="trust-pill"><?= __('hero_badge_wakelock') ?></span>
-          <span class="trust-pill"><?= __('hero_badge_radar') ?></span>
-          <span class="trust-pill"><?= __('hero_badge_gateways') ?></span>
-          <span class="trust-pill"><?= __('hero_badge_safari') ?></span>
-          <span class="trust-pill"><?= __('hero_badge_vault') ?></span>
+          <span class="trust-pill">📡 <?= $isGreek ? '5–30 Live GPS Θέσεις' : '5–30 Live GPS Slots' ?></span>
+          <span class="trust-pill">📱 <?= $isGreek ? 'Wake-Lock Τιμονιού' : 'Handlebar Wake-Lock' ?></span>
+          <span class="trust-pill">🔒 <?= $isGreek ? 'Ξεχωριστή Βάση MySQL' : 'Isolated MySQL Vault' ?></span>
         </div>
       </div>
 
-      <div class="cockpit-card">
-        <div class="cockpit-top">
-          <span class="tactical-mono" style="color:var(--t-amber);"><?= __('cockpit_live_preview') ?> &bull; <span id="previewUrlTop"><?= htmlspecialchars($rootDomain) ?>/creteriders</span></span>
-          <span style="color:var(--t-green); font-weight:700;"><?= __('cockpit_db_isolated') ?></span>
-        </div>
-        <div class="cockpit-img-wrap">
-          <img src="assets/images/hero-motorcycle-action.jpg" alt="EasyRide Convoy Telemetry">
-          <div class="cockpit-overlay-hud">
-            <span class="hud-tag tactical-mono"><?= __('cockpit_hud_tag') ?></span>
-            <div class="hud-stats">
-              <div class="hud-stat"><div class="k"><?= __('cockpit_speed_lbl') ?></div><div class="v">94 km/h</div></div>
-              <div class="hud-stat"><div class="k"><?= __('cockpit_spread_lbl') ?></div><div class="v" style="color:var(--t-green);">310m OK</div></div>
-              <div class="hud-stat"><div class="k"><?= __('cockpit_sweeper_lbl') ?></div><div class="v" style="color:var(--t-amber);"><?= __('cockpit_connected') ?></div></div>
+      <!-- Oversized Interactive Hero Visual Showcase -->
+      <div class="hero-visual-wrap">
+        <div class="cockpit-card">
+          <div class="cockpit-img-wrap">
+            <img id="heroStageImg" src="<?= htmlspecialchars($heroScenes[0]['img']) ?>" alt="EasyRide Live Telemetry">
+            <div class="cockpit-overlay-hud">
+              <div class="cockpit-top-pills">
+                <span class="hud-tag tactical-mono" id="heroStageTag"><?= htmlspecialchars($heroScenes[0]['tag']) ?></span>
+                <span class="hud-live-badge tactical-mono" id="heroStageUrl">● <?= htmlspecialchars($rootDomain) ?>/creteriders</span>
+              </div>
+
+              <div class="hud-bottom-strip">
+                <div class="hud-caption">
+                  <strong id="heroStageTitle"><?= htmlspecialchars($heroScenes[0]['title']) ?></strong>
+                  <span id="heroStageSub"><?= htmlspecialchars($heroScenes[0]['sub']) ?></span>
+                </div>
+                <div class="hud-stats">
+                  <div class="hud-stat"><div class="k"><?= $isGreek ? 'ΤΑΧΥΤΗΤΑ' : 'PACE' ?></div><div class="v" id="heroStat1"><?= htmlspecialchars($heroScenes[0]['speed']) ?></div></div>
+                  <div class="hud-stat"><div class="k"><?= $isGreek ? 'ΚΟΜΒΟΪ' : 'SPREAD' ?></div><div class="v" style="color:var(--t-green);" id="heroStat2"><?= htmlspecialchars($heroScenes[0]['gap']) ?></div></div>
+                  <div class="hud-stat"><div class="k">STATUS</div><div class="v" style="color:var(--t-amber);" id="heroStat3"><?= htmlspecialchars($heroScenes[0]['status']) ?></div></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-        <div class="cockpit-footer">
-          <span><?= __('cockpit_footer_left') ?></span>
-          <strong style="color:#fff;"><?= __('cockpit_footer_right') ?></strong>
+
+        <div class="hero-thumbs" id="heroSceneThumbs">
+          <?php foreach ($heroScenes as $idx => $hs): ?>
+            <button type="button" class="hero-thumb <?= $idx === 0 ? 'active' : '' ?>" data-scene="<?= $idx ?>">
+              <img src="<?= htmlspecialchars($hs['img']) ?>" alt="<?= htmlspecialchars($hs['thumb']) ?>">
+              <span><?= htmlspecialchars($hs['thumb']) ?></span>
+            </button>
+          <?php endforeach; ?>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Telemetry Metrics Bar -->
+  <!-- Compact 4-Stat Strip -->
   <section class="metrics-bar">
     <div class="container metrics-grid">
-      <div class="metric-cell"><strong><?= __('metric_1_val') ?></strong><span><?= __('metric_1_lbl') ?></span></div>
-      <div class="metric-cell"><strong><?= __('metric_2_val') ?></strong><span><?= __('metric_2_lbl') ?></span></div>
-      <div class="metric-cell"><strong><?= __('metric_3_val') ?></strong><span><?= __('metric_3_lbl') ?></span></div>
-      <div class="metric-cell"><strong><?= __('metric_4_val') ?></strong><span><?= __('metric_4_lbl') ?></span></div>
+      <div class="metric-cell"><strong>50–3,000</strong><span><?= $isGreek ? 'Ενεργά Μέλη Λέσχης' : 'Active Club Members' ?></span></div>
+      <div class="metric-cell"><strong>5–30 GPS</strong><span><?= $isGreek ? 'Θέσεις Live Ραντάρ' : 'Concurrent Radar Slots' ?></span></div>
+      <div class="metric-cell"><strong>&lt; 30s</strong><span><?= $isGreek ? 'Άμεση Ενεργοποίηση' : 'Instant Club Provisioning' ?></span></div>
+      <div class="metric-cell"><strong>100%</strong><span><?= $isGreek ? 'Απομονωμένη Βάση' : 'Dedicated DB Vault' ?></span></div>
     </div>
   </section>
 
-  <!-- Interactive 8-Capability Deck -->
+  <!-- Visual Feature Spotlight (Minimal Text, Big Photography) -->
   <section class="t-section" id="capabilities">
     <div class="container">
       <div class="t-sec-head">
-        <span class="t-sec-kicker"><?= __('cap_kicker') ?></span>
-        <h2 class="t-sec-title"><?= __('cap_title') ?></h2>
-        <p class="t-sec-desc"><?= __('cap_desc') ?></p>
+        <div>
+          <span class="t-sec-kicker"><?= $isGreek ? 'Μέσα στην Εφαρμογή' : 'Platform Spotlight' ?></span>
+          <h2 class="t-sec-title"><?= $isGreek ? 'Όλα Όσα Χρειάζεται η Λέσχη' : 'Built for the Open Road' ?></h2>
+        </div>
+        <a href="features.php" class="btn btn-outline btn-sm"><?= $isGreek ? 'Όλες οι Λειτουργίες →' : 'All Features →' ?></a>
       </div>
 
-      <div class="cap-deck">
-        <div class="cap-tabs" id="capTabsHome">
-          <button type="button" class="cap-tab active" data-cap="radar">
-            <div><strong><?= __('cap_tab_radar_t') ?></strong><small><?= __('cap_tab_radar_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_addon') ?></span>
+      <div class="cap-pill-bar" id="capTabsHome">
+        <?php $first = true; foreach ($tacticalCaps as $capKey => $capData): ?>
+          <button type="button" class="cap-tab <?= $first ? 'active' : '' ?>" data-cap="<?= htmlspecialchars($capKey) ?>">
+            <?= htmlspecialchars($capData['tab']) ?>
           </button>
-          <button type="button" class="cap-tab" data-cap="ridemode">
-            <div><strong><?= __('cap_tab_ridemode_t') ?></strong><small><?= __('cap_tab_ridemode_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_core') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="tours">
-            <div><strong><?= __('cap_tab_tours_t') ?></strong><small><?= __('cap_tab_tours_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_core') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="treasury">
-            <div><strong><?= __('cap_tab_treasury_t') ?></strong><small><?= __('cap_tab_treasury_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_addon') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="roster">
-            <div><strong><?= __('cap_tab_roster_t') ?></strong><small><?= __('cap_tab_roster_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_core') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="academy">
-            <div><strong><?= __('cap_tab_academy_t') ?></strong><small><?= __('cap_tab_academy_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_addon') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="inventory">
-            <div><strong><?= __('cap_tab_inventory_t') ?></strong><small><?= __('cap_tab_inventory_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_addon') ?></span>
-          </button>
-          <button type="button" class="cap-tab" data-cap="safari">
-            <div><strong><?= __('cap_tab_safari_t') ?></strong><small><?= __('cap_tab_safari_s') ?></small></div>
-            <span class="tag"><?= __('cap_tag_fleet') ?></span>
-          </button>
-        </div>
+        <?php $first = false; endforeach; ?>
+      </div>
 
-        <div class="cap-stage">
-          <div class="cap-stage-body">
-            <span class="t-sec-kicker" id="capTagHome"><?= htmlspecialchars($tacticalCaps['radar']['tag']) ?></span>
-            <h3 id="capTitleHome"><?= htmlspecialchars($tacticalCaps['radar']['title']) ?></h3>
-            <p id="capDescHome"><?= htmlspecialchars($tacticalCaps['radar']['desc']) ?></p>
-            <ul class="cap-bullets" id="capListHome">
-              <?php foreach ($tacticalCaps['radar']['bullets'] as $b): ?>
-                <li><?= htmlspecialchars($b) ?></li>
-              <?php endforeach; ?>
-            </ul>
-            <div><a href="#packages" class="btn btn-primary"><?= __('cap_cta') ?></a></div>
-          </div>
-          <div class="cap-stage-media">
-            <img id="capImgHome" src="<?= htmlspecialchars($tacticalCaps['radar']['img']) ?>" alt="Capability Preview">
+      <div class="cap-stage">
+        <div class="cap-stage-media">
+          <img id="capImgHome" src="<?= htmlspecialchars($tacticalCaps['radar']['img']) ?>" alt="Platform Preview">
+        </div>
+        <div class="cap-stage-body">
+          <span class="t-sec-kicker" id="capTagHome"><?= htmlspecialchars($tacticalCaps['radar']['tag']) ?></span>
+          <h3 id="capTitleHome"><?= htmlspecialchars($tacticalCaps['radar']['title']) ?></h3>
+          <p id="capDescHome"><?= htmlspecialchars($tacticalCaps['radar']['desc']) ?></p>
+          <ul class="cap-bullets" id="capListHome">
+            <?php foreach ($tacticalCaps['radar']['bullets'] as $b): ?>
+              <li><?= htmlspecialchars($b) ?></li>
+            <?php endforeach; ?>
+          </ul>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <a href="#packages" class="btn btn-primary btn-sm"><?= $isGreek ? 'Προσθήκη στο Πακέτο' : 'Configure Plan' ?></a>
+            <a href="<?= htmlspecialchars($tacticalCaps['radar']['href']) ?>" id="capMoreLink" class="btn btn-secondary btn-sm"><?= $isGreek ? 'Λεπτομέρειες →' : 'Learn More →' ?></a>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Live App Screen Examples -->
-  <section class="t-section" id="examples" style="background:rgba(255,255,255,0.015); border-top:1px solid var(--t-border); border-bottom:1px solid var(--t-border);">
+  <!-- Big Visual Club & 4x4 Gallery -->
+  <section class="t-section" id="fleet-examples" style="padding-top:0;">
     <div class="container">
       <div class="t-sec-head">
-        <span class="t-sec-kicker"><?= __('ex_kicker') ?></span>
-        <h2 class="t-sec-title"><?= __('ex_title') ?></h2>
-        <p class="t-sec-desc"><?= __('ex_desc') ?> <code class="tactical-mono" style="color:var(--t-amber);"><?= htmlspecialchars($rootDomain) ?>/creteriders</code>.</p>
+        <div>
+          <span class="t-sec-kicker"><?= $isGreek ? 'Πραγματική Δράση' : 'Field Scenarios' ?></span>
+          <h2 class="t-sec-title"><?= $isGreek ? 'Μοτοσικλέτες, Overland 4x4 & Σαφάρι' : 'Motorcycle Chapters & 4x4 Fleets' ?></h2>
+        </div>
+        <a href="how-it-works.php" class="btn btn-outline btn-sm"><?= $isGreek ? 'Πώς Λειτουργεί →' : 'How It Works →' ?></a>
       </div>
 
-      <div class="examples-grid">
-        <div class="example-card">
-          <div class="example-head">
-            <strong class="tactical-mono" style="color:var(--t-amber);"><?= __('ex1_head') ?></strong>
-            <span style="color:var(--t-green);"><?= __('ex1_badge') ?></span>
-          </div>
-          <div class="example-body">
-            <img src="assets/images/hero-mountain-lean.jpg" alt="Mountain Ride Mode" class="example-photo-mini">
-            <div class="mini-row"><span><?= __('ex1_r1_k') ?></span><strong><?= __('ex1_r1_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex1_r2_k') ?></span><strong><?= __('ex1_r2_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex1_r3_k') ?></span><strong><?= __('ex1_r3_v') ?></strong></div>
-            <div class="btn-row-demo">
-              <div class="demo-tap" style="border-color:var(--t-green); color:var(--t-green);"><?= __('ex1_b1') ?></div>
-              <div class="demo-tap" style="border-color:var(--t-amber); color:var(--t-amber);"><?= __('ex1_b2') ?></div>
-              <div class="demo-tap" style="border-color:var(--t-orange); color:var(--t-orange);"><?= __('ex1_b3') ?></div>
-              <div class="demo-tap" style="border-color:var(--t-red); color:var(--t-red);"><?= __('ex1_b4') ?></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="example-card">
-          <div class="example-head">
-            <strong class="tactical-mono" style="color:var(--t-amber);"><?= __('ex2_head') ?></strong>
-            <span><?= __('ex2_badge') ?></span>
-          </div>
-          <div class="example-body">
-            <img src="assets/images/convoy-pack-ride.jpg" alt="Convoy Stage" class="example-photo-mini">
-            <div class="mini-row"><span><?= __('ex2_r1_k') ?></span><strong><?= __('ex2_r1_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex2_r2_k') ?></span><strong><?= __('ex2_r2_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex2_r3_k') ?></span><strong><?= __('ex2_r3_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex2_r4_k') ?></span><strong style="color:var(--t-green);"><?= __('ex2_r4_v') ?></strong></div>
-          </div>
-        </div>
-
-        <div class="example-card">
-          <div class="example-head">
-            <strong class="tactical-mono" style="color:var(--t-amber);"><?= __('ex3_head') ?></strong>
-            <span><?= __('ex3_badge') ?></span>
-          </div>
-          <div class="example-body">
-            <img src="assets/images/riders-brotherhood-summit.jpg" alt="Brotherhood Summit" class="example-photo-mini">
-            <div class="mini-row"><span><?= __('ex3_r1_k') ?></span><strong><?= __('ex3_r1_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex3_r2_k') ?></span><strong><?= __('ex3_r2_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex3_r3_k') ?></span><strong style="color:var(--t-red);"><?= __('ex3_r3_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex3_r4_k') ?></span><strong><?= __('ex3_r4_v') ?></strong></div>
-          </div>
-        </div>
-
-        <div class="example-card">
-          <div class="example-head">
-            <strong class="tactical-mono" style="color:var(--t-amber);"><?= __('ex4_head') ?></strong>
-            <span style="color:var(--t-green);"><?= __('ex4_badge') ?></span>
-          </div>
-          <div class="example-body">
-            <img src="assets/images/offroad-mountain-trail.jpg" alt="Mountain Trail" class="example-photo-mini">
-            <div class="mini-row"><span><?= __('ex4_r1_k') ?></span><strong><?= __('ex4_r1_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex4_r2_k') ?></span><strong style="color:var(--t-green);"><?= __('ex4_r2_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex4_r3_k') ?></span><strong><?= __('ex4_r3_v') ?></strong></div>
-            <div class="mini-row"><span><?= __('ex4_r4_k') ?></span><strong style="color:var(--t-amber);"><?= __('ex4_r4_v') ?></strong></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Photo Gallery: Club & Fleet Examples -->
-  <section class="t-section" id="fleet-examples">
-    <div class="container">
-      <div class="t-sec-head">
-        <span class="t-sec-kicker"><?= __('gal_kicker') ?></span>
-        <h2 class="t-sec-title"><?= __('gal_title') ?></h2>
-        <p class="t-sec-desc"><?= __('gal_desc') ?></p>
-      </div>
       <div class="gallery-grid">
         <div class="gal-card">
           <img src="assets/images/hero-motorcycle-action.jpg" alt="Crete Riders MC">
-          <div class="gal-card-body">
+          <div class="gal-card-overlay">
             <span class="url tactical-mono"><?= htmlspecialchars($rootDomain) ?>/creteriders</span>
-            <h4><?= __('gal1_t') ?></h4>
-            <p><?= __('gal1_d') ?></p>
+            <h4><?= $isGreek ? 'Λέσχες Μοτοσικλετιστών' : 'Motorcycle Chapters' ?></h4>
+            <p><?= $isGreek ? 'Live ραντάρ & συνδρομές' : 'Live convoy radar & dues' ?></p>
           </div>
         </div>
         <div class="gal-card">
           <img src="assets/images/safari-overland-fleet.jpg" alt="4x4 Overland">
-          <div class="gal-card-body">
+          <div class="gal-card-overlay">
             <span class="url tactical-mono"><?= htmlspecialchars($rootDomain) ?>/pindus-4x4</span>
-            <h4><?= __('gal2_t') ?></h4>
-            <p><?= __('gal2_d') ?></p>
+            <h4><?= $isGreek ? 'Αποστολές 4x4 Overland' : '4x4 Overland Expeditions' ?></h4>
+            <p><?= $isGreek ? 'Offline διαδρομές & winch' : 'Offline valleys & winch ops' ?></p>
           </div>
         </div>
         <div class="gal-card">
           <img src="assets/images/desert-safari-rally.jpg" alt="Desert Safari">
-          <div class="gal-card-body">
+          <div class="gal-card-overlay">
             <span class="url tactical-mono"><?= htmlspecialchars($rootDomain) ?>/sahara-fleet</span>
-            <h4><?= __('gal3_t') ?></h4>
-            <p><?= __('gal3_d') ?></p>
+            <h4><?= $isGreek ? 'Εμπορικά Σαφάρι Ερήμου' : 'Commercial Desert Safari' ?></h4>
+            <p><?= $isGreek ? 'Λίστες επιβατών & στόλος' : 'Passenger manifests & fleet beacons' ?></p>
           </div>
         </div>
         <div class="gal-card">
           <img src="assets/images/offroad-mud-trophy.jpg" alt="Mud Trophy">
-          <div class="gal-card-body">
+          <div class="gal-card-overlay">
             <span class="url tactical-mono"><?= htmlspecialchars($rootDomain) ?>/mud-trophy</span>
-            <h4><?= __('gal4_t') ?></h4>
-            <p><?= __('gal4_d') ?></p>
+            <h4><?= $isGreek ? 'Off-Road Trials & Rallies' : 'Off-Road Trials & Rallies' ?></h4>
+            <p><?= $isGreek ? 'Έλεγχος πυλών & διάσωση' : 'Gate stages & recovery truck dispatch' ?></p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Member-Based Packages + Add-ons Configurator -->
+  <!-- Member-Based Packages + Live GPS Configurator -->
   <section class="t-section" id="packages" style="background:rgba(255,255,255,0.015); border-top:1px solid var(--t-border); border-bottom:1px solid var(--t-border);">
     <div class="container">
       <div class="t-sec-head">
-        <span class="t-sec-kicker"><?= __('pricing_badge') ?></span>
-        <h2 class="t-sec-title"><?= __('pricing_title') ?></h2>
-        <p class="t-sec-desc"><?= __('pricing_subtitle') ?></p>
+        <div>
+          <span class="t-sec-kicker"><?= $isGreek ? 'Ευέλικτη Τιμολόγηση' : 'Modular Pricing' ?></span>
+          <h2 class="t-sec-title"><?= $isGreek ? 'Επιλέξτε Μέλη & Θέσεις Live GPS' : 'Size Your Roster & Live GPS Slots' ?></h2>
+        </div>
+        <a href="pricing.php" class="btn btn-outline btn-sm"><?= $isGreek ? 'Πλήρης Πίνακας Πακέτων →' : 'Full Comparison Matrix →' ?></a>
       </div>
 
       <div class="config-layout">
@@ -384,7 +354,7 @@ $tacticalCaps = [
               <div>
                 <span style="font-size:0.82rem; color:var(--t-muted);"><?= __('est_members_lbl') ?></span>
                 <strong class="tactical-display" style="font-size:1.45rem; color:var(--t-amber); margin-left:8px;"><span id="tacticalMemberCount">150</span> <?= __('riders_unit') ?></strong>
-                <span style="font-size:0.74rem; color:#94a3b8; display:block;"><?= $isGreek ? 'Μετράνε μόνο τα ενεργά μέλη — slider έως ' . number_format($memberScale['max_members']) : 'Counts active members only — slider up to ' . number_format($memberScale['max_members']) ?></span>
+                <span style="font-size:0.74rem; color:#94a3b8; display:block;"><?= $isGreek ? 'Μόνο ενεργά μέλη — slider έως ' . number_format($memberScale['max_members']) : 'Active members only — slider up to ' . number_format($memberScale['max_members']) ?></span>
               </div>
               <div class="cycle-switch" id="tacticalCycleSwitch">
                 <button type="button" class="cycle-btn active" data-cycle="monthly"><?= __('pricing_monthly') ?></button>
@@ -422,23 +392,23 @@ $tacticalCaps = [
                    data-cap="<?= htmlspecialchars($lpCap) ?>">
                 <div class="pack-name"><?= htmlspecialchars($lpName) ?></div>
                 <div class="pack-cap"><?= htmlspecialchars($lpCap) ?></div>
-                <div class="pack-price">€<?= rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.') ?><small>/mo</small></div>
+                <div class="pack-price">€<?= rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.') ?><small>/<?= $isGreek ? 'μήνα' : 'mo' ?></small></div>
                 <div class="pack-note"><?= htmlspecialchars($lpNote ?: ($isGreek ? 'Πακέτο Λέσχης' : 'Club Pack')) ?></div>
               </div>
             <?php endforeach; ?>
           </div>
 
           <!-- Separate Live GPS Radar Tiers (5 / 10 / 15 / 20 / 30) -->
-          <div style="margin:22px 0; background:rgba(56, 189, 248, 0.05); border:1px solid rgba(56, 189, 248, 0.25); border-radius:12px; padding:16px;">
+          <div style="margin:18px 0; background:rgba(56, 189, 248, 0.05); border:1px solid rgba(56, 189, 248, 0.25); border-radius:12px; padding:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-              <h3 class="tactical-display" style="font-size:1.05rem; margin:0; color:#38bdf8;">
-                📡 <?= $isGreek ? 'Επιχειρησιακό / Live GPS Radar (Θέσεις ανά Ημέρα)' : 'Operations / Live GPS Radar (Concurrent Slots)' ?>
+              <h3 class="tactical-display" style="font-size:1rem; margin:0; color:#38bdf8;">
+                📡 <?= $isGreek ? 'Live GPS Radar (Θέσεις ανά Ημέρα)' : 'Live GPS Radar (Concurrent Slots)' ?>
               </h3>
-              <span style="font-size:0.75rem; color:var(--t-muted);">
-                <?= $isGreek ? 'Switch ανά μέλος από admin • Μοιράζεται σε ταυτόχρονες εκδρομές' : 'Admin switch per rider • Shared across same-day rides' ?>
+              <span style="font-size:0.74rem; color:var(--t-muted);">
+                <?= $isGreek ? 'Switch ανά συμμετέχοντα από admin' : 'Per-rider admin switch' ?>
               </span>
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px;" id="tacticalGpsGrid">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(105px, 1fr)); gap:8px;" id="tacticalGpsGrid">
               <button type="button"
                       class="pack-card"
                       style="padding:10px 8px; text-align:center;"
@@ -447,7 +417,7 @@ $tacticalCaps = [
                       data-gps-price="0"
                       data-gps-annual="0"
                       data-gps-name="<?= $isGreek ? 'Χωρίς GPS' : 'GPS Off' ?>">
-                <div class="pack-name" style="font-size:0.85rem;"><?= $isGreek ? 'Χωρίς GPS' : 'GPS Off' ?></div>
+                <div class="pack-name" style="font-size:0.84rem;"><?= $isGreek ? 'Χωρίς GPS' : 'GPS Off' ?></div>
                 <div class="pack-price" style="font-size:1rem;">€0</div>
               </button>
               <?php
@@ -470,29 +440,25 @@ $tacticalCaps = [
                         data-gps-price="<?= htmlspecialchars((string)$gt['monthly_eur']) ?>"
                         data-gps-annual="<?= htmlspecialchars((string)$gt['annual_eur']) ?>"
                         data-gps-name="<?= (int)$gt['max_radar_riders'] ?> GPS">
-                  <div class="pack-name" style="font-size:0.85rem;"><?= (int)$gt['max_radar_riders'] ?> GPS</div>
-                  <div class="pack-price" style="font-size:1rem;">+€<?= $gPriceStr ?><small>/mo</small></div>
+                  <div class="pack-name" style="font-size:0.84rem;"><?= (int)$gt['max_radar_riders'] ?> GPS</div>
+                  <div class="pack-price" style="font-size:1rem;">+€<?= $gPriceStr ?><small>/<?= $isGreek ? 'μήνα' : 'mo' ?></small></div>
                 </button>
               <?php endforeach; ?>
             </div>
           </div>
 
-          <h3 class="tactical-display" style="font-size:1.15rem; margin-bottom:12px;"><?= __('addons_heading') ?></h3>
+          <h3 class="tactical-display" style="font-size:1.05rem; margin-bottom:10px;"><?= __('addons_heading') ?></h3>
           <div class="addons-grid" id="tacticalAddonsGrid">
             <?php foreach ($liveAddons as $la):
               if ($la['module_key'] === 'domain') continue;
               $laName = $isGreek ? $la['name_el'] : $la['name_en'];
-              $laDesc = $isGreek ? $la['desc_el'] : $la['desc_en'];
-              if (!$isGreek && stripos($laDesc, 'IRIS') !== false) {
-                  $laDesc = 'Automated dues collection, bank transfers & PDF receipts.';
-              }
               $laChecked = in_array($la['module_key'], ['treasury'], true);
               $laPriceStr = rtrim(rtrim(number_format($la['monthly_eur'], 2, '.', ''), '0'), '.');
             ?>
               <label class="addon-card <?= $laChecked ? 'active' : '' ?>">
                 <div>
-                  <strong style="display:block; font-size:0.9rem;"><?= htmlspecialchars($la['icon'] . ' ' . $laName) ?></strong>
-                  <small style="color:var(--t-muted);"><?= htmlspecialchars($laDesc) ?> (+€<?= $laPriceStr ?>/<?= $isGreek ? 'μήνα' : 'mo' ?>)</small>
+                  <strong style="display:block; font-size:0.88rem;"><?= htmlspecialchars($la['icon'] . ' ' . $laName) ?></strong>
+                  <small style="color:var(--t-muted);">+€<?= $laPriceStr ?>/<?= $isGreek ? 'μήνα' : 'mo' ?></small>
                 </div>
                 <input type="checkbox" <?= $laChecked ? 'checked' : '' ?>
                        data-mod="<?= htmlspecialchars($la['module_key']) ?>"
@@ -505,152 +471,64 @@ $tacticalCaps = [
 
         <aside class="summary-card">
           <div class="t-sec-kicker" style="margin-bottom:4px;"><?= __('sum_kicker') ?></div>
-          <h3 class="tactical-display" style="font-size:1.25rem; margin-bottom:14px;"><?= __('sum_title') ?></h3>
+          <h3 class="tactical-display" style="font-size:1.2rem; margin-bottom:12px;"><?= __('sum_title') ?></h3>
           <div class="summary-line"><span><?= __('sum_url') ?></span><strong class="tactical-mono" style="color:var(--t-amber);" id="tacticalSumUrl"><?= htmlspecialchars($rootDomain) ?>/creteriders</strong></div>
           <div class="summary-line"><span><?= __('sum_pack') ?></span><strong id="tacticalSumPack"><?= htmlspecialchars($isGreek ? ($defaultPkg['name_el'] ?? 'Club 150') : ($defaultPkg['name_en'] ?? 'Club 150')) ?></strong></div>
           <div class="summary-line"><span>📡 <?= $isGreek ? 'Θέσεις Live GPS' : 'Live GPS Slots' ?></span><strong id="tacticalSumGps" style="color:#38bdf8;"><?= $defaultGps ? ((int)$defaultGps['max_radar_riders'] . ' GPS') : ($isGreek ? 'Χωρίς GPS' : 'GPS Off') ?></strong></div>
           <div class="summary-line"><span><?= __('sum_addons') ?></span><strong id="tacticalSumAddons" style="text-align:right; max-width:170px;"></strong></div>
           <div class="summary-line"><span><?= __('sum_cycle') ?></span><strong id="tacticalSumCycle"><?= __('pricing_monthly') ?></strong></div>
-          <div class="summary-line"><span><?= __('sum_gateways_lbl') ?></span><strong style="text-align:right; max-width:170px;"><?= __('sum_gateways_val') ?></strong></div>
           <div class="summary-total">
             <span style="color:var(--t-muted); font-size:0.85rem;"><?= __('sum_total_lbl') ?></span>
             <span class="amt" id="tacticalSumTotal">€64<small style="font-size:0.85rem; color:var(--t-muted);">/mo</small></span>
           </div>
           <button type="button" class="btn btn-primary open-checkout-btn" data-plan="<?= htmlspecialchars($defaultPkgSlug) ?>" id="tacticalLaunchBtn" style="width:100%;"><?= __('sum_launch_btn') ?></button>
-          <p style="font-size:0.74rem; color:var(--t-muted); margin-top:10px; text-align:center;">
-            <?= __('sum_hint') ?> <span class="tactical-mono" id="tacticalSumHintUrl"><?= htmlspecialchars($rootDomain) ?>/creteriders</span>
-          </p>
         </aside>
       </div>
 
-      <?php require __DIR__ . '/includes/demo_banner.php'; ?>
-
-      <!-- Matrix Table (Dynamic from Backoffice Packages) -->
-      <div class="matrix-wrap">
-        <table class="t-matrix">
-          <thead>
-            <tr>
-              <th><?= $isGreek ? 'Δυνατότητα / Υποσύστημα' : 'Capability / Feature' ?></th>
-              <?php foreach ($livePackages as $lp): ?>
-                <th><?= htmlspecialchars($isGreek ? $lp['name_el'] : $lp['name_en']) ?> (€<?= rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.') ?>)</th>
-              <?php endforeach; ?>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong><?= $isGreek ? 'Όριο Μελών (Backoffice)' : 'Member Capacity (Backoffice)' ?></strong></td>
-              <?php foreach ($livePackages as $lp): ?>
-                <td><?= $lp['max_members'] >= 9999 ? __('cap_unlim_riders') : ($lp['max_members'] == 1 ? __('cap_1_rider') : (($isGreek ? 'Έως ' : 'Up to ') . $lp['max_members'])) ?></td>
-              <?php endforeach; ?>
-            </tr>
-            <tr>
-              <td><strong><?= $isGreek ? ('Διεύθυνση Φακέλου (' . htmlspecialchars($rootDomain) . '/onoma)') : ('Dedicated Folder URL (' . htmlspecialchars($rootDomain) . '/your-club)') ?></strong></td>
-              <?php foreach ($livePackages as $lp): ?><td>&#10003;</td><?php endforeach; ?>
-            </tr>
-            <tr>
-              <td><strong><?= $isGreek ? 'Ride Mode Wake-Lock & Πολυήμερες Εκδρομές' : 'Ride Mode Wake-Lock & Multi-Day Tours' ?></strong></td>
-              <?php foreach ($livePackages as $lp): ?><td>&#10003;</td><?php endforeach; ?>
-            </tr>
-            <tr>
-              <td><strong><?= $isGreek ? 'Γκαράζ Μελών, ICE Αίματος & Συνεργάτες' : 'Member Garage, ICE Blood Type & Partners' ?></strong></td>
-              <?php foreach ($livePackages as $lp): ?><td><?= $lp['max_members'] > 1 ? '&#10003;' : '—' ?></td><?php endforeach; ?>
-            </tr>
-            <?php foreach ($liveAddons as $la):
-              if ($la['module_key'] === 'domain') continue;
-              $mKey = $la['module_key'];
-              $laName = $isGreek ? $la['name_el'] : $la['name_en'];
-              $laPrice = rtrim(rtrim(number_format($la['monthly_eur'], 2, '.', ''), '0'), '.');
-            ?>
-              <tr>
-                <td><strong><?= htmlspecialchars($laName) ?></strong></td>
-                <?php foreach ($livePackages as $lp):
-                  $inc = in_array($mKey, $lp['included_modules'], true) || ($mKey === 'radar' && in_array('live_radar', $lp['included_modules'], true));
-                ?>
-                  <td>
-                    <?php if ($inc): ?>
-                      &#10003; <?= $isGreek ? 'Περιλαμβάνεται' : 'Included' ?>
-                    <?php elseif ($lp['monthly_eur'] <= 0): ?>
-                      —
-                    <?php else: ?>
-                      <?= $isGreek ? 'Πρόσθετο' : 'Add-on' ?> (+€<?= $laPrice ?>)
-                    <?php endif; ?>
-                  </td>
-                <?php endforeach; ?>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- Backoffice + Direct Club App Login Architecture -->
-  <section class="t-section" id="backoffice">
-    <div class="container">
-      <div class="t-sec-head">
-        <span class="t-sec-kicker"><?= __('bo_kicker') ?></span>
-        <h2 class="t-sec-title"><?= __('bo_title') ?></h2>
-        <p class="t-sec-desc"><?= __('bo_desc') ?></p>
-      </div>
-
-      <div class="dual-grid">
-        <div class="ui-window">
-          <div class="ui-bar">
-            <strong class="tactical-mono" style="color:var(--t-amber);"><?= __('bo_win_bar') ?></strong>
-            <span style="color:var(--t-green);">SUPERADMIN</span>
-          </div>
-          <div style="padding:20px;">
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 50</strong> (50 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-amber);">€15 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 150</strong> (150 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-amber);">€25 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 300</strong> (300 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-green);">€39 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Επιχειρησιακό' : 'Operations' ?>: <strong>Live GPS (5–30 <?= $isGreek ? 'θέσεις' : 'slots' ?>)</strong></span><strong>+€6–€25 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πρόσθετο' : 'Add-On' ?>: <strong><?= __('cap_tab_treasury_t') ?></strong></span><strong>+€10 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div style="margin-top:14px; display:flex; gap:10px;">
-              <a href="admin/login.php" class="btn btn-primary btn-sm" target="_blank"><?= __('btn_officer_portal') ?></a>
-            </div>
-          </div>
-        </div>
-
-        <div class="ui-window">
-          <div class="ui-bar">
-            <strong class="tactical-mono" style="color:var(--t-green);"><?= __('bo_login_bar') ?> &bull; <span id="loginPreviewUrl"><?= htmlspecialchars($rootDomain) ?>/creteriders</span></strong>
-            <span><?= __('bo_vault_lbl') ?></span>
-          </div>
-          <div style="padding:20px;">
-            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-              <img src="assets/images/club-badge-source.png" alt="Club Crest" style="width:46px; height:46px; border-radius:10px; object-fit:cover; border:1px solid var(--t-border-amber);">
-              <div>
-                <strong class="tactical-display" style="font-size:1.1rem;"><?= $isGreek ? 'Crete Riders MC — Πύλη Λέσχης' : 'Crete Riders MC — Club Portal' ?></strong>
-                <div style="font-size:0.78rem; color:var(--t-muted);">DB: <code class="tactical-mono">easyride_tenant_creteriders</code></div>
-              </div>
-            </div>
-            <div class="mini-row"><span><?= $isGreek ? 'Email Road Captain' : 'Road Captain Email' ?></span><strong class="tactical-mono">captain@creteriders.gr</strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Ρόλοι Πρόσβασης' : 'Role Access' ?></span><strong>President / Road Captain / Sweeper / Rider</strong></div>
-            <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-              <a href="<?= htmlspecialchars(saas_club_href('demo')) ?>" class="btn btn-primary btn-sm" style="flex:1;"><?= $isGreek ? 'Άνοιγμα Ζωντανού Demo (/demo) →' : 'Open Live Demo (/demo) →' ?></a>
-              <a href="pricing.php" class="btn btn-secondary btn-sm"><?= __('bo_btn_billing') ?></a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="t-faq-grid">
-        <div class="t-faq-card"><h4><?= __('faq1_q') ?></h4><p><?= __('faq1_a') ?></p></div>
-        <div class="t-faq-card"><h4><?= __('faq2_q') ?></h4><p><?= __('faq2_a') ?></p></div>
-        <div class="t-faq-card"><h4><?= __('faq3_q') ?></h4><p><?= __('faq3_a') ?></p></div>
-        <div class="t-faq-card"><h4><?= __('faq4_q') ?></h4><p><?= __('faq4_a') ?></p></div>
+      <div style="margin-top:28px;">
+        <?php require __DIR__ . '/includes/demo_banner.php'; ?>
       </div>
     </div>
   </section>
 
   <script>
     (function() {
+      const HERO_SCENES = <?= json_encode($heroScenes, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
       const TACTICAL_CAPS = <?= json_encode($tacticalCaps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
       const rootDomain = <?= json_encode($rootDomain) ?>;
-      const availMsg = <?= json_encode(__('hero_available_msg')) ?>;
       const monthlyLbl = <?= json_encode(__('pricing_monthly')) ?>;
       const annualLbl = <?= json_encode(__('pricing_annual')) ?>;
       const coreOnlyLbl = <?= json_encode($isGreek ? 'Μόνο Βασικό' : 'Core Only') ?>;
+
+      // 0. Hero Interactive Visual Stage + Gentle Auto-Rotate
+      let heroIdx = 0;
+      let heroTimer = null;
+      function showHeroScene(index) {
+        const s = HERO_SCENES[index];
+        if (!s) return;
+        heroIdx = index;
+        document.getElementById('heroStageImg').src = s.img;
+        document.getElementById('heroBgImg').src = s.img;
+        document.getElementById('heroStageTag').textContent = s.tag;
+        document.getElementById('heroStageTitle').textContent = s.title;
+        document.getElementById('heroStageSub').textContent = s.sub;
+        document.getElementById('heroStat1').textContent = s.speed;
+        document.getElementById('heroStat2').textContent = s.gap;
+        document.getElementById('heroStat3').textContent = s.status;
+        document.querySelectorAll('#heroSceneThumbs .hero-thumb').forEach((btn, i) => {
+          btn.classList.toggle('active', i === index);
+        });
+      }
+      document.querySelectorAll('#heroSceneThumbs .hero-thumb').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.scene || 0);
+          showHeroScene(i);
+          if (heroTimer) clearInterval(heroTimer);
+        });
+      });
+      heroTimer = setInterval(() => {
+        showHeroScene((heroIdx + 1) % HERO_SCENES.length);
+      }, 6500);
 
       // 1. Capabilities Tabs
       document.querySelectorAll('#capTabsHome .cap-tab').forEach(btn => {
@@ -668,6 +546,8 @@ $tacticalCaps = [
             return li.outerHTML;
           }).join('');
           document.getElementById('capImgHome').src = c.img;
+          const moreLink = document.getElementById('capMoreLink');
+          if (moreLink && c.href) moreLink.href = c.href;
         });
       });
 
@@ -698,10 +578,8 @@ $tacticalCaps = [
           launchBtn.dataset.maxMembers = String(cfg.maxMembers);
           launchBtn.dataset.radarTier = cfg.radarTier;
         }
-
         const cycleSelect = document.getElementById('modalCycleSelect');
         if (cycleSelect) cycleSelect.value = cfg.cycle;
-
         const modalSlug = document.getElementById('modalClubSlug');
         if (modalSlug) modalSlug.value = cfg.slug;
 
@@ -727,18 +605,10 @@ $tacticalCaps = [
         const annualMonthlyEq = Math.round(((cfg.annualBase || cfg.base * 10) + (cfg.gpsAnnual || cfg.gpsPrice * 10) + addonSum * 10) / 12);
         const shown = cfg.cycle === 'annual' ? annualMonthlyEq : monthly;
 
-        const feedback = document.getElementById('checkerFeedback');
-        if (feedback) {
-          feedback.innerHTML = `&#10003; <strong class="tactical-mono">${rootDomain}/${cfg.slug}</strong> ${availMsg}`;
-        }
-        const previewTop = document.getElementById('previewUrlTop');
-        if (previewTop) previewTop.textContent = `${rootDomain}/${cfg.slug}`;
+        const heroStageUrl = document.getElementById('heroStageUrl');
+        if (heroStageUrl) heroStageUrl.textContent = `● ${rootDomain}/${cfg.slug}`;
         const sumUrl = document.getElementById('tacticalSumUrl');
         if (sumUrl) sumUrl.textContent = `${rootDomain}/${cfg.slug}`;
-        const sumHint = document.getElementById('tacticalSumHintUrl');
-        if (sumHint) sumHint.textContent = `${rootDomain}/${cfg.slug}`;
-        const loginUrl = document.getElementById('loginPreviewUrl');
-        if (loginUrl) loginUrl.textContent = `${rootDomain}/${cfg.slug}`;
 
         document.getElementById('tacticalSumPack').textContent = `${cfg.packName} (${cfg.cap})`;
         const sumGps = document.getElementById('tacticalSumGps');
