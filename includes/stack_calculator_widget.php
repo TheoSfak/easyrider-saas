@@ -38,10 +38,10 @@ foreach ($calcGpsTiers as $gt) {
       1. <?= $calcIsEl ? 'Επιλέξτε Χωρητικότητα Ενεργών Μελών Λέσχης (50 – 3.000):' : 'Select Active Club Members Capacity (50 – 3,000):' ?>
     </label>
     <div style="display:inline-flex; background:#090b0e; border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:4px; gap:4px;" id="calcCycleSwitch">
-      <button type="button" class="btn btn-sm btn-primary calc-cycle-btn" data-cycle="monthly" style="border-radius:999px; padding:6px 14px;">
+      <button type="button" class="btn btn-sm btn-primary calc-cycle-btn" data-cycle="monthly" aria-pressed="true" style="border-radius:999px; padding:6px 14px;">
         <?= $calcIsEl ? 'Μηνιαία' : 'Monthly' ?>
       </button>
-      <button type="button" class="btn btn-sm btn-secondary calc-cycle-btn" data-cycle="annual" style="border-radius:999px; padding:6px 14px;">
+      <button type="button" class="btn btn-sm btn-secondary calc-cycle-btn" data-cycle="annual" aria-pressed="false" style="border-radius:999px; padding:6px 14px;">
         <?= $calcIsEl ? 'Ετήσια (-17%)' : 'Annual (2 mo free)' ?>
       </button>
     </div>
@@ -57,6 +57,7 @@ foreach ($calcGpsTiers as $gt) {
     ?>
       <button type="button"
               class="btn btn-outline tier-select-btn <?= $isSel ? 'active' : '' ?>"
+              aria-pressed="<?= $isSel ? 'true' : 'false' ?>"
               data-slug="<?= htmlspecialchars($lp['slug']) ?>"
               data-max-members="<?= (int)$lp['max_members'] ?>"
               data-monthly="<?= (float)$lp['monthly_eur'] ?>"
@@ -109,6 +110,7 @@ foreach ($calcGpsTiers as $gt) {
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:8px;" id="calcGpsGrid">
       <button type="button"
               class="btn btn-outline calc-gps-btn <?= $calcDefaultGps === null ? 'active' : '' ?>"
+              aria-pressed="<?= $calcDefaultGps === null ? 'true' : 'false' ?>"
               data-slug=""
               data-max="0"
               data-monthly="0"
@@ -122,6 +124,7 @@ foreach ($calcGpsTiers as $gt) {
       ?>
         <button type="button"
                 class="btn btn-outline calc-gps-btn <?= $isGpsSel ? 'active' : '' ?>"
+                aria-pressed="<?= $isGpsSel ? 'true' : 'false' ?>"
                 data-slug="<?= htmlspecialchars($gt['slug']) ?>"
                 data-max="<?= (int)$gt['max_radar_riders'] ?>"
                 data-monthly="<?= (float)$gt['monthly_eur'] ?>"
@@ -234,8 +237,12 @@ foreach ($calcGpsTiers as $gt) {
     state.monthly = parseFloat(btn.getAttribute('data-monthly') || '25');
     state.annual = parseFloat(btn.getAttribute('data-annual') || String(state.monthly * 10));
     try { state.included = JSON.parse(btn.getAttribute('data-included') || '["core"]'); } catch (e) { state.included = ['core']; }
-    document.querySelectorAll('#stackCalculatorBox .tier-select-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('#stackCalculatorBox .tier-select-btn').forEach(function(b) {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     var slider = document.getElementById('calcMemberSlider');
     if (slider) slider.value = state.maxMembers;
     syncCheckboxesAndTotal();
@@ -246,8 +253,12 @@ foreach ($calcGpsTiers as $gt) {
     state.gpsMax = parseInt(btn.getAttribute('data-max') || '0', 10);
     state.gpsMonthly = parseFloat(btn.getAttribute('data-monthly') || '0');
     state.gpsAnnual = parseFloat(btn.getAttribute('data-annual') || '0');
-    document.querySelectorAll('#calcGpsGrid .calc-gps-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('#calcGpsGrid .calc-gps-btn').forEach(function(b) {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     syncCheckboxesAndTotal();
   };
 
@@ -262,7 +273,9 @@ foreach ($calcGpsTiers as $gt) {
       state.annual = res.annual;
       state.included = res.pkg.included_modules || ['core'];
       document.querySelectorAll('#stackCalculatorBox .tier-select-btn').forEach(function(b) {
-        b.classList.toggle('active', b.getAttribute('data-slug') === state.slug);
+        var isTierActive = (b.getAttribute('data-slug') === state.slug);
+        b.classList.toggle('active', isTierActive);
+        b.setAttribute('aria-pressed', isTierActive ? 'true' : 'false');
       });
       syncCheckboxesAndTotal();
     });
@@ -275,6 +288,7 @@ foreach ($calcGpsTiers as $gt) {
         var active = (b.getAttribute('data-cycle') === state.cycle);
         b.classList.toggle('btn-primary', active);
         b.classList.toggle('btn-secondary', !active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
       syncCheckboxesAndTotal();
     });

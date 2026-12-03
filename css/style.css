@@ -271,6 +271,63 @@ a {
   transform: translateY(-2px);
 }
 
+.btn-outline {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.btn-outline:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(242, 177, 52, 0.5);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* Stack Calculator Selection Buttons */
+#stackCalculatorBox .tier-select-btn,
+#stackCalculatorBox .calc-gps-btn {
+  padding: 11px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+}
+
+#stackCalculatorBox .tier-select-btn.active,
+#stackCalculatorBox .tier-select-btn.active:hover {
+  background: var(--accent-gradient);
+  color: #120e0a;
+  font-weight: 700;
+  border-color: transparent;
+  box-shadow: 0 4px 18px rgba(232, 121, 44, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: translateY(-1px);
+}
+
+#stackCalculatorBox .calc-gps-btn {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(56, 189, 248, 0.24);
+}
+
+#stackCalculatorBox .calc-gps-btn:hover {
+  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #ffffff;
+}
+
+#stackCalculatorBox .calc-gps-btn.active,
+#stackCalculatorBox .calc-gps-btn.active:hover {
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  color: #06121e;
+  font-weight: 700;
+  border-color: #7dd3fc;
+  box-shadow: 0 4px 18px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
 .btn-sm {
   padding: 8px 16px;
   font-size: 0.88rem;
