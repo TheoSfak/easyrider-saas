@@ -146,8 +146,8 @@ class EasyRideI18n {
             self::loadFallback(self::DEFAULT_LANG);
         }
 
-        self::syncGlobalLabels();
         self::$initialized = true;
+        self::syncGlobalLabels();
     }
 
     /**
