@@ -289,14 +289,6 @@ function logout() {
  * Register new user
  */
 function registerUser($data) {
-    // Check SaaS plan member quota
-    if (function_exists('easyride_member_limit_error')) {
-        $quotaErr = easyride_member_limit_error(db());
-        if ($quotaErr !== null) {
-            return ['success' => false, 'message' => $quotaErr];
-        }
-    }
-
     // Check if email exists
     $exists = dbFetchValue("SELECT COUNT(*) FROM users WHERE email = ?", [$data['email']]);
     if ($exists) {
@@ -311,6 +303,14 @@ function registerUser($data) {
     $requireApproval = getSetting('require_approval', '0');
     $approvalStatus = $requireApproval ? 'PENDING' : 'APPROVED';
     $isActive = $requireApproval ? 0 : 1;
+
+    // Check SaaS active-member quota only if the new registration activates immediately
+    if ($isActive === 1 && function_exists('easyride_member_limit_error')) {
+        $quotaErr = easyride_member_limit_error(db());
+        if ($quotaErr !== null) {
+            return ['success' => false, 'message' => $quotaErr];
+        }
+    }
     
     // Insert user + profile atomically — a failure between the two used to
     // leave a user row with no member_profiles row.

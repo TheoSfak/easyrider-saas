@@ -14,10 +14,15 @@ require_once __DIR__ . '/catalog.php';
 class EasyRideProvisioner {
 
     private static array $planLimits = [
-        'rookie'     => ['max_members' => 25,   'price' => 19,  'default_modules' => ['core']],
-        'cruiser'    => ['max_members' => 50,   'price' => 39,  'default_modules' => ['core', 'live_radar', 'treasury']],
-        'chapter'    => ['max_members' => 100,  'price' => 69,  'default_modules' => ['core', 'live_radar', 'academy', 'treasury', 'inventory']],
-        'federation' => ['max_members' => 9999, 'price' => 119, 'default_modules' => ['core', 'live_radar', 'academy', 'treasury', 'inventory', 'domain']]
+        'club-50'    => ['max_members' => 50,   'price' => 15, 'default_modules' => ['core']],
+        'club-150'   => ['max_members' => 150,  'price' => 25, 'default_modules' => ['core']],
+        'club-300'   => ['max_members' => 300,  'price' => 39, 'default_modules' => ['core']],
+        'club-500'   => ['max_members' => 500,  'price' => 55, 'default_modules' => ['core']],
+        // Legacy aliases for backwards compatibility
+        'rookie'     => ['max_members' => 50,   'price' => 15, 'default_modules' => ['core']],
+        'cruiser'    => ['max_members' => 150,  'price' => 25, 'default_modules' => ['core']],
+        'chapter'    => ['max_members' => 300,  'price' => 39, 'default_modules' => ['core']],
+        'federation' => ['max_members' => 500,  'price' => 55, 'default_modules' => ['core']],
     ];
 
     /**
@@ -35,21 +40,40 @@ class EasyRideProvisioner {
 
         $clubName   = trim($params['name'] ?? ucfirst($slug) . " Club");
         $adminEmail = trim($params['email'] ?? "admin@{$slug}." . SAAS_ROOT_DOMAIN);
-        $planId     = strtolower(trim((string)($params['plan'] ?? 'cruiser')));
+        $planId     = strtolower(trim((string)($params['plan'] ?? 'club-150')));
 
         $catalogPkg = saas_get_package($planId);
         if (!$catalogPkg && !isset(self::$planLimits[$planId])) {
-            $planId = 'rookie';
+            $planId = 'club-50';
             $catalogPkg = saas_get_package($planId);
         }
 
         $defaultMods = $catalogPkg ? $catalogPkg['included_modules'] : (self::$planLimits[$planId]['default_modules'] ?? ['core']);
-        $maxMembers  = $catalogPkg ? (int)$catalogPkg['max_members'] : (int)(self::$planLimits[$planId]['max_members'] ?? 25);
+        $tierCalc    = saas_calculate_member_tier_price($planId, (int)($params['max_members'] ?? 0));
+        $planId      = $tierCalc['plan_id'];
+        $maxMembers  = (int)$tierCalc['max_members'];
+
+        // Resolve Live GPS Radar Tier (`5 / 10 / 15 / 20 / 30`)
+        $radarTierSlug  = strtolower(trim((string)($params['radar_tier'] ?? '')));
+        $maxRadarRiders = max(0, (int)($params['max_radar_riders'] ?? 0));
+        $gpsTier = $radarTierSlug !== '' ? saas_get_gps_tier($radarTierSlug) : ($maxRadarRiders > 0 ? saas_get_gps_tier_by_capacity($maxRadarRiders) : null);
+        if ($gpsTier) {
+            $radarTierSlug  = $gpsTier['slug'];
+            $maxRadarRiders = (int)$gpsTier['max_radar_riders'];
+        } elseif ($maxRadarRiders === 0) {
+            $radarTierSlug = '';
+        }
 
         // Determine modules
         $modules = $params['modules'] ?? $defaultMods;
         if (is_string($modules)) {
             $modules = array_filter(array_map('trim', explode(',', $modules)));
+        }
+        if ($maxRadarRiders > 0 && !in_array('live_radar', $modules, true) && !in_array('radar', $modules, true)) {
+            $modules[] = 'live_radar';
+        }
+        if ($maxRadarRiders === 0) {
+            $modules = array_values(array_diff($modules, ['live_radar', 'radar']));
         }
         if (!in_array('core', $modules, true)) {
             array_unshift($modules, 'core');
@@ -62,33 +86,38 @@ class EasyRideProvisioner {
         // Connect to Master DB
         $masterDb = get_saas_master_db();
         $rootDb   = get_saas_root_db();
+        saas_ensure_catalog_tables($masterDb);
 
         // 1. Register in Master Registry
-        $logs[] = "[1/5] Registering tenant in saas_master: " . saas_club_display_url($slug) . " (Plan: {$planId})";
+        $logs[] = "[1/5] Registering tenant in saas_master: " . saas_club_display_url($slug) . " (Plan: {$planId}, Members: {$maxMembers}, GPS: {$maxRadarRiders})";
         $stmt = $masterDb->prepare("
             INSERT INTO `saas_tenants` 
-            (`slug`, `club_name`, `admin_email`, `db_name`, `db_user`, `db_pass`, `plan_id`, `max_members`, `modules`, `status`, `grace_period_days`)
+            (`slug`, `club_name`, `admin_email`, `db_name`, `db_user`, `db_pass`, `plan_id`, `max_members`, `max_radar_riders`, `radar_tier_slug`, `modules`, `status`, `grace_period_days`)
             VALUES 
-            (:slug, :name, :email, :db, :user, :pass, :plan, :max, :modules, 'active', 14)
+            (:slug, :name, :email, :db, :user, :pass, :plan, :max, :max_radar, :radar_slug, :modules, 'active', 14)
             ON DUPLICATE KEY UPDATE 
                 `club_name` = VALUES(`club_name`),
                 `plan_id` = VALUES(`plan_id`),
                 `max_members` = VALUES(`max_members`),
+                `max_radar_riders` = VALUES(`max_radar_riders`),
+                `radar_tier_slug` = VALUES(`radar_tier_slug`),
                 `modules` = VALUES(`modules`),
                 `status` = 'active',
                 `grace_start_at` = NULL
         ");
 
         $stmt->execute([
-            ':slug'    => $slug,
-            ':name'    => $clubName,
-            ':email'   => $adminEmail,
-            ':db'      => $dbName,
-            ':user'    => SAAS_DB_USER,
-            ':pass'    => SAAS_DB_PASS,
-            ':plan'    => $planId,
-            ':max'     => $maxMembers,
-            ':modules' => json_encode($modules)
+            ':slug'       => $slug,
+            ':name'       => $clubName,
+            ':email'      => $adminEmail,
+            ':db'         => $dbName,
+            ':user'       => SAAS_DB_USER,
+            ':pass'       => SAAS_DB_PASS,
+            ':plan'       => $planId,
+            ':max'        => $maxMembers,
+            ':max_radar'  => $maxRadarRiders,
+            ':radar_slug' => $radarTierSlug,
+            ':modules'    => json_encode($modules)
         ]);
 
         $tenantId = (int)$masterDb->lastInsertId();
@@ -222,9 +251,11 @@ class EasyRideProvisioner {
             'slug'            => $slug,
             'url'             => saas_club_full_url($slug),
             'club_name'       => $clubName,
-            'plan_id'         => $planId,
-            'max_members'     => $maxMembers,
-            'modules'         => $modules,
+            'plan_id'          => $planId,
+            'max_members'      => $maxMembers,
+            'max_radar_riders' => $maxRadarRiders,
+            'radar_tier_slug'  => $radarTierSlug,
+            'modules'          => $modules,
             'db_name'         => $dbName,
             'admin_email'     => $adminEmail,
             'admin_temp_pass' => $tempPassword,

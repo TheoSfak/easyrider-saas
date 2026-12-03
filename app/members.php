@@ -94,6 +94,13 @@ if (isPost()) {
                     setFlash('error', _t('You do not have permission for this action.', 'Δεν έχετε δικαίωμα σε αυτή την ενέργεια.'));
                 } else {
                     $newStatus = $targetUser['is_active'] ? 0 : 1;
+                    if ($newStatus === 1 && function_exists('easyride_member_limit_error')) {
+                        $quotaErr = easyride_member_limit_error(db());
+                        if ($quotaErr !== null) {
+                            setFlash('error', $quotaErr);
+                            break;
+                        }
+                    }
                     dbExecute("UPDATE users SET is_active = ?, updated_at = NOW() WHERE id = ?", [$newStatus, $userId]);
                     logAudit($newStatus ? 'activate_user' : 'deactivate_user', 'users', $userId);
                     setFlash('success', $newStatus ? _t('User activated.', 'Ο χρήστης ενεργοποιήθηκε.') : _t('User deactivated.', 'Ο χρήστης απενεργοποιήθηκε.'));
@@ -162,6 +169,13 @@ if (isPost()) {
             }
             $targetUser = dbFetchOne("SELECT * FROM users WHERE id = ? AND deleted_at IS NULL", [$userId]);
             if ($targetUser && $targetUser['approval_status'] === APPROVAL_PENDING) {
+                if (function_exists('easyride_member_limit_error')) {
+                    $quotaErr = easyride_member_limit_error(db());
+                    if ($quotaErr !== null) {
+                        setFlash('error', $quotaErr);
+                        break;
+                    }
+                }
                 dbExecute(
                     "UPDATE users SET approval_status = ?, is_active = 1, updated_at = NOW() WHERE id = ?",
                     [APPROVAL_APPROVED, $userId]

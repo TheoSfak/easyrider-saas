@@ -143,6 +143,26 @@ $canViewRideEvents = $canManageMissions || $isResponsible || $canResolveRideEven
 $rideEvents = $canViewRideEvents ? getRideEvents($id, 40, false) : [];
 
 $rideReadiness = $canViewRideEvents ? getRideReadinessSummary($id) : null;
+$gpsFeatureEnabled = rideHasGpsEnabledColumn() && (!function_exists('easyride_has_module') || easyride_has_module('live_radar'));
+$gpsQuota = ($canManageMissions || $isResponsible) && $gpsFeatureEnabled
+    ? getSharedGpsQuotaUsage($id)
+    : ['limit' => 0, 'used_total' => 0, 'used_this_mission' => 0, 'used_other_missions' => 0, 'remaining' => null];
+$gpsParticipantsList = [];
+if (($canManageMissions || $isResponsible) && $gpsFeatureEnabled) {
+    $gpsParticipantsList = dbFetchAll(
+        "SELECT MIN(pr.id) AS participation_id, pr.member_id, MAX(pr.gps_enabled) AS gps_enabled,
+                u.name, u.phone, u.is_active
+         FROM participation_requests pr
+         JOIN shifts s ON s.id = pr.shift_id
+         JOIN users u ON u.id = pr.member_id
+         WHERE s.mission_id = ?
+           AND pr.status = ?
+           AND u.deleted_at IS NULL
+         GROUP BY pr.member_id, u.name, u.phone, u.is_active
+         ORDER BY MAX(pr.gps_enabled) DESC, u.name ASC",
+        [$id, PARTICIPATION_APPROVED]
+    );
+}
 $activeRideEventCount = 0;
 foreach ($rideEvents as $rideEvent) {
     if (empty($rideEvent['resolved_at'])) {
@@ -307,8 +327,42 @@ if (isPost()) {
             }
             break;
 
+        case 'toggle_participant_gps':
+            if ($canManageMissions || $isResponsible) {
+                $prId = (int)post('participation_id');
+                $enableGps = (int)post('gps_enabled', 0) === 1;
+                $res = toggleParticipantGps($prId, $enableGps, (int)$user['id']);
+                if (post('ajax') === '1' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+                if ($res['ok']) {
+                    setFlash('success', $enableGps
+                        ? _t('Live GPS enabled for ' . ($res['member_name'] ?? 'member') . '.', 'Ενεργοποιήθηκε το Live GPS για τον/την ' . ($res['member_name'] ?? 'μέλος') . '.')
+                        : _t('Live GPS disabled for ' . ($res['member_name'] ?? 'member') . '.', 'Απενεργοποιήθηκε το Live GPS για τον/την ' . ($res['member_name'] ?? 'μέλος') . '.'));
+                } else {
+                    setFlash('error', $res['error'] ?? _t('Could not update GPS setting.', 'Αδυναμία ενημέρωσης GPS.'));
+                }
+                redirect('mission-view.php?id=' . $id . '#gps-participants-panel');
+            }
+            break;
+
+        case 'start_ride_live':
+            if ($canManageMissions || $isResponsible) {
+                if (rideHasStartedAtColumn()) {
+                    dbExecute("UPDATE missions SET ride_started_at = COALESCE(ride_started_at, NOW()), updated_at = NOW() WHERE id = ?", [$id]);
+                }
+                rideDataCacheInvalidate($id);
+                logAudit('start_ride_live', 'missions', $id);
+                setFlash('success', _t('Live Map is now open for GPS-enabled participants!', 'Το Live Map άνοιξε για τους συμμετέχοντες με ενεργό GPS!'));
+                redirect('mission-view.php?id=' . $id);
+            }
+            break;
+
         case 'send_ride_link':
             if ($canManageMissions || $isResponsible) {
+                $gpsOnlyClause = $gpsFeatureEnabled ? ' AND pr.gps_enabled = 1' : '';
                 $participants = dbFetchAll(
                     "SELECT DISTINCT u.id, u.name, u.email
                      FROM participation_requests pr
@@ -317,14 +371,21 @@ if (isPost()) {
                      WHERE s.mission_id = ?
                        AND pr.status = ?
                        AND u.is_active = 1
-                       AND u.deleted_at IS NULL",
+                       AND u.deleted_at IS NULL{$gpsOnlyClause}",
                     [$id, PARTICIPATION_APPROVED]
                 );
 
                 if (empty($participants)) {
-                    setFlash('warning', _t('No approved participants found to send Ride Link.', 'Δεν υπάρχουν εγκεκριμένοι συμμετέχοντες για αποστολή Ride Link.'));
+                    setFlash('warning', $gpsFeatureEnabled
+                        ? _t('No GPS-enabled participants found. Turn on Live GPS switches first.', 'Δεν υπάρχουν συμμετέχοντες με ενεργοποιημένο Live GPS. Ενεργοποιήστε πρώτα τα GPS switches.')
+                        : _t('No approved participants found to send Ride Link.', 'Δεν υπάρχουν εγκεκριμένοι συμμετέχοντες για αποστολή Ride Link.'));
                     redirect('mission-view.php?id=' . $id);
                 }
+
+                if (rideHasStartedAtColumn()) {
+                    dbExecute("UPDATE missions SET ride_started_at = COALESCE(ride_started_at, NOW()), updated_at = NOW() WHERE id = ?", [$id]);
+                }
+                rideDataCacheInvalidate($id);
 
                 $rideUrl = rtrim(BASE_URL, '/') . '/ride-mode.php?mission_id=' . $id;
                 $appName = getSetting('app_name', APP_NAME);
@@ -1237,6 +1298,65 @@ include __DIR__ . '/includes/header.php';
         </div>
         <?php endif; ?>
 
+        <?php if (($canManageMissions || $isResponsible) && $gpsFeatureEnabled): ?>
+        <div class="card mb-4" id="gps-participants-panel">
+            <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h6 class="mb-0"><i class="bi bi-broadcast-pin me-1 text-primary"></i><?= _t('Live GPS Participants (Admin Switch)', 'Διαχείριση Live GPS Συμμετεχόντων') ?></h6>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="badge bg-info text-dark" id="missionGpsQuotaBadge">
+                        <?= _t('Active GPS Slots:', 'Θέσεις Live GPS:') ?>
+                        <strong><span id="gpsUsedCount"><?= (int)$gpsQuota['used_total'] ?></span><?= $gpsQuota['limit'] > 0 ? '/' . (int)$gpsQuota['limit'] : '' ?></strong>
+                    </span>
+                    <?php if ($gpsQuota['used_other_missions'] > 0): ?>
+                        <span class="badge bg-warning text-dark">
+                            +<?= (int)$gpsQuota['used_other_missions'] ?> <?= _t('in other same-day rides', 'σε άλλες σημερινές δράσεις') ?>
+                        </span>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="card-body py-2 px-3">
+                <?php if (empty($gpsParticipantsList)): ?>
+                    <p class="text-muted small mb-0"><?= _t('No approved participants yet. Approve participants in the rounds below to assign Live GPS.', 'Δεν υπάρχουν εγκεκριμένοι συμμετέχοντες ακόμη. Εγκρίνετε συμμετοχές παρακάτω για να ενεργοποιήσετε Live GPS.') ?></p>
+                <?php else: ?>
+                    <div class="text-muted small mb-2">
+                        <?= _t('Only the Captain and participants with GPS enabled below can access the Live Map once the ride starts. Readiness checks measure only GPS-enabled riders.', 'Μόνο ο Αρχηγός/Captain και οι συμμετέχοντες με ενεργό switch παρακάτω μπαίνουν στο Live Map όταν ξεκινήσει η διαδρομή. Όλοι οι έλεγχοι ετοιμότητας μετρούν μόνο τους ενεργοποιημένους.') ?>
+                    </div>
+                    <div class="list-group list-group-flush">
+                        <?php foreach ($gpsParticipantsList as $gp):
+                            $isGpsOn = !empty($gp['gps_enabled']);
+                            $isGpsBlocked = !$isGpsOn && $gpsQuota['limit'] > 0 && $gpsQuota['remaining'] === 0;
+                        ?>
+                        <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="fw-semibold"><?= h($gp['name']) ?></span>
+                                <?php if (!empty($gp['phone'])): ?>
+                                    <small class="text-muted ms-2"><?= h($gp['phone']) ?></small>
+                                <?php endif; ?>
+                                <?php if (empty($gp['is_active'])): ?>
+                                    <span class="badge bg-secondary ms-1"><?= _t('Inactive', 'Ανενεργός') ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input mission-gps-switch"
+                                       type="checkbox"
+                                       role="switch"
+                                       id="missionGpsSwitch-<?= (int)$gp['participation_id'] ?>"
+                                       data-participation-id="<?= (int)$gp['participation_id'] ?>"
+                                       data-inactive="<?= empty($gp['is_active']) ? '1' : '0' ?>"
+                                       <?= $isGpsOn ? 'checked' : '' ?>
+                                       <?= ($isGpsBlocked || empty($gp['is_active'])) ? 'disabled' : '' ?>>
+                                <label class="form-check-label small fw-semibold <?= $isGpsOn ? 'text-primary' : 'text-muted' ?>" for="missionGpsSwitch-<?= (int)$gp['participation_id'] ?>">
+                                    <?= $isGpsOn ? 'GPS ON' : 'GPS OFF' ?>
+                                </label>
+                            </div>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <?php if ($canViewRideEvents): ?>
         <div class="card mb-4" id="ride-events-panel">
             <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
@@ -1578,6 +1698,19 @@ include __DIR__ . '/includes/header.php';
                     <?php endif; ?>
 
                     <?php if ($mission['status'] !== STATUS_DRAFT): ?>
+                    <?php if (in_array($mission['status'], [STATUS_OPEN, STATUS_CLOSED], true) && rideHasStartedAtColumn() && empty($mission['ride_started_at'])): ?>
+                    <form method="post">
+                        <?= csrfField() ?>
+                        <input type="hidden" name="action" value="start_ride_live">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-play-circle-fill me-1"></i><?= _t('Start Live Map Now', 'Έναρξη Live Map Τώρα') ?>
+                        </button>
+                    </form>
+                    <?php elseif (!empty($mission['ride_started_at'])): ?>
+                    <div class="alert alert-success py-2 px-3 mb-0 small text-center">
+                        <i class="bi bi-broadcast me-1"></i><?= _t('Live Map is OPEN for GPS riders', 'Το Live Map είναι ΑΝΟΙΚΤΟ για GPS μέλη') ?>
+                    </div>
+                    <?php endif; ?>
                     <form method="post">
                         <?= csrfField() ?>
                         <input type="hidden" name="action" value="send_ride_link">
@@ -1822,8 +1955,8 @@ include __DIR__ . '/includes/header.php';
             </div>
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
-                    <span><?= _t('Approved:', 'Εγκεκριμένοι:') ?></span>
-                    <strong><?= (int)$rideReadiness['approved'] ?></strong>
+                    <span><?= _t('GPS Enabled:', 'Ενεργοποιημένα GPS:') ?></span>
+                    <strong><?= (int)$rideReadiness['approved'] ?> <small class="text-muted fw-normal">/ <?= (int)($rideReadiness['total_approved'] ?? $rideReadiness['approved']) ?> <?= _t('approved', 'εγκεκρ.') ?></small></strong>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span><?= _t('Sending GPS:', 'Στέλνουν GPS:') ?></span>
@@ -2964,4 +3097,65 @@ window.easyRideReplayData = <?= json_encode($actualRideReplayData, JSON_UNESCAPE
 <?php endif; ?>
 
 <?php endif; ?>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var switches = document.querySelectorAll('.mission-gps-switch');
+    if (!switches.length) return;
+    var csrfInput = document.querySelector('input[name="csrf_token"]');
+    var csrfToken = csrfInput ? csrfInput.value : '';
+    switches.forEach(function(sw) {
+        sw.addEventListener('change', async function() {
+            var prId = sw.getAttribute('data-participation-id');
+            var enable = sw.checked ? '1' : '0';
+            sw.disabled = true;
+            try {
+                var fd = new FormData();
+                fd.append('csrf_token', csrfToken);
+                fd.append('action', 'toggle_participant_gps');
+                fd.append('participation_id', prId);
+                fd.append('gps_enabled', enable);
+                fd.append('ajax', '1');
+                var resp = await fetch('mission-view.php?id=<?= (int)$id ?>', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: fd
+                });
+                var data = await resp.json();
+                if (!data.ok) {
+                    sw.checked = !sw.checked;
+                    alert(data.error || 'Error updating GPS switch');
+                } else {
+                    var lbl = document.querySelector('label[for="' + sw.id + '"]');
+                    if (lbl) {
+                        lbl.textContent = sw.checked ? 'GPS ON' : 'GPS OFF';
+                        lbl.classList.toggle('text-primary', sw.checked);
+                        lbl.classList.toggle('text-muted', !sw.checked);
+                    }
+                    if (data.quota) {
+                        var usedEl = document.getElementById('gpsUsedCount');
+                        if (usedEl) usedEl.textContent = data.quota.used_total;
+                        var limitFull = (data.quota.limit > 0 && data.quota.remaining === 0);
+                        switches.forEach(function(other) {
+                            if (!other.checked) {
+                                other.disabled = limitFull || (other.dataset.inactive === '1');
+                            }
+                        });
+                    }
+                }
+            } catch (err) {
+                sw.checked = !sw.checked;
+                alert('Network error updating GPS switch');
+            } finally {
+                if (sw.checked) sw.disabled = false;
+                else {
+                    var usedEl2 = document.getElementById('gpsUsedCount');
+                    var quotaLimit = <?= (int)($gpsQuota['limit'] ?? 0) ?>;
+                    var usedNow = usedEl2 ? parseInt(usedEl2.textContent || '0', 10) : 0;
+                    sw.disabled = (quotaLimit > 0 && usedNow >= quotaLimit);
+                }
+            }
+        });
+    });
+});
+</script>
 <?php include __DIR__ . '/includes/footer.php'; ?>

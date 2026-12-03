@@ -17,7 +17,13 @@ if (!$mission) {
 }
 
 if (!canAccessRideMission($mission, $currentUser)) {
-    setFlash('error', __('ridemode_access_restricted'));
+    $denialReason = getRideAccessDenialReason($mission, $currentUser);
+    if (function_exists('isGuest') && isGuest()) {
+        http_response_code(403);
+        echo '<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ride Mode</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"></head><body class="bg-light d-flex align-items-center justify-content-center min-vh-100 p-3"><div class="card shadow-sm" style="max-width:460px"><div class="card-body text-center p-4"><h5 class="mb-2">Live Map / Ride Mode</h5><p class="text-muted mb-3">' . h($denialReason) . '</p><a href="logout.php" class="btn btn-outline-secondary btn-sm">' . _t('Logout', 'Αποσύνδεση') . '</a></div></div></body></html>';
+        exit;
+    }
+    setFlash('error', $denialReason);
     redirect('mission-view.php?id=' . $missionId);
 }
 

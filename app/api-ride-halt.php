@@ -50,5 +50,6 @@ $eventId = recordRideEvent([
     'message' => _t(($user['name'] ?? 'Controller') . ' requested an IMMEDIATE halt for everyone.' . ($note !== '' ? ' ' . $note : ''), ($user['name'] ?? 'Ελεγκτής') . ' ζήτησε ΑΜΕΣΗ ακινητοποίηση όλων.' . ($note !== '' ? ' ' . $note : '')),
     'fingerprint' => 'halt:' . $missionId,
 ]);
+rideDataCacheInvalidate($missionId);
 
 $respond(['ok' => true, 'id' => $eventId]);

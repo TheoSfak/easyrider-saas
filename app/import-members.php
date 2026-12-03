@@ -48,7 +48,7 @@ if ($step == '3' && isPost()) {
     
     $rows = $_SESSION['import_data'];
     if (function_exists('easyride_member_limit_error')) {
-        $quotaErr = easyride_member_limit_error(db());
+        $quotaErr = easyride_member_limit_error(db(), max(1, count($rows)));
         if ($quotaErr !== null) {
             setFlash('error', $quotaErr);
             redirect('import-members.php?step=1');

@@ -33,29 +33,46 @@ function easyride_has_module(string $module): bool {
 }
 
 /**
- * Checks whether adding a non-guest member would exceed the tenant's plan limit.
+ * Returns the maximum concurrent Live GPS Radar rider slots allowed by the tenant's GPS tier.
+ * In standalone/dev mode, returns 0 (unlimited).
+ */
+function easyride_max_radar_riders(): int {
+    if (!defined('EASYRIDE_SAAS_TENANT')) {
+        return 0;
+    }
+    if (!easyride_has_module('live_radar')) {
+        return 0;
+    }
+    return max(0, (int)($GLOBALS['EASYRIDE_TENANT_CONFIG']['max_radar_riders'] ?? 0));
+}
+
+/**
+ * Checks whether adding or activating active non-guest members would exceed the tenant's plan limit.
+ * Deactivated (`is_active = 0`) and soft-deleted (`deleted_at IS NOT NULL`) members are excluded.
  * Returns null if allowed, or an actionable error message if the quota is reached.
  */
-function easyride_member_limit_error(?PDO $pdo = null): ?string {
+function easyride_member_limit_error(?PDO $pdo = null, int $addingCount = 1): ?string {
     if (!defined('EASYRIDE_SAAS_TENANT')) {
         return null;
     }
     $maxMembers = (int)($GLOBALS['EASYRIDE_TENANT_CONFIG']['max_members'] ?? 0);
-    if ($maxMembers <= 0) {
+    if ($maxMembers <= 0 || $addingCount <= 0) {
         return null;
     }
     $db = $pdo ?? ($GLOBALS['pdo'] ?? null);
     if (!$db instanceof PDO) {
         return null;
     }
-    $currentCount = (int)$db->query("SELECT COUNT(*) FROM `users` WHERE COALESCE(`is_guest`, 0) = 0")->fetchColumn();
-    if ($currentCount >= $maxMembers) {
+    $currentCount = (int)$db->query(
+        "SELECT COUNT(*) FROM `users` WHERE `is_active` = 1 AND `deleted_at` IS NULL AND COALESCE(`is_guest`, 0) = 0"
+    )->fetchColumn();
+    if (($currentCount + $addingCount) > $maxMembers) {
         $slug = $GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '';
         $billingHint = ($slug !== '' && function_exists('saas_club_href'))
             ? saas_club_href($slug, 'billing')
             : '';
-        return "Το όριο μελών του πακέτου σας ({$currentCount}/{$maxMembers}) έχει συμπληρωθεί. Αναβαθμίστε το πακέτο σας"
-            . ($billingHint ? " ({$billingHint})" : "") . " για να προσθέσετε περισσότερα μέλη.";
+        return "Το όριο ενεργών μελών του πακέτου σας ({$currentCount}/{$maxMembers}) έχει συμπληρωθεί. Απενεργοποιήστε ανενεργά μέλη ή αναβαθμίστε το πακέτο σας"
+            . ($billingHint ? " ({$billingHint})" : "") . ".";
     }
     return null;
 }

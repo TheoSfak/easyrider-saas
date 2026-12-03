@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/includes/ride-functions.php';
 requireLogin();
 
 $id = (int) get('id');
@@ -69,7 +70,7 @@ if (isPost()) {
     $prId = post('participation_id');
 
     // Block all management actions when mission is COMPLETED
-    $adminActions = ['approve', 'reject', 'reactivate', 'mark_attended', 'delete', 'add_member', 'update_notes', 'approve_swap', 'reject_swap'];
+    $adminActions = ['approve', 'reject', 'reactivate', 'mark_attended', 'delete', 'add_member', 'update_notes', 'approve_swap', 'reject_swap', 'toggle_participant_gps'];
     if ($missionCompleted && in_array($action, $adminActions)) {
         setFlash('error', _t('The ride is completed. First change the status to "Closed" to make changes.', 'Η αποστολή είναι ολοκληρωμένη. Αλλάξτε πρώτα την κατάσταση σε «Κλειστή» για να κάνετε αλλαγές.'));
         redirect('shift-view.php?id=' . $id);
@@ -655,6 +656,25 @@ if (isPost()) {
                 }
             }
             break;
+
+        case 'toggle_participant_gps':
+            if ($canManage) {
+                $enableGps = (int)post('gps_enabled', 0) === 1;
+                $res = toggleParticipantGps((int)$prId, $enableGps, (int)$user['id']);
+                if (post('ajax') === '1' || ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest') {
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode($res, JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+                if ($res['ok']) {
+                    setFlash('success', $enableGps
+                        ? _t('Live GPS enabled for ' . ($res['member_name'] ?? 'member') . '.', 'Ενεργοποιήθηκε το Live GPS για τον/την ' . ($res['member_name'] ?? 'μέλος') . '.')
+                        : _t('Live GPS disabled for ' . ($res['member_name'] ?? 'member') . '.', 'Απενεργοποιήθηκε το Live GPS για τον/την ' . ($res['member_name'] ?? 'μέλος') . '.'));
+                } else {
+                    setFlash('error', $res['error'] ?? _t('Could not update GPS setting.', 'Αδυναμία ενημέρωσης GPS.'));
+                }
+            }
+            break;
     }
     
     redirect('shift-view.php?id=' . $id);
@@ -738,6 +758,9 @@ if ($qrEnabled && $canManage && empty($shift['qr_token'])) {
     dbExecute("UPDATE shifts SET qr_token = ? WHERE id = ?", [$token, $id]);
     $shift['qr_token'] = $token;
 }
+
+$gpsFeatureEnabled = rideHasGpsEnabledColumn() && (!function_exists('easyride_has_module') || easyride_has_module('live_radar'));
+$gpsQuota = $gpsFeatureEnabled ? getSharedGpsQuotaUsage((int)$shift['mission_id'], $id) : ['limit' => 0, 'used_total' => 0, 'used_other_missions' => 0, 'remaining' => null];
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -832,13 +855,23 @@ include __DIR__ . '/includes/header.php';
         
         <!-- Participants -->
         <div class="card">
-            <div class="card-header">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="mb-0">
                     <i class="bi bi-people me-1"></i><?= _t('Members', 'Μέλη') ?>
                     <?php if ($pendingCount > 0): ?>
                         <span class="badge bg-warning"><?= $pendingCount ?> <?= _t('pending', 'εκκρεμεί') ?></span>
                     <?php endif; ?>
                 </h5>
+                <?php if ($canManage && $gpsFeatureEnabled): ?>
+                    <span class="badge bg-info text-dark" id="shiftGpsQuotaBadge">
+                        <i class="bi bi-broadcast-pin me-1"></i>
+                        <?= _t('Live GPS Slots:', 'Θέσεις Live GPS:') ?>
+                        <strong><?= (int)$gpsQuota['used_total'] ?><?= $gpsQuota['limit'] > 0 ? '/' . (int)$gpsQuota['limit'] : '' ?></strong>
+                        <?php if ($gpsQuota['used_other_missions'] > 0): ?>
+                            <span class="ms-1">(+<?= (int)$gpsQuota['used_other_missions'] ?> <?= _t('in other same-day rides', 'σε άλλη σημερινή δράση') ?>)</span>
+                        <?php endif; ?>
+                    </span>
+                <?php endif; ?>
             </div>
             <div class="card-body">
                 <?php if (empty($participants)): ?>
@@ -958,6 +991,27 @@ include __DIR__ . '/includes/header.php';
                                             <i class="bi bi-x-lg me-1"></i><?= _t('Reject', 'Απόρριψη') ?>
                                         </button>
                                     <?php elseif ($p['status'] === PARTICIPATION_APPROVED && !$p['attended']): ?>
+                                        <?php if ($gpsFeatureEnabled):
+                                            $pGpsOn = !empty($p['gps_enabled']);
+                                            $pGpsBlocked = !$pGpsOn && $gpsQuota['limit'] > 0 && $gpsQuota['remaining'] === 0;
+                                        ?>
+                                        <form method="post" class="d-inline-flex align-items-center me-1">
+                                            <?= csrfField() ?>
+                                            <input type="hidden" name="action" value="toggle_participant_gps">
+                                            <input type="hidden" name="participation_id" value="<?= $p['id'] ?>">
+                                            <input type="hidden" name="gps_enabled" value="<?= $pGpsOn ? '0' : '1' ?>">
+                                            <div class="form-check form-switch mb-0">
+                                                <input class="form-check-input" type="checkbox" role="switch"
+                                                       id="gpsSwitch-<?= (int)$p['id'] ?>"
+                                                       <?= $pGpsOn ? 'checked' : '' ?>
+                                                       <?= $pGpsBlocked ? 'disabled title="' . h(_t('Shared GPS slot limit reached for today', 'Συμπληρώθηκε το όριο θέσεων GPS για σήμερα')) . '"' : '' ?>
+                                                       onchange="this.form.submit()">
+                                                <label class="form-check-label small fw-semibold <?= $pGpsOn ? 'text-primary' : 'text-muted' ?>" for="gpsSwitch-<?= (int)$p['id'] ?>">
+                                                    GPS
+                                                </label>
+                                            </div>
+                                        </form>
+                                        <?php endif; ?>
                                         <?php if ($isPast): ?>
                                         <button type="button" class="btn btn-sm btn-primary attend-btn"
                                                 data-id="<?= $p['id'] ?>"

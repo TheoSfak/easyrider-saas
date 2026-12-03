@@ -54,6 +54,9 @@ $participation = getRideParticipation($missionId, $userId, $requestedShiftId > 0
 if (!$participation) {
     $respond(['ok' => false, 'error' => _t('You can only send a location ping if you have an approved participation in this ride.', 'Μπορείτε να στείλετε στίγμα μόνο αν έχετε εγκεκριμένη συμμετοχή στη δράση.')], 403);
 }
+if (!isRideController($mission, $user) && rideHasGpsEnabledColumn() && empty($participation['gps_enabled'])) {
+    $respond(['ok' => false, 'error' => _t('Live GPS is not enabled for your participation.', 'Το Live GPS δεν είναι ενεργοποιημένο για τη συμμετοχή σας.')], 403);
+}
 
 if ($status !== '' && !isset($statusOptions[$status])) {
     $respond(['ok' => false, 'error' => _t('Invalid Ride Mode status.', 'Μη έγκυρη κατάσταση Ride Mode.')], 422);
@@ -100,6 +103,7 @@ try {
         'INSERT INTO member_pings (' . implode(',', $insertColumns) . ') VALUES (' . implode(',', $placeholders) . ')',
         $values
     );
+    rideDataCacheInvalidate($missionId);
 
     if ($status !== '') {
         dbExecute(

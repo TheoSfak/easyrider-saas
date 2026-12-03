@@ -6,7 +6,9 @@ require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
 $modalRootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 $modalPackages = saas_get_packages(true);
-$modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
+$modalGpsTiers = saas_get_gps_tiers(true);
+$modalScale    = saas_get_member_scale_config();
+$modalIsEl     = (function_exists('site_lang') && site_lang() === 'el');
 ?>
 <!-- Interactive Provisioning & Setup Modal -->
 <div class="modal-overlay" id="checkoutModal">
@@ -32,24 +34,45 @@ $modalIsEl = (function_exists('site_lang') && site_lang() === 'el');
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="modalPlanSelect"><?= __('checkout_plan_tier') ?></label>
-          <select id="modalPlanSelect" class="form-input" style="background:#090b0e;">
-            <?php foreach ($modalPackages as $mp):
-              $mpName = $modalIsEl ? $mp['name_el'] : $mp['name_en'];
-              $mpCap = $mp['max_members'] >= 9999
-                ? ($modalIsEl ? 'Απεριόριστοι' : 'Unlimited')
-                : ($mp['max_members'] == 1 ? ($modalIsEl ? '1 Αναβάτης' : '1 Rider') : (($modalIsEl ? 'Έως ' : 'Up to ') . $mp['max_members'] . ($modalIsEl ? ' Αναβάτες' : ' Riders')));
-              $mpPrice = '€' . rtrim(rtrim(number_format($mp['monthly_eur'], 2, '.', ''), '0'), '.') . '/mo';
-            ?>
-              <option value="<?= htmlspecialchars($mp['slug']) ?>"
-                      data-price="<?= htmlspecialchars((string)$mp['monthly_eur']) ?>"
-                      <?= $mp['is_popular'] ? 'selected' : '' ?>>
-                <?= htmlspecialchars($mpName) ?> (<?= htmlspecialchars($mpCap) ?>) — <?= htmlspecialchars($mpPrice) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div class="form-group">
+            <label class="form-label" for="modalPlanSelect"><?= __('checkout_plan_tier') ?></label>
+            <select id="modalPlanSelect" class="form-input" style="background:#090b0e;">
+              <?php foreach ($modalPackages as $mp):
+                $mpName = $modalIsEl ? $mp['name_el'] : $mp['name_en'];
+                $mpCap = $mp['max_members'] >= 9999
+                  ? ($modalIsEl ? 'Απεριόριστοι' : 'Unlimited')
+                  : (($modalIsEl ? 'Έως ' : 'Up to ') . $mp['max_members'] . ($modalIsEl ? ' ενεργά μέλη' : ' active members'));
+                $mpPrice = '€' . rtrim(rtrim(number_format($mp['monthly_eur'], 2, '.', ''), '0'), '.') . '/mo';
+              ?>
+                <option value="<?= htmlspecialchars($mp['slug']) ?>"
+                        data-price="<?= htmlspecialchars((string)$mp['monthly_eur']) ?>"
+                        data-max-members="<?= (int)$mp['max_members'] ?>"
+                        <?= $mp['is_popular'] ? 'selected' : '' ?>>
+                  <?= htmlspecialchars($mpName) ?> (<?= htmlspecialchars($mpCap) ?>) — <?= htmlspecialchars($mpPrice) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modalGpsTierSelect"><?= $modalIsEl ? 'Live GPS Ραντάρ (Επιχειρησιακό)' : 'Live GPS Radar Slots' ?></label>
+            <select id="modalGpsTierSelect" class="form-input" style="background:#090b0e;">
+              <option value="" data-max="0" data-price="0"><?= $modalIsEl ? 'Χωρίς Live GPS (€0)' : 'GPS Off — Static GPX (€0)' ?></option>
+              <?php foreach ($modalGpsTiers as $gt):
+                $gName = $modalIsEl ? $gt['name_el'] : $gt['name_en'];
+                $gPrice = '+€' . rtrim(rtrim(number_format($gt['monthly_eur'], 2, '.', ''), '0'), '.') . '/mo';
+              ?>
+                <option value="<?= htmlspecialchars($gt['slug']) ?>"
+                        data-max="<?= (int)$gt['max_radar_riders'] ?>"
+                        data-price="<?= htmlspecialchars((string)$gt['monthly_eur']) ?>">
+                  📡 <?= htmlspecialchars($gName) ?> — <?= htmlspecialchars($gPrice) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          </div>
         </div>
+        <input type="hidden" id="modalMaxMembers" value="0">
+        <div id="modalScaleBadge" style="display:none; font-size:0.8rem; color:var(--accent-amber); margin:-8px 0 12px; padding:6px 10px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px;"></div>
 
         <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; align-items:end;">
           <div>

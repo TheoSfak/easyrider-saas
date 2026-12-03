@@ -32,6 +32,8 @@ function rideSchemaCapabilities(): array {
         'ride_events' => ['exists' => false, 'columns' => []],
         'ride_checklist_items' => ['exists' => false, 'columns' => []],
         'ride_rider_checklist' => ['exists' => false, 'columns' => []],
+        'participation_requests' => ['exists' => false, 'columns' => []],
+        'missions' => ['exists' => false, 'columns' => []],
     ];
 
     try {
@@ -39,7 +41,7 @@ function rideSchemaCapabilities(): array {
             "SELECT TABLE_NAME, COLUMN_NAME
              FROM INFORMATION_SCHEMA.COLUMNS
              WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME IN ('member_pings', 'ride_events', 'ride_checklist_items', 'ride_rider_checklist')"
+               AND TABLE_NAME IN ('member_pings', 'ride_events', 'ride_checklist_items', 'ride_rider_checklist', 'participation_requests', 'missions')"
         );
         foreach ($rows as $row) {
             $table = (string)$row['TABLE_NAME'];
@@ -66,6 +68,253 @@ function rideSchemaCapabilities(): array {
 function rideSchemaHasColumn(string $table, string $column): bool {
     $capabilities = rideSchemaCapabilities();
     return !empty($capabilities[$table]['columns'][$column]);
+}
+
+function rideHasGpsEnabledColumn(): bool {
+    return rideSchemaHasColumn('participation_requests', 'gps_enabled');
+}
+
+function rideHasStartedAtColumn(): bool {
+    return rideSchemaHasColumn('missions', 'ride_started_at');
+}
+
+function rideDataCacheKey(int $missionId): string {
+    $tenantKey = defined('EASYRIDE_TENANT_SLUG')
+        ? EASYRIDE_TENANT_SLUG
+        : (defined('DB_NAME') ? DB_NAME : 'default');
+    $safeTenant = preg_replace('/[^a-zA-Z0-9_-]/', '_', (string)$tenantKey);
+    return "easyride_ridedata_{$safeTenant}_{$missionId}";
+}
+
+function rideDataCacheFilePath(int $missionId): string {
+    $dir = dirname(__DIR__) . '/logs/ride-cache';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0750, true);
+        @file_put_contents($dir . '/.htaccess', "Require all denied\n");
+    }
+    return $dir . '/' . rideDataCacheKey($missionId) . '.json';
+}
+
+/**
+ * Returns cached api-ride-data payload (TTL 3s) from APCu or JSON file, or null on miss.
+ */
+function rideDataCacheGet(int $missionId): ?array {
+    $key = rideDataCacheKey($missionId);
+    if (function_exists('apcu_enabled') && apcu_enabled() && function_exists('apcu_fetch')) {
+        $hit = false;
+        $val = apcu_fetch($key, $hit);
+        if ($hit && is_array($val)) {
+            return $val;
+        }
+    }
+
+    $file = rideDataCacheFilePath($missionId);
+    if (is_file($file)) {
+        $raw = @file_get_contents($file);
+        if (is_string($raw) && $raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && isset($decoded['_expires_at'], $decoded['payload']) && (float)$decoded['_expires_at'] >= microtime(true)) {
+                return $decoded['payload'];
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Stores api-ride-data payload in APCu and JSON file cache for 2-3 seconds.
+ */
+function rideDataCacheSet(int $missionId, array $payload, int $ttlSeconds = 3): void {
+    $key = rideDataCacheKey($missionId);
+    if (function_exists('apcu_enabled') && apcu_enabled() && function_exists('apcu_store')) {
+        @apcu_store($key, $payload, $ttlSeconds);
+    }
+
+    $file = rideDataCacheFilePath($missionId);
+    $envelope = json_encode([
+        '_expires_at' => microtime(true) + $ttlSeconds,
+        'payload'     => $payload,
+    ], JSON_UNESCAPED_UNICODE);
+    if ($envelope !== false) {
+        $tmp = $file . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        if (@file_put_contents($tmp, $envelope, LOCK_EX) !== false) {
+            @rename($tmp, $file);
+        } else {
+            @unlink($tmp);
+        }
+    }
+}
+
+/**
+ * Invalidates cached api-ride-data payload immediately on telemetry/command changes.
+ */
+function rideDataCacheInvalidate(int $missionId): void {
+    $key = rideDataCacheKey($missionId);
+    if (function_exists('apcu_enabled') && apcu_enabled() && function_exists('apcu_delete')) {
+        @apcu_delete($key);
+    }
+    $file = rideDataCacheFilePath($missionId);
+    if (is_file($file)) {
+        @unlink($file);
+    }
+}
+
+function getClubGpsQuotaLimit(): int {
+    if (function_exists('easyride_max_radar_riders')) {
+        return easyride_max_radar_riders();
+    }
+    return 0;
+}
+
+/**
+ * Calculates shared Live GPS slot usage across all active rides on the same calendar day / overlapping window.
+ */
+function getSharedGpsQuotaUsage(int $missionId, ?int $shiftId = null): array {
+    $limit = getClubGpsQuotaLimit();
+    $result = [
+        'limit'               => $limit,
+        'used_total'          => 0,
+        'used_this_mission'   => 0,
+        'used_other_missions' => 0,
+        'remaining'           => $limit > 0 ? $limit : null,
+        'enabled_member_ids'  => [],
+    ];
+
+    if (!rideHasGpsEnabledColumn()) {
+        return $result;
+    }
+
+    $targetStart = null;
+    $targetEnd   = null;
+    if ($shiftId !== null && $shiftId > 0) {
+        $sRow = dbFetchOne("SELECT DATE(start_time) AS d_start, DATE(end_time) AS d_end FROM shifts WHERE id = ?", [$shiftId]);
+        if ($sRow) {
+            $targetStart = $sRow['d_start'];
+            $targetEnd   = $sRow['d_end'];
+        }
+    }
+    if ($targetStart === null) {
+        $mRow = dbFetchOne("SELECT DATE(start_datetime) AS d_start, DATE(end_datetime) AS d_end FROM missions WHERE id = ?", [$missionId]);
+        if ($mRow) {
+            $targetStart = $mRow['d_start'];
+            $targetEnd   = $mRow['d_end'];
+        }
+    }
+    if ($targetStart === null || $targetEnd === null) {
+        $targetStart = date('Y-m-d');
+        $targetEnd   = date('Y-m-d');
+    }
+
+    $rows = dbFetchAll(
+        "SELECT DISTINCT pr.member_id, s.mission_id
+         FROM participation_requests pr
+         JOIN shifts s ON s.id = pr.shift_id
+         JOIN missions m ON m.id = s.mission_id
+         WHERE pr.status = ?
+           AND pr.gps_enabled = 1
+           AND m.deleted_at IS NULL
+           AND m.status IN (?, ?)
+           AND DATE(s.start_time) <= ?
+           AND DATE(s.end_time) >= ?",
+        [PARTICIPATION_APPROVED, STATUS_OPEN, STATUS_CLOSED, $targetEnd, $targetStart]
+    );
+
+    $allMemberIds = [];
+    $thisMemberIds = [];
+    $otherMemberIds = [];
+    foreach ($rows as $r) {
+        $uid = (int)$r['member_id'];
+        $mid = (int)$r['mission_id'];
+        $allMemberIds[$uid] = true;
+        if ($mid === $missionId) {
+            $thisMemberIds[$uid] = true;
+        } else {
+            $otherMemberIds[$uid] = true;
+        }
+    }
+
+    $usedTotal = count($allMemberIds);
+    $usedThis  = count($thisMemberIds);
+    $usedOther = count(array_diff_key($otherMemberIds, $thisMemberIds));
+
+    $result['used_total']          = $usedTotal;
+    $result['used_this_mission']   = $usedThis;
+    $result['used_other_missions'] = $usedOther;
+    $result['remaining']           = $limit > 0 ? max(0, $limit - $usedTotal) : null;
+    $result['enabled_member_ids']  = array_keys($allMemberIds);
+
+    return $result;
+}
+
+/**
+ * Enables or disables a participant's Live GPS switch while enforcing the shared club-wide GPS quota.
+ */
+function toggleParticipantGps(int $participationId, bool $enable, int $actorUserId = 0): array {
+    if (!rideHasGpsEnabledColumn()) {
+        return ['ok' => false, 'error' => _t('Database migration pending for GPS switches.', 'Απαιτείται migration βάσης για τα GPS switches.')];
+    }
+
+    $pr = dbFetchOne(
+        "SELECT pr.id, pr.shift_id, pr.member_id, pr.status, pr.gps_enabled,
+                s.mission_id, u.name AS member_name, u.is_active, u.deleted_at
+         FROM participation_requests pr
+         JOIN shifts s ON s.id = pr.shift_id
+         JOIN users u ON u.id = pr.member_id
+         WHERE pr.id = ?
+         LIMIT 1",
+        [$participationId]
+    );
+
+    if (!$pr) {
+        return ['ok' => false, 'error' => _t('Participation not found.', 'Η συμμετοχή δεν βρέθηκε.')];
+    }
+    if ($pr['status'] !== PARTICIPATION_APPROVED) {
+        return ['ok' => false, 'error' => _t('Only approved participants can use Live GPS.', 'Μόνο εγκεκριμένοι συμμετέχοντες μπορούν να έχουν Live GPS.')];
+    }
+
+    $missionId = (int)$pr['mission_id'];
+    $shiftId   = (int)$pr['shift_id'];
+    $memberId  = (int)$pr['member_id'];
+
+    if ($enable) {
+        if (empty($pr['is_active']) || !empty($pr['deleted_at'])) {
+            return ['ok' => false, 'error' => _t('Inactive or deleted members cannot be assigned Live GPS.', 'Ανενεργά ή διαγραμμένα μέλη δεν μπορούν να πάρουν Live GPS.')];
+        }
+        $quota = getSharedGpsQuotaUsage($missionId, $shiftId);
+        $alreadyCountedToday = in_array($memberId, $quota['enabled_member_ids'], true);
+        if ($quota['limit'] > 0 && !$alreadyCountedToday && $quota['used_total'] >= $quota['limit']) {
+            return [
+                'ok'    => false,
+                'error' => _t(
+                    "Live GPS slot limit reached ({$quota['used_total']}/{$quota['limit']} active across today's rides).",
+                    "Συμπληρώθηκε το όριο θέσεων Live GPS ({$quota['used_total']}/{$quota['limit']} ενεργές στις σημερινές δράσεις)."
+                ),
+                'quota' => $quota,
+            ];
+        }
+    }
+
+    // Keep all approved shifts of this member in the same mission synchronized
+    dbExecute(
+        "UPDATE participation_requests pr
+         JOIN shifts s ON s.id = pr.shift_id
+         SET pr.gps_enabled = ?, pr.updated_at = NOW()
+         WHERE s.mission_id = ? AND pr.member_id = ? AND pr.status = ?",
+        [$enable ? 1 : 0, $missionId, $memberId, PARTICIPATION_APPROVED]
+    );
+
+    rideDataCacheInvalidate($missionId);
+    if (function_exists('logAudit')) {
+        logAudit($enable ? 'enable_participant_gps' : 'disable_participant_gps', 'participation_requests', $participationId, "mission_id={$missionId}, member_id={$memberId}");
+    }
+
+    return [
+        'ok'          => true,
+        'gps_enabled' => $enable,
+        'member_id'   => $memberId,
+        'member_name' => $pr['member_name'],
+        'quota'       => getSharedGpsQuotaUsage($missionId, $shiftId),
+    ];
 }
 
 function rideStatusOptions(): array {
@@ -521,9 +770,11 @@ function getRideParticipation(int $missionId, int $userId, ?int $shiftId = null)
         $params[] = $shiftId;
     }
 
+    $gpsSelect = rideHasGpsEnabledColumn() ? 'pr.gps_enabled' : '0 AS gps_enabled';
+
     return dbFetchOne(
         "SELECT pr.id as participation_id, pr.shift_id, pr.field_status, pr.field_status_updated_at,
-                s.start_time, s.end_time
+                {$gpsSelect}, s.start_time, s.end_time
          FROM participation_requests pr
          JOIN shifts s ON s.id = pr.shift_id
          WHERE s.mission_id = ?
@@ -539,12 +790,70 @@ function getRideParticipation(int $missionId, int $userId, ?int $shiftId = null)
     );
 }
 
+/**
+ * Returns true once the ride has started (explicitly via ride_started_at or within 30 min of departure)
+ * and is still open/closed.
+ */
+function isRideLiveStarted(array $mission, ?array $participation = null): bool {
+    if (!in_array($mission['status'] ?? '', [STATUS_OPEN, STATUS_CLOSED], true)) {
+        return false;
+    }
+    if (!empty($mission['ride_started_at'])) {
+        return true;
+    }
+    $startStr = $participation['start_time'] ?? ($mission['start_datetime'] ?? null);
+    if (!$startStr) {
+        return false;
+    }
+    $startTs = strtotime((string)$startStr);
+    if ($startTs === false) {
+        return false;
+    }
+    return time() >= ($startTs - 1800);
+}
+
 function canAccessRideMission(array $mission, array $user): bool {
     if (isRideController($mission, $user)) {
         return true;
     }
 
-    return (bool) getRideParticipation((int)$mission['id'], (int)$user['id']);
+    if (function_exists('easyride_has_module') && !easyride_has_module('live_radar')) {
+        return false;
+    }
+
+    $participation = getRideParticipation((int)$mission['id'], (int)$user['id']);
+    if (!$participation) {
+        return false;
+    }
+
+    if (rideHasGpsEnabledColumn() && empty($participation['gps_enabled'])) {
+        return false;
+    }
+
+    return isRideLiveStarted($mission, $participation);
+}
+
+function getRideAccessDenialReason(array $mission, array $user): string {
+    if (function_exists('easyride_has_module') && !easyride_has_module('live_radar')) {
+        return _t('Live GPS Radar module is not active for this club.', 'Το υποσύστημα Live GPS Radar δεν είναι ενεργό για τη λέσχη.');
+    }
+    $participation = getRideParticipation((int)$mission['id'], (int)$user['id']);
+    if (!$participation) {
+        return __('ridemode_access_restricted');
+    }
+    if (rideHasGpsEnabledColumn() && empty($participation['gps_enabled'])) {
+        return _t(
+            'Live GPS has not been enabled for your participation by the administrator.',
+            'Ο διαχειριστής δεν έχει ενεργοποιήσει το Live GPS για τη συμμετοχή σας σε αυτή τη διαδρομή.'
+        );
+    }
+    if (!isRideLiveStarted($mission, $participation)) {
+        return _t(
+            'The Live Map opens when the ride begins (30 minutes before departure).',
+            'Ο ζωντανός χάρτης (Live Map) ανοίγει όταν ξεκινήσει η διαδρομή (έως 30 λεπτά πριν την αναχώρηση).'
+        );
+    }
+    return __('ridemode_access_restricted');
 }
 
 function getRideShiftIds(int $missionId): array {
@@ -2271,6 +2580,7 @@ function buildRideDebriefSuggestion(int $missionId): array {
 function getRideReadinessSummary(int $missionId): array {
     $shiftIds = getRideShiftIds($missionId);
     $summary = [
+        'total_approved' => 0,
         'approved' => 0,
         'tracking' => 0,
         'navigating' => 0,
@@ -2283,11 +2593,20 @@ function getRideReadinessSummary(int $missionId): array {
     }
 
     $placeholders = implode(',', array_fill(0, count($shiftIds), '?'));
+    $summary['total_approved'] = (int) dbFetchValue(
+        "SELECT COUNT(DISTINCT pr.member_id)
+         FROM participation_requests pr
+         WHERE pr.shift_id IN ($placeholders)
+           AND pr.status = ?",
+        array_merge($shiftIds, [PARTICIPATION_APPROVED])
+    );
+
+    $gpsFilter = rideHasGpsEnabledColumn() ? ' AND pr.gps_enabled = 1' : '';
     $participants = dbFetchAll(
         "SELECT DISTINCT pr.member_id
          FROM participation_requests pr
          WHERE pr.shift_id IN ($placeholders)
-           AND pr.status = ?",
+           AND pr.status = ?{$gpsFilter}",
         array_merge($shiftIds, [PARTICIPATION_APPROVED])
     );
     $summary['approved'] = count($participants);
@@ -2800,7 +3119,7 @@ function buildRideClosureSummary(int $missionId): array {
     }
 
     $summaryLines = [
-        _t('Approved participants: ' . (int)$readiness['approved'] . '.', 'Συμμετέχοντες εγκεκριμένοι: ' . (int)$readiness['approved'] . '.'),
+        _t('Approved participants: ' . (int)($readiness['total_approved'] ?? $readiness['approved']) . ' (GPS enabled: ' . (int)$readiness['approved'] . ').', 'Συμμετέχοντες εγκεκριμένοι: ' . (int)($readiness['total_approved'] ?? $readiness['approved']) . ' (με ενεργό GPS: ' . (int)$readiness['approved'] . ').'),
         _t('Ride Mode/GPS: ' . (int)$readiness['tracking'] . ' active, ' . (int)$readiness['stale'] . ' stale, ' . (int)$readiness['not_started'] . ' not started.', 'Ride Mode/GPS: ' . (int)$readiness['tracking'] . ' ενεργοί, ' . (int)$readiness['stale'] . ' stale, ' . (int)$readiness['not_started'] . ' χωρίς εκκίνηση.'),
         _t('Ride Mode events: ' . count($events) . ' total, ' . (int)$suggestion['resolved_count'] . ' resolved, ' . $activeEvents . ' active.', 'Συμβάντα Ride Mode: ' . count($events) . ' συνολικά, ' . (int)$suggestion['resolved_count'] . ' επιλυμένα, ' . $activeEvents . ' ενεργά.'),
         _t('Start checklist: ' . (int)$checklist['completed'] . '/' . (int)$checklist['total'] . ' (' . (int)$checklist['percent'] . '%).', 'Checklist εκκίνησης: ' . (int)$checklist['completed'] . '/' . (int)$checklist['total'] . ' (' . (int)$checklist['percent'] . '%).'),

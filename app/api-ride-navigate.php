@@ -46,5 +46,6 @@ dbExecute(
     "UPDATE participation_requests SET navigating_since = NOW() WHERE id = ?",
     [(int)$participation['participation_id']]
 );
+rideDataCacheInvalidate($missionId);
 
 $respond(['ok' => true]);

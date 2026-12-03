@@ -49,18 +49,31 @@ $tenantId = (int)$tenant['id'];
 $activeModules = json_decode($tenant['modules'] ?: '[]', true) ?: [];
 
 // Load dynamic pricing catalog from MySQL
+$packagesList = saas_get_packages(true);
+$packagesBySlug = [];
 $planPricing = [];
-foreach (saas_get_packages(true) as $pkg) {
+foreach ($packagesList as $pkg) {
+    $packagesBySlug[$pkg['slug']] = $pkg;
     $planPricing[$pkg['slug']] = [
         'title'  => $pkg['name_en'],
         'price'  => $pkg['monthly_eur'],
         'riders' => $pkg['max_members'],
     ];
 }
+$gpsTiersList = saas_get_gps_tiers(true);
+$gpsTiersBySlug = [];
+foreach ($gpsTiersList as $gt) {
+    $gpsTiersBySlug[$gt['slug']] = $gt;
+}
+$memberScale = saas_get_member_scale_config();
+$addonPriceMap = saas_get_addon_price_map(false);
 
 $modulePricing = [];
 foreach (saas_get_addons(true) as $ad) {
-    $key = ($ad['module_key'] === 'radar') ? 'live_radar' : $ad['module_key'];
+    if ($ad['module_key'] === 'radar') {
+        continue; // Live GPS Radar uses tiered `saas_gps_tiers`
+    }
+    $key = $ad['module_key'];
     $modulePricing[$key] = [
         'title' => $ad['name_en'],
         'price' => $ad['monthly_eur'],
@@ -76,9 +89,12 @@ $feedbackType = 'success';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
 
-    // A. Update Modular Add-ons
+    // A. Update Modular Add-ons (preserves live_radar state managed by GPS Tier selector)
     if ($action === 'update_modules') {
         $selectedModules = ['core'];
+        if (in_array('live_radar', $activeModules, true) || in_array('radar', $activeModules, true) || ((int)($tenant['max_radar_riders'] ?? 0) > 0)) {
+            $selectedModules[] = 'live_radar';
+        }
         foreach (array_keys($modulePricing) as $modKey) {
             if (!empty($_POST['modules'][$modKey])) {
                 $selectedModules[] = $modKey;
@@ -94,28 +110,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feedbackNotice = "✓ Modular add-on subscription updated successfully!";
     }
 
-    // B. Upgrade / Change Tier
+    // B. Upgrade / Change Member Tier (supports optional 500 -> 3,000 scale capacity)
     if ($action === 'change_tier') {
-        $newTier = strtolower(trim($_POST['plan_id'] ?? 'rookie'));
+        $newTier = strtolower(trim($_POST['plan_id'] ?? 'club-50'));
+        $customMax = max(0, (int)($_POST['custom_max_members'] ?? 0));
         if (isset($planPricing[$newTier])) {
-            $newRiders = $planPricing[$newTier]['riders'];
+            $calc = saas_calculate_member_tier_price($newTier, $customMax, $packagesBySlug);
+            $newTier = $calc['plan_id'];
+            $newRiders = (int)$calc['max_members'];
             $tierStmt = $masterDb->prepare("UPDATE saas_tenants SET plan_id = ?, max_members = ? WHERE id = ?");
             $tierStmt->execute([$newTier, $newRiders, $tenantId]);
             $tenant['plan_id'] = $newTier;
             $tenant['max_members'] = $newRiders;
-            $feedbackNotice = "✓ Plan tier successfully updated to " . strtoupper($newTier) . " (" . $newRiders . " riders max).";
+            $feedbackNotice = "✓ Member tier updated to " . strtoupper($newTier) . " (" . $newRiders . " active members max).";
         }
+    }
+
+    // B2. Change Live GPS Radar Tier (`Off / 5 / 10 / 15 / 20 / 30`)
+    if ($action === 'change_gps_tier') {
+        $gpsSlug = strtolower(trim($_POST['radar_tier_slug'] ?? ''));
+        $gTier = $gpsSlug !== '' ? saas_get_gps_tier($gpsSlug) : null;
+        $newMaxRadar = $gTier ? (int)$gTier['max_radar_riders'] : 0;
+        $newGpsSlug  = $gTier ? $gTier['slug'] : '';
+
+        $newMods = array_values(array_diff($activeModules, ['live_radar', 'radar']));
+        if ($newMaxRadar > 0) {
+            $newMods[] = 'live_radar';
+        }
+        $newMods = array_values(array_unique($newMods));
+
+        $gStmt = $masterDb->prepare("UPDATE saas_tenants SET max_radar_riders = ?, radar_tier_slug = ?, modules = ? WHERE id = ?");
+        $gStmt->execute([$newMaxRadar, $newGpsSlug, json_encode($newMods), $tenantId]);
+        $tenant['max_radar_riders'] = $newMaxRadar;
+        $tenant['radar_tier_slug'] = $newGpsSlug;
+        $tenant['modules'] = json_encode($newMods);
+        $activeModules = $newMods;
+
+        $feedbackNotice = $newMaxRadar > 0
+            ? "✓ Live GPS Radar updated to {$newMaxRadar} concurrent GPS slots."
+            : "✓ Live GPS Radar disabled (Static GPX mode).";
     }
 
     // C. Instant Pay & Resolve Overdue / Grace Period
     if ($action === 'resolve_payment') {
-        // Calculate total due
-        $planCost = $planPricing[$tenant['plan_id']]['price'] ?? 19;
-        $modCost = 0;
-        foreach ($activeModules as $m) {
-            if (isset($modulePricing[$m])) $modCost += $modulePricing[$m]['price'];
-        }
-        $totalCents = ($planCost + $modCost) * 100;
+        $totalCents = (int)round(saas_calculate_tenant_mrr($tenant, $packagesBySlug, $addonPriceMap, $gpsTiersBySlug) * 100);
         $gateway = strtolower(trim($_POST['gateway'] ?? 'apple_pay'));
         if (!in_array($gateway, ['apple_pay', 'google_pay', 'paypal', 'stripe', 'iris'], true)) {
             $gateway = 'apple_pay';
@@ -143,15 +181,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Compute Current Monthly Cost
-$currentTier = $tenant['plan_id'] ?? 'rookie';
-$baseCost = $planPricing[$currentTier]['price'] ?? 19;
-$addonsCost = 0;
+$currentTier = $tenant['plan_id'] ?? 'club-50';
+$tierPriceInfo = saas_calculate_member_tier_price($currentTier, (int)($tenant['max_members'] ?? 0), $packagesBySlug);
+$baseCost = (float)$tierPriceInfo['monthly_eur'];
+$currentMaxRadar = (int)($tenant['max_radar_riders'] ?? 0);
+$currentGpsTier = !empty($tenant['radar_tier_slug'])
+    ? ($gpsTiersBySlug[$tenant['radar_tier_slug']] ?? null)
+    : ($currentMaxRadar > 0 ? saas_get_gps_tier_by_capacity($currentMaxRadar, false) : null);
+$gpsCost = $currentGpsTier ? (float)$currentGpsTier['monthly_eur'] : 0.0;
+$addonsCost = 0.0;
 foreach ($activeModules as $m) {
     if (isset($modulePricing[$m])) {
-        $addonsCost += $modulePricing[$m]['price'];
+        $addonsCost += (float)$modulePricing[$m]['price'];
     }
 }
-$monthlyTotal = $baseCost + $addonsCost;
+$monthlyTotal = $baseCost + $gpsCost + $addonsCost;
 
 // Fetch Invoice History
 $invHistoryStmt = $masterDb->prepare("
@@ -528,7 +572,8 @@ $invoices = $invHistoryStmt->fetchAll();
           <?= htmlspecialchars($planPricing[$currentTier]['title'] ?? $currentTier) ?> Tier
         </div>
         <div style="font-size:0.85rem; color:var(--text-dim); margin-top:4px;">
-          Max Active Riders: <strong><?= (int)$tenant['max_members'] ?> Riders</strong>
+          Max Active Members: <strong><?= (int)$tenant['max_members'] ?> Members</strong> &bull;
+          Live GPS Slots: <strong style="color:#38bdf8;"><?= $currentMaxRadar > 0 ? ($currentMaxRadar . ' GPS') : 'Off' ?></strong>
         </div>
 
         <div class="price-display">
@@ -538,8 +583,12 @@ $invoices = $invHistoryStmt->fetchAll();
 
         <div style="margin-top:20px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.06);">
           <div class="breakdown-row">
-            <span>Base Tier (<?= htmlspecialchars(ucfirst($currentTier)) ?>):</span>
+            <span>Member Tier (<?= htmlspecialchars(ucfirst($currentTier)) ?> — <?= (int)$tenant['max_members'] ?>):</span>
             <span>€<?= number_format($baseCost, 2) ?>/mo</span>
+          </div>
+          <div class="breakdown-row">
+            <span>Live GPS Radar (<?= $currentMaxRadar > 0 ? ($currentMaxRadar . ' slots') : 'Off' ?>):</span>
+            <span>€<?= number_format($gpsCost, 2) ?>/mo</span>
           </div>
           <div class="breakdown-row">
             <span>Modular Add-ons:</span>
@@ -551,19 +600,44 @@ $invoices = $invHistoryStmt->fetchAll();
           </div>
         </div>
 
-        <!-- Tier Switcher -->
+        <!-- Member Tier Switcher -->
         <form method="POST" style="margin-top:20px;">
           <input type="hidden" name="action" value="change_tier">
-          <label style="font-size:0.8rem; color:var(--text-dim); display:block; margin-bottom:6px;">Change Rider Tier:</label>
-          <div style="display:flex; gap:8px;">
+          <label style="font-size:0.8rem; color:var(--text-dim); display:block; margin-bottom:6px;">Change Active Member Tier (or scale 500–<?= number_format($memberScale['max_members']) ?>):</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <select name="plan_id" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:8px 12px; border-radius:8px; flex:1; font-size:0.88rem;">
               <?php foreach ($planPricing as $pKey => $pInfo): ?>
                 <option value="<?= $pKey ?>" <?= $pKey === $currentTier ? 'selected' : '' ?>>
-                  <?= $pInfo['title'] ?> (€<?= $pInfo['price'] ?>/mo — up to <?= $pInfo['riders'] ?> riders)
+                  <?= $pInfo['title'] ?> (€<?= $pInfo['price'] ?>/mo — up to <?= $pInfo['riders'] ?>)
                 </option>
               <?php endforeach; ?>
             </select>
-            <button type="submit" class="btn btn-outline" style="font-size:0.8rem;">Change Tier</button>
+            <?php if (!empty($memberScale['enabled'])): ?>
+              <select name="custom_max_members" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:8px 10px; border-radius:8px; font-size:0.85rem;">
+                <option value="0">Standard Tier Cap</option>
+                <?php for ($m = $memberScale['min_members'] + $memberScale['step_members']; $m <= $memberScale['max_members']; $m += $memberScale['step_members']): ?>
+                  <option value="<?= $m ?>" <?= ((int)$tenant['max_members'] === $m) ? 'selected' : '' ?>>Scale: <?= number_format($m) ?> members</option>
+                <?php endfor; ?>
+              </select>
+            <?php endif; ?>
+            <button type="submit" class="btn btn-outline" style="font-size:0.8rem;">Update</button>
+          </div>
+        </form>
+
+        <!-- Live GPS Tier Switcher -->
+        <form method="POST" style="margin-top:14px;">
+          <input type="hidden" name="action" value="change_gps_tier">
+          <label style="font-size:0.8rem; color:#38bdf8; display:block; margin-bottom:6px;">📡 Change Live GPS Radar Tier (Concurrent Slots):</label>
+          <div style="display:flex; gap:8px;">
+            <select name="radar_tier_slug" style="background:#0d1016; color:#fff; border:1px solid rgba(56,189,248,0.35); padding:8px 12px; border-radius:8px; flex:1; font-size:0.88rem;">
+              <option value="" <?= $currentMaxRadar === 0 ? 'selected' : '' ?>>GPS Off (€0/mo — Static GPX only)</option>
+              <?php foreach ($gpsTiersList as $gt): ?>
+                <option value="<?= htmlspecialchars($gt['slug']) ?>" <?= (($tenant['radar_tier_slug'] ?? '') === $gt['slug'] || ($currentMaxRadar === (int)$gt['max_radar_riders'])) ? 'selected' : '' ?>>
+                  <?= htmlspecialchars($gt['name_en']) ?> — <?= (int)$gt['max_radar_riders'] ?> GPS slots (+€<?= number_format($gt['monthly_eur'], 2) ?>/mo)
+                </option>
+              <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn btn-outline" style="font-size:0.8rem; border-color:#38bdf8; color:#38bdf8;">Update GPS</button>
           </div>
         </form>
       </div>

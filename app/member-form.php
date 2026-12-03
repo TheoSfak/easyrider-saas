@@ -118,7 +118,9 @@ if (isPost()) {
         $errors[] = _t('Password must be at least 6 characters.', 'Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.');
     }
     
-    if (!$member && function_exists('easyride_member_limit_error')) {
+    $isActivatingNewOrExisting = (!$member && !empty($data['is_active']))
+        || ($member && empty($member['is_active']) && !empty($data['is_active']));
+    if ($isActivatingNewOrExisting && function_exists('easyride_member_limit_error')) {
         $quotaErr = easyride_member_limit_error(db());
         if ($quotaErr !== null) {
             $errors[] = $quotaErr;

@@ -192,26 +192,36 @@ try {
                 throw new InvalidArgumentException("Tenant ID and module slug required.");
             }
 
-            $stmt = $db->prepare("SELECT `modules` FROM `saas_tenants` WHERE `id` = ?");
+            $stmt = $db->prepare("SELECT `modules`, `max_radar_riders` FROM `saas_tenants` WHERE `id` = ?");
             $stmt->execute([$tenantId]);
-            $currentModules = json_decode($stmt->fetchColumn() ?: '[]', true) ?: [];
+            $tRow = $stmt->fetch();
+            $currentModules = json_decode(($tRow['modules'] ?? '') ?: '[]', true) ?: [];
 
-            if (in_array($module, $currentModules, true)) {
+            if (in_array($module, $currentModules, true) || ($module === 'radar' && in_array('live_radar', $currentModules, true))) {
                 // Remove module (Core cannot be removed)
                 if ($module !== 'core') {
-                    $currentModules = array_values(array_diff($currentModules, [$module]));
+                    $remove = ($module === 'radar' || $module === 'live_radar') ? ['radar', 'live_radar'] : [$module];
+                    $currentModules = array_values(array_diff($currentModules, $remove));
                     $toggledState = false;
                 } else {
                     $toggledState = true;
                 }
             } else {
                 // Add module
-                $currentModules[] = $module;
+                $currentModules[] = ($module === 'radar') ? 'live_radar' : $module;
                 $toggledState = true;
             }
 
-            $update = $db->prepare("UPDATE `saas_tenants` SET `modules` = ? WHERE `id` = ?");
-            $update->execute([json_encode(array_values(array_unique($currentModules))), $tenantId]);
+            if ($module === 'radar' || $module === 'live_radar') {
+                $newRadarMax = $toggledState ? max(5, (int)($tRow['max_radar_riders'] ?? 0) ?: 10) : 0;
+                $matchedGps  = $newRadarMax > 0 ? saas_get_gps_tier_by_capacity($newRadarMax, false) : null;
+                $newRadarSlug = $matchedGps ? $matchedGps['slug'] : ($newRadarMax > 0 ? 'gps-' . $newRadarMax : '');
+                $update = $db->prepare("UPDATE `saas_tenants` SET `modules` = ?, `max_radar_riders` = ?, `radar_tier_slug` = ? WHERE `id` = ?");
+                $update->execute([json_encode(array_values(array_unique($currentModules))), $newRadarMax, $newRadarSlug, $tenantId]);
+            } else {
+                $update = $db->prepare("UPDATE `saas_tenants` SET `modules` = ? WHERE `id` = ?");
+                $update->execute([json_encode(array_values(array_unique($currentModules))), $tenantId]);
+            }
 
             echo json_encode([
                 'status'         => 'success',
@@ -435,22 +445,106 @@ try {
             echo json_encode(['status' => 'success', 'message' => 'Add-on deleted.']);
             break;
 
+        // 10b. Live GPS Tiers CRUD (Create / Update)
+        case 'save_gps_tier':
+            $id = (int)($input['id'] ?? 0);
+            $slug = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
+            $nameEn = trim((string)($input['name_en'] ?? ''));
+            $nameEl = trim((string)($input['name_el'] ?? $nameEn));
+            $descEn = trim((string)($input['desc_en'] ?? ''));
+            $descEl = trim((string)($input['desc_el'] ?? $descEn));
+            $maxRadar = max(1, (int)($input['max_radar_riders'] ?? 10));
+            $monthlyCents = max(0, (int)round((float)($input['monthly_eur'] ?? 0) * 100));
+            $annualCents = max(0, (int)round((float)($input['annual_eur'] ?? ($monthlyCents / 100 * 10)) * 100));
+            $sortOrder = (int)($input['sort_order'] ?? 30);
+            $isActive = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
+
+            if ($slug === '' || $nameEn === '') {
+                throw new InvalidArgumentException("GPS tier slug and English name are required.");
+            }
+
+            if ($id > 0) {
+                $stmt = $db->prepare("
+                    UPDATE `saas_gps_tiers`
+                    SET `slug` = ?, `name_en` = ?, `name_el` = ?, `desc_en` = ?, `desc_el` = ?,
+                        `max_radar_riders` = ?, `monthly_price_cents` = ?, `annual_price_cents` = ?,
+                        `sort_order` = ?, `is_active` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$slug, $nameEn, $nameEl, $descEn, $descEl, $maxRadar, $monthlyCents, $annualCents, $sortOrder, $isActive, $id]);
+                $msg = "GPS tier '{$nameEn}' updated.";
+            } else {
+                $stmt = $db->prepare("
+                    INSERT INTO `saas_gps_tiers`
+                    (`slug`, `name_en`, `name_el`, `desc_en`, `desc_el`, `max_radar_riders`, `monthly_price_cents`, `annual_price_cents`, `sort_order`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([$slug, $nameEn, $nameEl, $descEn, $descEl, $maxRadar, $monthlyCents, $annualCents, $sortOrder, $isActive]);
+                $id = (int)$db->lastInsertId();
+                $msg = "GPS tier '{$nameEn}' created.";
+            }
+            echo json_encode(['status' => 'success', 'id' => $id, 'message' => $msg]);
+            break;
+
+        // 10c. Delete Live GPS Tier
+        case 'delete_gps_tier':
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException("GPS tier ID required.");
+            }
+            $db->prepare("DELETE FROM `saas_gps_tiers` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'GPS tier deleted.']);
+            break;
+
+        // 10d. Save Member Scale Slider Config (500 -> 3000)
+        case 'save_member_scale':
+            $enabled = !empty($input['enabled']) ? '1' : '0';
+            $minM    = max(100, (int)($input['min_members'] ?? 500));
+            $maxM    = max($minM, min(10000, (int)($input['max_members'] ?? 3000)));
+            $stepM   = max(50, (int)($input['step_members'] ?? 250));
+            $stepCents = max(0, (int)round((float)($input['step_monthly_eur'] ?? 10) * 100));
+            $baseSlug  = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['base_slug'] ?? 'club-500'))), '-') ?: 'club-500';
+
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            foreach ([
+                'member_scale_enabled'            => $enabled,
+                'member_scale_min'                => (string)$minM,
+                'member_scale_max'                => (string)$maxM,
+                'member_scale_step'               => (string)$stepM,
+                'member_scale_step_monthly_cents' => (string)$stepCents,
+                'member_scale_base_slug'          => $baseSlug,
+            ] as $k => $v) {
+                $up->execute([$k, $v]);
+            }
+            echo json_encode(['status' => 'success', 'message' => 'Member scale slider settings saved.']);
+            break;
+
         // 11. Create Customer (Tenant) from Backoffice
         case 'create_tenant':
             $slug = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
             $clubName = trim((string)($input['club_name'] ?? ''));
             $adminEmail = trim((string)($input['admin_email'] ?? ''));
-            $planId = strtolower(trim((string)($input['plan_id'] ?? 'cruiser')));
+            $planId = strtolower(trim((string)($input['plan_id'] ?? 'club-150')));
+            $maxMembers = max(0, (int)($input['max_members'] ?? 0));
+            $radarTier = strtolower(trim((string)($input['radar_tier_slug'] ?? '')));
+            $maxRadar = max(0, (int)($input['max_radar_riders'] ?? 0));
 
             if ($slug === '' || $clubName === '' || $adminEmail === '') {
                 throw new InvalidArgumentException("Club name, folder slug, and admin email are required.");
             }
 
             $res = EasyRideProvisioner::provision([
-                'slug'  => $slug,
-                'name'  => $clubName,
-                'email' => $adminEmail,
-                'plan'  => $planId,
+                'slug'             => $slug,
+                'name'             => $clubName,
+                'email'            => $adminEmail,
+                'plan'             => $planId,
+                'max_members'      => $maxMembers,
+                'radar_tier'       => $radarTier,
+                'max_radar_riders' => $maxRadar,
             ]);
             echo json_encode([
                 'status'  => 'success',
@@ -464,8 +558,10 @@ try {
             $tenantId = (int)($input['tenant_id'] ?? 0);
             $clubName = trim((string)($input['club_name'] ?? ''));
             $adminEmail = trim((string)($input['admin_email'] ?? ''));
-            $planId = strtolower(trim((string)($input['plan_id'] ?? 'rookie')));
-            $maxMembers = max(1, (int)($input['max_members'] ?? 25));
+            $planId = strtolower(trim((string)($input['plan_id'] ?? 'club-50')));
+            $maxMembers = max(1, (int)($input['max_members'] ?? 50));
+            $radarTierSlug = strtolower(trim((string)($input['radar_tier_slug'] ?? '')));
+            $maxRadarRiders = max(0, (int)($input['max_radar_riders'] ?? 0));
             $customDomain = trim((string)($input['custom_domain'] ?? ''));
             $status = strtolower(trim((string)($input['status'] ?? 'active')));
             $graceDays = max(1, min(90, (int)($input['grace_period_days'] ?? 14)));
@@ -477,10 +573,32 @@ try {
                 $status = 'active';
             }
 
-            $graceStart = ($status === 'grace_period') ? date('Y-m-d H:i:s') : null;
+            // Sync GPS tier slug & modules cleanly
+            if ($radarTierSlug !== '' && $radarTierSlug !== 'off') {
+                $gTier = saas_get_gps_tier($radarTierSlug);
+                if ($gTier && !isset($input['max_radar_riders_override'])) {
+                    $maxRadarRiders = (int)$gTier['max_radar_riders'];
+                }
+            } elseif ($maxRadarRiders === 0) {
+                $radarTierSlug = '';
+            }
+
+            $curModsStmt = $db->prepare("SELECT `modules` FROM `saas_tenants` WHERE `id` = ?");
+            $curModsStmt->execute([$tenantId]);
+            $curMods = json_decode($curModsStmt->fetchColumn() ?: '[]', true) ?: ['core'];
+            if ($maxRadarRiders > 0) {
+                if (!in_array('live_radar', $curMods, true) && !in_array('radar', $curMods, true)) {
+                    $curMods[] = 'live_radar';
+                }
+            } else {
+                $curMods = array_values(array_diff($curMods, ['live_radar', 'radar']));
+                $radarTierSlug = '';
+            }
+
             $stmt = $db->prepare("
                 UPDATE `saas_tenants`
                 SET `club_name` = ?, `admin_email` = ?, `plan_id` = ?, `max_members` = ?,
+                    `max_radar_riders` = ?, `radar_tier_slug` = ?, `modules` = ?,
                     `custom_domain` = ?, `status` = ?, `grace_period_days` = ?,
                     `grace_start_at` = IF(? = 'grace_period', COALESCE(`grace_start_at`, NOW()), NULL)
                 WHERE `id` = ?
@@ -490,6 +608,9 @@ try {
                 $adminEmail,
                 $planId,
                 $maxMembers,
+                $maxRadarRiders,
+                $radarTierSlug,
+                json_encode(array_values(array_unique($curMods))),
                 $customDomain !== '' ? $customDomain : null,
                 $status,
                 $graceDays,
@@ -645,12 +766,15 @@ try {
             }
 
             $meta = [
-                'slug'        => $order['slug'],
-                'club_name'   => $order['club_name'],
-                'admin_email' => $order['admin_email'],
-                'plan_id'     => $order['plan_id'],
-                'modules'     => json_decode((string)$order['modules'], true) ?: ['core'],
-                'cycle'       => $order['cycle'],
+                'slug'                 => $order['slug'],
+                'club_name'            => $order['club_name'],
+                'admin_email'          => $order['admin_email'],
+                'plan_id'              => $order['plan_id'],
+                'max_members_override' => (int)($order['max_members_override'] ?? 0),
+                'max_radar_riders'     => (int)($order['max_radar_riders'] ?? 0),
+                'radar_tier_slug'      => (string)($order['radar_tier_slug'] ?? ''),
+                'modules'              => json_decode((string)$order['modules'], true) ?: ['core'],
+                'cycle'                => $order['cycle'],
             ];
 
             $res = saas_complete_provision_and_login(

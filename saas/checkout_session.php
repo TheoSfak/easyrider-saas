@@ -45,12 +45,15 @@ if (($input['action'] ?? '') === 'submit_deposit_note') {
 
 $addonPriceMap = saas_get_addon_price_map(true);
 
-$slug       = trim(preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)($input['slug'] ?? '')))), '-');
-$clubName   = trim((string)($input['name'] ?? ''));
-$adminEmail = trim((string)($input['email'] ?? ''));
-$planId     = strtolower(trim((string)($input['plan'] ?? 'cruiser')));
-$cycle      = strtolower(trim((string)($input['cycle'] ?? 'monthly')));
-$gateway    = strtolower(trim((string)($input['gateway'] ?? 'stripe')));
+$slug          = trim(preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)($input['slug'] ?? '')))), '-');
+$clubName      = trim((string)($input['name'] ?? ''));
+$adminEmail    = trim((string)($input['email'] ?? ''));
+$planId        = strtolower(trim((string)($input['plan'] ?? 'club-150')));
+$reqMaxMembers = max(0, (int)($input['max_members'] ?? 0));
+$radarTierSlug = strtolower(trim((string)($input['radar_tier'] ?? '')));
+$reqMaxRadar   = max(0, (int)($input['max_radar_riders'] ?? 0));
+$cycle         = strtolower(trim((string)($input['cycle'] ?? 'monthly')));
+$gateway       = strtolower(trim((string)($input['gateway'] ?? 'stripe')));
 
 if ($slug === '' || $clubName === '' || $adminEmail === '') {
     http_response_code(400);
@@ -64,11 +67,10 @@ if (saas_is_reserved_slug($slug)) {
     exit;
 }
 
-$pkg = saas_get_package($planId);
-if (!$pkg) {
-    $pkg = saas_get_package('cruiser');
-    $planId = $pkg ? $pkg['slug'] : 'cruiser';
-}
+$tierCalc = saas_calculate_member_tier_price($planId, $reqMaxMembers);
+$pkg = $tierCalc['package'];
+$planId = $tierCalc['plan_id'];
+$effectiveMaxMembers = (int)$tierCalc['max_members'];
 
 // Check if slug is already registered
 try {
@@ -83,36 +85,65 @@ try {
     // Proceed
 }
 
-// Compute Modules & Total Price dynamically from MySQL catalog
+// Compute Modules, Live GPS Tier & Total Price dynamically from MySQL catalog
 $selectedModules = $input['modules'] ?? [];
 if (is_string($selectedModules)) {
     $selectedModules = array_filter(array_map('trim', explode(',', $selectedModules)));
 }
+if (!is_array($selectedModules)) {
+    $selectedModules = [];
+}
 
-$baseMonthly = $pkg ? (float)$pkg['monthly_eur'] : 39.0;
-$baseAnnual  = $pkg ? (float)$pkg['annual_eur'] : ($baseMonthly * 10);
+$gpsTier = $radarTierSlug !== ''
+    ? saas_get_gps_tier($radarTierSlug)
+    : ($reqMaxRadar > 0 ? saas_get_gps_tier_by_capacity($reqMaxRadar, true) : null);
 
-$addonsMonthly = 0.0;
+$effectiveRadarSlug = $gpsTier ? $gpsTier['slug'] : '';
+$effectiveMaxRadar  = $gpsTier ? (int)$gpsTier['max_radar_riders'] : 0;
+
+if ($effectiveMaxRadar > 0) {
+    if (!in_array('live_radar', $selectedModules, true) && !in_array('radar', $selectedModules, true)) {
+        $selectedModules[] = 'live_radar';
+    }
+} else {
+    $selectedModules = array_values(array_diff($selectedModules, ['live_radar', 'radar']));
+}
+
+$baseMonthly = (float)$tierCalc['monthly_eur'];
+$baseAnnual  = (float)$tierCalc['annual_eur'];
+
+$addonsMonthly = $gpsTier ? (float)$gpsTier['monthly_eur'] : 0.0;
+$addonsAnnual  = $gpsTier ? (float)$gpsTier['annual_eur'] : 0.0;
+$includedSet   = array_flip($pkg ? $pkg['included_modules'] : ['core']);
+
 foreach ($selectedModules as $mod) {
+    $canonical = ($mod === 'live_radar') ? 'radar' : $mod;
+    if ($canonical === 'core' || $canonical === 'radar' || isset($includedSet[$mod]) || isset($includedSet[$canonical])) {
+        continue;
+    }
     if (isset($addonPriceMap[$mod])) {
         $addonsMonthly += (float)$addonPriceMap[$mod];
+        $addonsAnnual  += (float)$addonPriceMap[$mod] * 10;
     }
 }
 
 $monthlyTotal = $baseMonthly + $addonsMonthly;
-$totalCharge  = ($cycle === 'annual') ? ($baseAnnual + ($addonsMonthly * 10)) : $monthlyTotal;
+$totalCharge  = ($cycle === 'annual') ? ($baseAnnual + $addonsAnnual) : $monthlyTotal;
 $totalCents   = (int)round($totalCharge * 100);
 
 // CASE 1: Free Tier (€0) -> Instant Provisioning
 if ($baseMonthly <= 0 && $addonsMonthly <= 0) {
     try {
         $provisionResult = saas_complete_provision_and_login([
-            'slug'        => $slug,
-            'club_name'   => $clubName,
-            'admin_email' => $adminEmail,
-            'plan_id'     => $planId,
-            'modules'     => $pkg ? $pkg['included_modules'] : ['core'],
-            'cycle'       => $cycle,
+            'slug'                 => $slug,
+            'club_name'            => $clubName,
+            'admin_email'          => $adminEmail,
+            'plan_id'              => $planId,
+            'max_members_override' => $effectiveMaxMembers,
+            'max_radar_riders'     => $effectiveMaxRadar,
+            'radar_tier_slug'      => $effectiveRadarSlug,
+            'modules'              => array_values(array_unique(array_merge($pkg ? $pkg['included_modules'] : ['core'], $selectedModules))),
+            'cycle'                => $cycle,
         ], 'manual', 0, 'FREE-' . strtoupper($slug) . '-' . time());
 
         echo json_encode([
@@ -131,13 +162,16 @@ if ($baseMonthly <= 0 && $addonsMonthly <= 0) {
 }
 
 $metadata = [
-    'slug'        => $slug,
-    'club_name'   => $clubName,
-    'admin_email' => $adminEmail,
-    'plan_id'     => $planId,
-    'modules'     => implode(',', $selectedModules),
-    'cycle'       => $cycle,
-    'total_cents' => $totalCents,
+    'slug'                 => $slug,
+    'club_name'            => $clubName,
+    'admin_email'          => $adminEmail,
+    'plan_id'              => $planId,
+    'max_members_override' => $effectiveMaxMembers,
+    'max_radar_riders'     => $effectiveMaxRadar,
+    'radar_tier_slug'      => $effectiveRadarSlug,
+    'modules'              => implode(',', $selectedModules),
+    'cycle'                => $cycle,
+    'total_cents'          => $totalCents,
 ];
 
 $originBase = saas_public_origin_base();
@@ -151,15 +185,18 @@ if ($gateway === 'bank_deposit') {
     }
 
     $orderRef = saas_save_pending_order([
-        'slug'         => $slug,
-        'club_name'    => $clubName,
-        'admin_email'  => $adminEmail,
-        'plan_id'      => $planId,
-        'modules'      => $selectedModules,
-        'cycle'        => $cycle,
-        'amount_cents' => $totalCents,
-        'currency'     => 'EUR',
-        'gateway'      => 'bank_deposit',
+        'slug'                 => $slug,
+        'club_name'            => $clubName,
+        'admin_email'          => $adminEmail,
+        'plan_id'              => $planId,
+        'max_members_override' => $effectiveMaxMembers,
+        'max_radar_riders'     => $effectiveMaxRadar,
+        'radar_tier_slug'      => $effectiveRadarSlug,
+        'modules'              => $selectedModules,
+        'cycle'                => $cycle,
+        'amount_cents'         => $totalCents,
+        'currency'             => 'EUR',
+        'gateway'              => 'bank_deposit',
     ]);
 
     echo json_encode([
@@ -226,16 +263,19 @@ if ($gateway === 'paypal') {
                     }
                 }
                 saas_save_pending_order([
-                    'slug'               => $slug,
-                    'club_name'          => $clubName,
-                    'admin_email'        => $adminEmail,
-                    'plan_id'            => $planId,
-                    'modules'            => $selectedModules,
-                    'cycle'              => $cycle,
-                    'amount_cents'       => $totalCents,
-                    'currency'           => $paypalCurrency,
-                    'gateway'            => 'paypal',
-                    'gateway_session_id' => $orderId,
+                    'slug'                 => $slug,
+                    'club_name'            => $clubName,
+                    'admin_email'          => $adminEmail,
+                    'plan_id'              => $planId,
+                    'max_members_override' => $effectiveMaxMembers,
+                    'max_radar_riders'     => $effectiveMaxRadar,
+                    'radar_tier_slug'      => $effectiveRadarSlug,
+                    'modules'              => $selectedModules,
+                    'cycle'                => $cycle,
+                    'amount_cents'         => $totalCents,
+                    'currency'             => $paypalCurrency,
+                    'gateway'              => 'paypal',
+                    'gateway_session_id'   => $orderId,
                 ]);
 
                 echo json_encode([

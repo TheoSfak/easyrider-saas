@@ -18,7 +18,9 @@ $activeNav  = 'pricing';
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/saas/catalog.php';
 $livePackages = saas_get_packages(true);
-$liveAddons   = saas_get_addons(true);
+$liveGpsTiers = saas_get_gps_tiers(true);
+$memberScale  = saas_get_member_scale_config();
+$liveAddons   = array_values(array_filter(saas_get_addons(true), static fn($a) => $a['module_key'] !== 'radar'));
 $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 ?>
 
@@ -57,17 +59,30 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
         <span class="save-pill"><?= $isGreek ? '2 Μήνες Δώρο' : '2 Months Free' ?></span>
       </div>
 
-      <!-- Interactive Rider Count Calculator -->
+      <!-- Interactive Rider Count Calculator (50 -> 3,000 Members) -->
       <div class="rider-calculator-card">
-        <div class="calc-title"><?= $isGreek ? 'Υπολογισμός Πακέτου βάσει Μελών' : 'Interactive Club Size Estimator' ?></div>
+        <div class="calc-title"><?= $isGreek ? 'Υπολογισμός Πακέτου βάσει Ενεργών Μελών (50 – ' . number_format($memberScale['max_members']) . ')' : 'Interactive Active Club Size Estimator (50 – ' . number_format($memberScale['max_members']) . ')' ?></div>
         <div class="calc-slider-container">
-          <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '5 Αναβάτες' : '5 Riders' ?></span>
-          <input type="range" min="5" max="150" value="45" class="calc-slider" id="riderSlider">
-          <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '150+ Αναβάτες' : '150+ Riders' ?></span>
-          <div class="calc-val-badge" id="riderSliderVal"><?= $isGreek ? '45 Μέλη' : '45 Riders' ?></div>
+          <span style="font-size:0.9rem; color:var(--text-muted);"><?= $isGreek ? '50 Μέλη' : '50 Members' ?></span>
+          <input type="range"
+                 min="50"
+                 max="<?= (int)$memberScale['max_members'] ?>"
+                 step="50"
+                 value="150"
+                 data-scale-min="<?= (int)$memberScale['min_members'] ?>"
+                 data-scale-step="<?= (int)$memberScale['step_members'] ?>"
+                 data-scale-step-eur="<?= htmlspecialchars((string)$memberScale['step_monthly_eur']) ?>"
+                 data-scale-base-slug="<?= htmlspecialchars($memberScale['base_slug']) ?>"
+                 class="calc-slider"
+                 id="riderSlider">
+          <span style="font-size:0.9rem; color:var(--text-muted);"><?= number_format($memberScale['max_members']) ?> <?= $isGreek ? 'Μέλη' : 'Members' ?></span>
+          <div class="calc-val-badge" id="riderSliderVal"><?= $isGreek ? '150 Μέλη' : '150 Members' ?></div>
         </div>
-        <div style="margin-top:14px; font-size:0.9rem; color:var(--accent-amber);" id="recommendedPlanBadge">
-          <?= $isGreek ? 'Προτεινόμενο για 45 αναβάτες:' : 'Recommended for 45 riders:' ?> <strong>Cruiser Pack (€39/<?= $isGreek ? 'μήνα' : 'mo' ?>)</strong>
+        <div style="margin-top:10px; font-size:0.78rem; color:var(--text-dim);">
+          <?= $isGreek ? 'Μετράνε μόνο τα ενεργά μέλη (τα απενεργοποιημένα και διαγραμμένα δεν καταναλώνουν θέσεις).' : 'Counts active members only (deactivated & deleted members do not consume quota).' ?>
+        </div>
+        <div style="margin-top:10px; font-size:0.9rem; color:var(--accent-amber);" id="recommendedPlanBadge">
+          <?= $isGreek ? 'Προτεινόμενο για 150 ενεργά μέλη:' : 'Recommended for 150 active members:' ?> <strong>Club 150 (€25/<?= $isGreek ? 'μήνα' : 'mo' ?>)</strong>
         </div>
       </div>
 
@@ -78,10 +93,15 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
           $lpDesc = $isGreek ? $lp['desc_el'] : $lp['desc_en'];
           $lpCap  = $lp['max_members'] >= 9999
             ? ($isGreek ? 'Απεριόριστοι Αναβάτες' : 'Unlimited Riders')
-            : ($lp['max_members'] == 1 ? ($isGreek ? '1 Μέλος (Δωρεάν)' : '1 Member (Free Forever)') : (($isGreek ? 'Έως ' : 'Up to ') . $lp['max_members'] . ($isGreek ? ' Ενεργοί Αναβάτες' : ' Active Riders')));
+            : (($isGreek ? 'Έως ' : 'Up to ') . $lp['max_members'] . ($isGreek ? ' Ενεργά Μέλη' : ' Active Members'));
           $priceStr = rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.');
         ?>
-          <div class="price-card <?= $lp['is_popular'] ? 'featured' : '' ?>" data-plan="<?= htmlspecialchars($lp['slug']) ?>" id="card-<?= htmlspecialchars($lp['slug']) ?>">
+          <div class="price-card <?= $lp['is_popular'] ? 'featured' : '' ?>"
+               data-plan="<?= htmlspecialchars($lp['slug']) ?>"
+               data-max-members="<?= (int)$lp['max_members'] ?>"
+               data-monthly="<?= htmlspecialchars((string)$lp['monthly_eur']) ?>"
+               data-annual="<?= htmlspecialchars((string)$lp['annual_eur']) ?>"
+               id="card-<?= htmlspecialchars($lp['slug']) ?>">
             <?php if ($lp['is_popular']): ?><div class="popular-badge"><?= $isGreek ? 'ΠΙΟ ΔΗΜΟΦΙΛΕΣ' : 'MOST POPULAR' ?></div><?php endif; ?>
             <h3 class="card-plan-name"><?= htmlspecialchars($lpName) ?></h3>
             <p class="card-plan-desc"><?= htmlspecialchars($lpDesc) ?></p>
@@ -94,17 +114,58 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
             <ul class="card-features">
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Διεύθυνση' : 'Folder URL' ?> (<?= htmlspecialchars($rootDomain) ?>/<?= $isGreek ? 'onoma' : 'your-club' ?>)</span></li>
               <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Ξεχωριστή Βάση Δεδομένων' : 'Dedicated DB' ?></span></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Μόνο ενεργά μέλη στο όριο' : 'Active-only member count' ?></span></li>
               <?php foreach ($lp['included_modules'] as $incMod): if ($incMod === 'core') continue; ?>
                 <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg><span><?= $isGreek ? 'Περιλαμβάνει ' : 'Includes ' ?><?= htmlspecialchars(strtoupper(str_replace('_', ' ', $incMod))) ?></span></li>
               <?php endforeach; ?>
             </ul>
-            <button class="btn <?= $lp['is_popular'] ? 'btn-primary' : 'btn-secondary' ?> open-checkout-btn" data-plan="<?= htmlspecialchars($lp['slug']) ?>">
+            <button class="btn <?= $lp['is_popular'] ? 'btn-primary' : 'btn-secondary' ?> open-checkout-btn"
+                    data-plan="<?= htmlspecialchars($lp['slug']) ?>"
+                    data-max-members="<?= (int)$lp['max_members'] ?>">
               <?= $lp['monthly_eur'] <= 0
                   ? ($isGreek ? 'Δωρεάν Έναρξη' : 'Start Free Forever')
                   : (($isGreek ? 'Επιλογή ' : 'Choose ') . htmlspecialchars($lpName)) ?>
             </button>
           </div>
         <?php endforeach; ?>
+      </div>
+
+      <!-- Separate Live GPS Radar Packages (5 / 10 / 15 / 20 / 30) -->
+      <div style="margin-top:44px; background:rgba(16, 20, 28, 0.85); border:1px solid rgba(56, 189, 248, 0.3); border-radius:var(--radius-lg); padding:28px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+          <div>
+            <span style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#38bdf8;">
+              📡 <?= $isGreek ? 'ΞΕΧΩΡΙΣΤΟ ΕΠΙΧΕΙΡΗΣΙΑΚΟ ΠΑΚΕΤΟ' : 'SEPARATE OPERATIONS ADD-ON' ?>
+            </span>
+            <h3 style="margin:6px 0 4px; font-family:'Outfit',sans-serif; font-size:1.5rem;">
+              <?= $isGreek ? 'Πακέτα Live GPS Radar (5 – 30 Θέσεις)' : 'Live GPS Radar Tiers (5 – 30 Slots)' ?>
+            </h3>
+            <p style="margin:0; font-size:0.88rem; color:var(--text-muted);">
+              <?= $isGreek
+                  ? 'Πληρώστε μόνο για όσους αναβάτες χρειάζονται Live GPS στις διαδρομές σας — ανεξάρτητα από τα 200+ μέλη του ρόστερ σας. Με switch ανά μέλος & κοινό pool αν τρέχουν 2 εκδρομές την ίδια μέρα.'
+                  : 'Pay only for riders who need Live GPS telemetry — independent of your club roster. Per-rider admin switch & shared pool across same-day rides.' ?>
+            </p>
+          </div>
+          <a href="stack-calculator.php" class="btn btn-outline btn-sm"><?= $isGreek ? 'Συνδυασμός στο Calculator →' : 'Build Custom Stack →' ?></a>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px;">
+          <?php foreach ($liveGpsTiers as $gt):
+            $gName = $isGreek ? $gt['name_el'] : $gt['name_en'];
+            $gDesc = $isGreek ? $gt['desc_el'] : $gt['desc_en'];
+            $gPrice = rtrim(rtrim(number_format((float)$gt['monthly_eur'], 2, '.', ''), '0'), '.');
+          ?>
+            <div style="background:#090b0e; border:1px solid rgba(56, 189, 248, 0.25); border-radius:12px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+              <div>
+                <div style="font-weight:700; color:#38bdf8; font-size:1rem;"><?= htmlspecialchars($gName) ?></div>
+                <div style="font-family:'Outfit',sans-serif; font-size:1.5rem; font-weight:800; color:#fff; margin:4px 0;">+€<?= $gPrice ?><span style="font-size:0.8rem; color:var(--text-dim);">/<?= $isGreek ? 'μήνα' : 'mo' ?></span></div>
+                <div style="font-size:0.78rem; color:var(--text-muted);"><?= htmlspecialchars($gDesc) ?></div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm open-checkout-btn" data-plan="club-150" data-radar-tier="<?= htmlspecialchars($gt['slug']) ?>" style="width:100%;">
+                <?= $isGreek ? 'Επιλογή' : 'Select' ?>
+              </button>
+            </div>
+          <?php endforeach; ?>
+        </div>
       </div>
 
     </div>

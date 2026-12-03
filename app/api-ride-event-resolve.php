@@ -40,6 +40,7 @@ if (!$mission || !isRideController($mission, $user)) {
 }
 
 resolveRideEvent($eventId, (int)$user['id']);
+rideDataCacheInvalidate((int)$event['mission_id']);
 logAudit('resolve_ride_event', 'ride_events', $eventId);
 
 $respond(['ok' => true, 'event_id' => $eventId, 'resolved_by' => $user['name'] ?? '']);

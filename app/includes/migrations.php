@@ -5565,6 +5565,22 @@ body{margin:0;padding:0;background:#0d1117;font-family:"Segoe UI",Roboto,"Helvet
             },
         ],
 
+        // ── v100: Per-participant Live GPS switch & Ride Live Map start gate ──
+        [
+            'version'     => 100,
+            'description' => 'Add participation_requests.gps_enabled and missions.ride_started_at for tiered Live GPS slot control',
+            'up' => function () {
+                $colGps = dbFetchOne("SHOW COLUMNS FROM `participation_requests` LIKE 'gps_enabled'");
+                if (!$colGps) {
+                    dbExecute("ALTER TABLE `participation_requests` ADD COLUMN `gps_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `navigating_since`");
+                }
+                $colStarted = dbFetchOne("SHOW COLUMNS FROM `missions` LIKE 'ride_started_at'");
+                if (!$colStarted) {
+                    dbExecute("ALTER TABLE `missions` ADD COLUMN `ride_started_at` DATETIME NULL DEFAULT NULL AFTER `status`");
+                }
+            },
+        ],
+
     ];
     // ────────────────────────────────────────────────────────────────────────
 

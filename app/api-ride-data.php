@@ -29,6 +29,28 @@ if (!$mission || !canAccessRideMission($mission, $user)) {
 }
 
 $isController = isRideController($mission, $user);
+
+$personalizeAndRespond = function (array $payload) use ($respond, $isController, $userId): void {
+    $payload['is_controller'] = $isController;
+    $payload['can_resolve_events'] = $isController;
+    if (!empty($payload['participants']) && is_array($payload['participants'])) {
+        foreach ($payload['participants'] as &$p) {
+            $p['is_self'] = ((int)($p['user_id'] ?? 0) === $userId);
+            if (!$isController) {
+                $p['phone'] = '';
+            }
+        }
+        unset($p);
+    }
+    $respond($payload);
+};
+
+// Short-TTL cache (2-3 seconds) in APCu / JSON file per tenant+mission
+$cachedPayload = rideDataCacheGet($missionId);
+if ($cachedPayload !== null) {
+    $personalizeAndRespond($cachedPayload);
+}
+
 escalateStaleRideEvents($missionId, $mission);
 $routePoints = normalizeRideRoutePoints($mission['route_points'] ?? '[]');
 $directionsUrl = buildRideDirectionsUrl($routePoints);
@@ -38,6 +60,7 @@ $alerts = [];
 $partnerAssists = [];
 $partnerPinsById = [];
 $readiness = [
+    'total_approved' => 0,
     'approved' => 0,
     'tracking' => 0,
     'navigating' => 0,
@@ -57,13 +80,22 @@ $checklist = getRideChecklistSummary($missionId);
 if (!empty($shiftIds)) {
     $placeholders = implode(',', array_fill(0, count($shiftIds), '?'));
 
+    $readiness['total_approved'] = (int) dbFetchValue(
+        "SELECT COUNT(DISTINCT pr.member_id)
+         FROM participation_requests pr
+         WHERE pr.shift_id IN ($placeholders)
+           AND pr.status = ?",
+        array_merge($shiftIds, [PARTICIPATION_APPROVED])
+    );
+
+    $gpsFilter = rideHasGpsEnabledColumn() ? ' AND pr.gps_enabled = 1' : '';
     $participantRows = dbFetchAll(
         "SELECT pr.id as participation_id, pr.shift_id, pr.field_status, pr.field_status_updated_at, pr.navigating_since,
                 u.id as user_id, u.name, u.phone
          FROM participation_requests pr
          JOIN users u ON u.id = pr.member_id
          WHERE pr.shift_id IN ($placeholders)
-           AND pr.status = ?
+           AND pr.status = ?{$gpsFilter}
          ORDER BY u.name ASC",
         array_merge($shiftIds, [PARTICIPATION_APPROVED])
     );
@@ -161,8 +193,8 @@ if (!empty($shiftIds)) {
             'participation_id' => (int)$row['participation_id'],
             'shift_id' => (int)$row['shift_id'],
             'name' => $row['name'],
-            'phone' => $isController ? ($row['phone'] ?? '') : '',
-            'is_self' => $uid === $userId,
+            'phone' => (string)($row['phone'] ?? ''),
+            'is_self' => false,
             'status' => $status,
             'status_label' => $statusOptions[$status]['label'] ?? '',
             'status_color' => $statusOptions[$status]['color'] ?? '#0d6efd',
@@ -343,7 +375,7 @@ $events = array_map(function ($event) {
     ];
 }, $eventRows);
 
-$respond([
+$cachePayload = [
     'ok' => true,
     'ts' => date('H:i:s'),
     'mission' => [
@@ -355,8 +387,6 @@ $respond([
         'route_points' => $routePoints,
         'directions_url' => $directionsUrl,
     ],
-    'is_controller' => $isController,
-    'can_resolve_events' => $isController,
     'readiness' => $readiness,
     'checklist' => $checklist,
     'participants' => $participants,
@@ -364,4 +394,7 @@ $respond([
     'partner_assists' => $partnerAssists,
     'partner_pins' => array_values($partnerPinsById),
     'events' => $events,
-]);
+];
+
+rideDataCacheSet($missionId, $cachePayload, 3);
+$personalizeAndRespond($cachePayload);

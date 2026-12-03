@@ -46,5 +46,6 @@ $eventId = recordRideEvent([
     'message' => _t(($user['name'] ?? 'Controller') . ' requested everyone to return to base immediately.' . ($note !== '' ? ' ' . $note : ''), ($user['name'] ?? 'Ελεγκτής') . ' ζήτησε άμεση επιστροφή όλων στη βάση.' . ($note !== '' ? ' ' . $note : '')),
     'fingerprint' => 'rtb:' . $missionId,
 ]);
+rideDataCacheInvalidate($missionId);
 
 $respond(['ok' => true, 'id' => $eventId]);

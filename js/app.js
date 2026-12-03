@@ -103,16 +103,19 @@ function initBillingToggle() {
   if (!toggle) return;
 
   function updatePricing(isAnnual) {
-    const data = isAnnual ? PRICING_DATA.annual : PRICING_DATA.monthly;
-
-    data.forEach((plan) => {
-      const priceEl = document.getElementById(`price-${plan.id}`);
-      const periodEl = document.getElementById(`period-${plan.id}`);
-      const noteEl = document.getElementById(`note-${plan.id}`);
-
-      if (priceEl) priceEl.textContent = plan.price;
-      if (periodEl) periodEl.textContent = plan.period;
-      if (noteEl) noteEl.textContent = plan.billingNote;
+    document.querySelectorAll('.price-card[data-plan]').forEach((card) => {
+      const slug = card.dataset.plan;
+      const monthly = parseFloat(card.dataset.monthly || '0');
+      const annual = parseFloat(card.dataset.annual || String(monthly * 10));
+      const priceEl = document.getElementById(`price-${slug}`);
+      const periodEl = document.getElementById(`period-${slug}`);
+      if (priceEl) {
+        const shown = isAnnual ? Math.round(annual / 12) : monthly;
+        priceEl.textContent = Number.isInteger(shown) ? String(shown) : shown.toFixed(2);
+      }
+      if (periodEl) {
+        periodEl.textContent = isAnnual ? `/mo (€${Math.round(annual)}/yr)` : '/month';
+      }
     });
 
     if (monthlyLabel && annualLabel) {
@@ -132,46 +135,55 @@ function initBillingToggle() {
 }
 
 /**
- * 3. Interactive Rider Count Calculator
+ * 3. Interactive Rider Count Calculator (50 -> 3,000 Members)
  */
 function initRiderCalculator() {
   const slider = document.getElementById('riderSlider');
   const valDisplay = document.getElementById('riderSliderVal');
   const recBadge = document.getElementById('recommendedPlanBadge');
-  const cards = document.querySelectorAll('.price-card');
+  const cards = Array.from(document.querySelectorAll('.price-card[data-plan]'));
 
-  if (!slider || !valDisplay) return;
+  if (!slider || !valDisplay || !cards.length) return;
+
+  const scaleMin = parseInt(slider.dataset.scaleMin || '500', 10);
+  const scaleStep = parseInt(slider.dataset.scaleStep || '250', 10);
+  const scaleStepEur = parseFloat(slider.dataset.scaleStepEur || '10');
+  const scaleBaseSlug = slider.dataset.scaleBaseSlug || 'club-500';
 
   function highlightPlan(val) {
-    let targetId = 'rookie';
-    let planName = 'Rookie Pack (€19/mo)';
+    const sorted = cards.slice().sort((a, b) => parseInt(a.dataset.maxMembers || '0', 10) - parseInt(b.dataset.maxMembers || '0', 10));
+    let chosen = sorted.find(c => parseInt(c.dataset.maxMembers || '0', 10) >= val) || sorted[sorted.length - 1];
+    let effMax = parseInt(chosen.dataset.maxMembers || '50', 10);
+    let effPrice = parseFloat(chosen.dataset.monthly || '15');
 
-    if (val <= 25) {
-      targetId = 'rookie';
-      planName = 'Rookie Pack (€19/mo)';
-    } else if (val <= 50) {
-      targetId = 'cruiser';
-      planName = 'Cruiser Pack (€39/mo - Recommended)';
-    } else if (val <= 100) {
-      targetId = 'chapter';
-      planName = 'Chapter Pack (€69/mo)';
-    } else {
-      targetId = 'federation';
-      planName = 'Federation / Mega Club (€119/mo)';
+    if (val > scaleMin) {
+      const baseCard = sorted.find(c => c.dataset.plan === scaleBaseSlug) || chosen;
+      chosen = baseCard;
+      const steps = Math.ceil(Math.max(0, val - scaleMin) / Math.max(1, scaleStep));
+      effMax = scaleMin + (steps * scaleStep);
+      effPrice = parseFloat(baseCard.dataset.monthly || '55') + (steps * scaleStepEur);
     }
 
-    valDisplay.textContent = `${val} ${val === 1 ? 'Rider' : 'Riders'}`;
+    const targetId = chosen.dataset.plan;
+    const planLabel = chosen.querySelector('.card-plan-name')?.textContent?.trim() || targetId;
+
+    valDisplay.textContent = `${val.toLocaleString()} Members`;
     if (recBadge) {
-      recBadge.textContent = `Recommended for ${val} riders: ${planName}`;
+      recBadge.innerHTML = val > scaleMin
+        ? `Scale tier (${effMax.toLocaleString()} active members): <strong>${planLabel} Scale (€${effPrice}/mo)</strong>`
+        : `Recommended for ${val.toLocaleString()} active members: <strong>${planLabel} (€${effPrice}/mo)</strong>`;
     }
 
     cards.forEach((card) => {
+      const btn = card.querySelector('.open-checkout-btn');
       if (card.dataset.plan === targetId) {
         card.style.borderColor = 'var(--accent-amber)';
         card.style.boxShadow = '0 0 25px rgba(242, 177, 52, 0.4)';
-      } else if (!card.classList.contains('popular')) {
+        if (btn) btn.dataset.maxMembers = String(effMax);
+      } else {
         card.style.borderColor = 'var(--border-subtle)';
         card.style.boxShadow = 'none';
+        if (btn) btn.dataset.maxMembers = card.dataset.maxMembers || '0';
       }
     });
   }
@@ -221,10 +233,12 @@ function initPricingModeTabs() {
  * 3c. Modular "Build Your Club Stack" Logic
  */
 let customStackState = {
-  basePlan: 'rookie',
-  basePrice: 19,
-  baseName: 'Rookie (25 Riders)',
-  modules: new Set(['radar', 'treasury'])
+  basePlan: 'club-150',
+  maxMembers: 150,
+  radarTier: 'gps-20',
+  basePrice: 25,
+  baseName: 'Club 150',
+  modules: new Set(['live_radar'])
 };
 
 const MODULE_NAMES = {
@@ -987,6 +1001,9 @@ function initCheckoutModal() {
   const closeBtn = document.getElementById('modalCloseBtn');
   const openButtons = document.querySelectorAll('.open-checkout-btn');
   const planSelect = document.getElementById('modalPlanSelect');
+  const gpsSelect = document.getElementById('modalGpsTierSelect');
+  const maxMembersInput = document.getElementById('modalMaxMembers');
+  const scaleBadge = document.getElementById('modalScaleBadge');
   const form = document.getElementById('provisioningForm');
   const formWrap = document.getElementById('modalFormWrap');
   const provView = document.getElementById('provisioningView');
@@ -997,10 +1014,24 @@ function initCheckoutModal() {
   const paymentOptions = document.getElementById('modalPaymentOptions');
   const submitBtn = document.getElementById('btnSubmitProvision');
 
+  function updateScaleBadge(maxMembersVal, optMaxMembers) {
+    if (!scaleBadge) return;
+    const m = parseInt(maxMembersVal || '0', 10);
+    const o = parseInt(optMaxMembers || '0', 10);
+    if (m > o && m > 0) {
+      scaleBadge.style.display = 'block';
+      scaleBadge.textContent = `🎚️ Scale Capacity Selected: Up to ${m.toLocaleString()} active members`;
+    } else {
+      scaleBadge.style.display = 'none';
+      scaleBadge.textContent = '';
+    }
+  }
+
   function updatePlanUI(plan) {
     const opt = planSelect ? Array.from(planSelect.options).find(o => o.value === plan) : null;
     const isFree = opt && parseFloat(opt.dataset.price || '1') === 0;
-    if (isFree) {
+    const gpsPrice = gpsSelect ? parseFloat(gpsSelect.selectedOptions[0]?.dataset?.price || '0') : 0;
+    if (isFree && gpsPrice === 0) {
       if (paymentOptions) paymentOptions.style.display = 'none';
       if (submitBtn) submitBtn.textContent = 'Create Instant Club';
     } else {
@@ -1011,14 +1042,36 @@ function initCheckoutModal() {
 
   if (planSelect) {
     planSelect.addEventListener('change', (e) => {
+      const opt = planSelect.selectedOptions[0];
+      const optMax = opt ? parseInt(opt.dataset.maxMembers || '0', 10) : 0;
+      if (maxMembersInput) maxMembersInput.value = String(optMax);
+      updateScaleBadge(optMax, optMax);
       updatePlanUI(e.target.value);
+    });
+  }
+  if (gpsSelect) {
+    gpsSelect.addEventListener('change', () => {
+      updatePlanUI(planSelect ? planSelect.value : 'club-150');
     });
   }
 
   openButtons.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const plan = btn.dataset.plan || 'cruiser';
+      const plan = btn.dataset.plan || customStackState.basePlan || 'club-150';
       if (planSelect) planSelect.value = plan;
+      const opt = planSelect ? planSelect.selectedOptions[0] : null;
+      const optMax = opt ? parseInt(opt.dataset.maxMembers || '0', 10) : 0;
+      const chosenMax = parseInt(btn.dataset.maxMembers || String(customStackState.maxMembers || optMax), 10) || optMax;
+      if (maxMembersInput) maxMembersInput.value = String(chosenMax);
+      updateScaleBadge(chosenMax, optMax);
+
+      if (gpsSelect) {
+        const chosenRadar = (btn.dataset.radarTier !== undefined)
+          ? btn.dataset.radarTier
+          : (customStackState.radarTier || '');
+        gpsSelect.value = chosenRadar;
+      }
+
       updatePlanUI(plan);
 
       const slugInput = document.getElementById('clubSlugInput');
@@ -1049,7 +1102,9 @@ function initCheckoutModal() {
       const clubName = document.getElementById('modalClubName').value;
       let slug = document.getElementById('modalClubSlug').value || 'myclub';
       slug = slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-      const plan = planSelect ? planSelect.value : 'cruiser';
+      const plan = planSelect ? planSelect.value : 'club-150';
+      const maxMembers = maxMembersInput ? parseInt(maxMembersInput.value || '0', 10) : 0;
+      const radarTier = gpsSelect ? gpsSelect.value : '';
       const adminEmail = document.getElementById('modalAdminEmail').value;
       const gatewaySelect = document.getElementById('modalGatewaySelect');
       const cycleSelect = document.getElementById('modalCycleSelect');
@@ -1075,14 +1130,19 @@ function initCheckoutModal() {
         : (window.location.pathname.includes('/easyride-saas') ? '/easyride-saas' : '');
 
       try {
+        const modsArr = Array.from(customStackState.modules).filter(m => m !== 'radar' && m !== 'live_radar');
+        if (radarTier) modsArr.push('live_radar');
+
         const payload = {
           name: clubName,
           slug: slug,
           email: adminEmail,
           plan: plan,
+          max_members: maxMembers,
+          radar_tier: radarTier,
           gateway: gateway,
           cycle: cycle,
-          modules: Array.from(customStackState.modules)
+          modules: modsArr
         };
 
         const response = await fetch(`${apiBase}/saas/checkout_session.php`, {

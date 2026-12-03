@@ -34,7 +34,10 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
             `slug` VARCHAR(64) NOT NULL,
             `club_name` VARCHAR(128) NOT NULL,
             `admin_email` VARCHAR(128) NOT NULL,
-            `plan_id` VARCHAR(64) NOT NULL DEFAULT 'cruiser',
+            `plan_id` VARCHAR(64) NOT NULL DEFAULT 'club-150',
+            `max_members_override` INT UNSIGNED NOT NULL DEFAULT 0,
+            `max_radar_riders` INT UNSIGNED NOT NULL DEFAULT 0,
+            `radar_tier_slug` VARCHAR(64) NOT NULL DEFAULT '',
             `modules` JSON NOT NULL,
             `cycle` VARCHAR(16) NOT NULL DEFAULT 'monthly',
             `amount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -50,12 +53,21 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Allow any gateway string (including 'bank_deposit') in saas_invoices
+    // Allow any gateway string (including 'bank_deposit') in saas_invoices & ensure order tier columns
     try {
         $colStmt = $db->query("SHOW COLUMNS FROM `saas_invoices` LIKE 'payment_gateway'");
         $col = $colStmt->fetch();
         if ($col && stripos((string)($col['Type'] ?? ''), 'enum') !== false) {
             $db->exec("ALTER TABLE `saas_invoices` MODIFY `payment_gateway` VARCHAR(32) NOT NULL DEFAULT 'stripe'");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'max_members_override'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `max_members_override` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `plan_id`");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'max_radar_riders'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `max_radar_riders` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `max_members_override`");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'radar_tier_slug'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `radar_tier_slug` VARCHAR(64) NOT NULL DEFAULT '' AFTER `max_radar_riders`");
         }
     } catch (Throwable $e) {
         // Ignore if table doesn't exist yet
@@ -79,12 +91,15 @@ function saas_save_pending_order(array $order): string {
 
     $stmt = $db->prepare("
         INSERT INTO `saas_pending_orders`
-        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `modules`, `cycle`, `amount_cents`, `currency`, `gateway`, `gateway_session_id`, `status`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `max_members_override`, `max_radar_riders`, `radar_tier_slug`, `modules`, `cycle`, `amount_cents`, `currency`, `gateway`, `gateway_session_id`, `status`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
         ON DUPLICATE KEY UPDATE
             `club_name` = VALUES(`club_name`),
             `admin_email` = VALUES(`admin_email`),
             `plan_id` = VALUES(`plan_id`),
+            `max_members_override` = VALUES(`max_members_override`),
+            `max_radar_riders` = VALUES(`max_radar_riders`),
+            `radar_tier_slug` = VALUES(`radar_tier_slug`),
             `modules` = VALUES(`modules`),
             `cycle` = VALUES(`cycle`),
             `amount_cents` = VALUES(`amount_cents`),
@@ -98,6 +113,9 @@ function saas_save_pending_order(array $order): string {
         $order['club_name'],
         $order['admin_email'],
         $order['plan_id'],
+        (int)($order['max_members_override'] ?? 0),
+        (int)($order['max_radar_riders'] ?? 0),
+        (string)($order['radar_tier_slug'] ?? ''),
         json_encode($modules),
         $order['cycle'] ?? 'monthly',
         (int)$order['amount_cents'],
@@ -319,11 +337,14 @@ function saas_complete_provision_and_login(
 
     // 1. Provision or fetch tenant
     $provisionResult = EasyRideProvisioner::provision([
-        'slug'    => $slug,
-        'name'    => $meta['club_name'] ?? ucfirst($slug) . ' Club',
-        'email'   => $meta['admin_email'] ?? "admin@{$slug}." . SAAS_ROOT_DOMAIN,
-        'plan'    => $meta['plan_id'] ?? 'cruiser',
-        'modules' => $modules,
+        'slug'             => $slug,
+        'name'             => $meta['club_name'] ?? ucfirst($slug) . ' Club',
+        'email'            => $meta['admin_email'] ?? "admin@{$slug}." . SAAS_ROOT_DOMAIN,
+        'plan'             => $meta['plan_id'] ?? 'club-150',
+        'max_members'      => (int)($meta['max_members_override'] ?? ($meta['max_members'] ?? 0)),
+        'radar_tier'       => (string)($meta['radar_tier_slug'] ?? ($meta['radar_tier'] ?? '')),
+        'max_radar_riders' => (int)($meta['max_radar_riders'] ?? 0),
+        'modules'          => $modules,
     ]);
     $tenantId = (int)$provisionResult['tenant_id'];
 

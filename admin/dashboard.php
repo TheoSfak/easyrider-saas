@@ -63,12 +63,18 @@ $smtpCfg = saas_get_smtp_config($db);
 // Pending Bank Deposit / Gateway Orders
 $pendingOrders = $db->query("SELECT * FROM `saas_pending_orders` WHERE `status` = 'pending' ORDER BY `id` DESC")->fetchAll();
 
-// 2. Fetch Dynamic Catalog (Packages & Add-ons)
+// 2. Fetch Dynamic Catalog (Packages, GPS Tiers, Member Scale & Add-ons)
 $packages = saas_get_packages(false);
+$gpsTiers = saas_get_gps_tiers(false);
 $addons = saas_get_addons(false);
+$memberScale = saas_get_member_scale_config();
 $packagesBySlug = [];
 foreach ($packages as $pkg) {
     $packagesBySlug[$pkg['slug']] = $pkg;
+}
+$gpsTiersBySlug = [];
+foreach ($gpsTiers as $gt) {
+    $gpsTiersBySlug[$gt['slug']] = $gt;
 }
 $addonPriceMap = saas_get_addon_price_map(false);
 
@@ -90,11 +96,11 @@ foreach ($tenants as $t) {
     if ($t['status'] === 'grace_period') $graceClubs++;
     if ($t['status'] === 'suspended') $suspendedClubs++;
 
-    $p = $t['plan_id'] ?? 'rookie';
+    $p = $t['plan_id'] ?? 'club-50';
     $planCounts[$p] = ($planCounts[$p] ?? 0) + 1;
 
     if ($t['status'] !== 'suspended' && $t['status'] !== 'archived') {
-        $totalMRR += saas_calculate_tenant_mrr($t, $packagesBySlug, $addonPriceMap);
+        $totalMRR += saas_calculate_tenant_mrr($t, $packagesBySlug, $addonPriceMap, $gpsTiersBySlug);
         $totalMemberCapacity += (int)$t['max_members'];
     }
 }
@@ -352,6 +358,7 @@ $emailLogs = $db->query("
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-admin btn-admin-primary" onclick="openPackageModal()">+ New Member Package</button>
+            <button type="button" class="btn-admin" onclick="openGpsTierModal()">+ New Live GPS Tier</button>
             <button type="button" class="btn-admin" onclick="openAddonModal()">+ New Plugin Add-On</button>
           </div>
         </div>
@@ -397,6 +404,86 @@ $emailLogs = $db->query("
               <?php endforeach; ?>
             </tbody>
           </table>
+        </div>
+
+        <div style="padding:16px 24px 8px; font-size:0.85rem; font-weight:700; color:#38bdf8; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span>📡 Live GPS Radar Tiers (Separate Convoy / Operations Slots: 5 / 10 / 15 / 20 / 30)</span>
+          <span style="font-size:0.75rem; font-weight:400; color:var(--text-dim);">Shared across active same-day rides per club</span>
+        </div>
+        <div class="table-wrap">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Slug</th>
+                <th>GPS Tier Name (EN / EL)</th>
+                <th>Max Live GPS Riders</th>
+                <th>Monthly / Annual</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($gpsTiers as $gt): ?>
+                <tr>
+                  <td><?= (int)$gt['sort_order'] ?></td>
+                  <td><code><?= htmlspecialchars($gt['slug']) ?></code></td>
+                  <td>
+                    <strong><?= htmlspecialchars($gt['name_en']) ?></strong><br>
+                    <span style="font-size:0.75rem; color:var(--text-dim);"><?= htmlspecialchars($gt['name_el']) ?></span>
+                  </td>
+                  <td><strong style="color:#38bdf8;"><?= (int)$gt['max_radar_riders'] ?> GPS slots</strong></td>
+                  <td>
+                    <strong style="color:var(--accent-amber);">+€<?= number_format($gt['monthly_eur'], 2) ?></strong>/mo<br>
+                    <span style="font-size:0.75rem; color:var(--text-dim);">+€<?= number_format($gt['annual_eur'], 2) ?>/yr</span>
+                  </td>
+                  <td><span class="badge <?= $gt['is_active'] ? 'badge-active' : 'badge-suspended' ?>"><?= $gt['is_active'] ? 'Active' : 'Hidden' ?></span></td>
+                  <td>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="btn-admin" style="padding:4px 8px;" onclick='openGpsTierModal(<?= json_encode($gt, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>✏️ Edit</button>
+                      <button type="button" class="btn-admin" style="padding:4px 8px; color:#f87171;" onclick="deleteGpsTier(<?= (int)$gt['id'] ?>, '<?= htmlspecialchars(addslashes($gt['name_en'])) ?>')">🗑️</button>
+                    </div>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="padding:16px 24px; border-top:1px solid var(--border-color); background:rgba(15, 23, 42, 0.45);">
+          <div style="font-size:0.85rem; font-weight:700; color:var(--accent-amber); margin-bottom:10px;">
+            🎚️ Member Capacity Scale Slider (500 → 3,000 Active Members)
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end;">
+            <div>
+              <label style="font-size:0.72rem; color:#94a3b8; display:block; margin-bottom:4px;">Base Tier Slug</label>
+              <select id="scaleBaseSlug" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px; border-radius:6px; font-size:0.82rem;">
+                <?php foreach ($packages as $pkg): ?>
+                  <option value="<?= htmlspecialchars($pkg['slug']) ?>" <?= $pkg['slug'] === $memberScale['base_slug'] ? 'selected' : '' ?>><?= htmlspecialchars($pkg['name_en']) ?> (<?= (int)$pkg['max_members'] ?>)</option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.72rem; color:#94a3b8; display:block; margin-bottom:4px;">Scale Starts At</label>
+              <input id="scaleMinMembers" type="number" min="100" value="<?= (int)$memberScale['min_members'] ?>" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px; border-radius:6px; font-size:0.82rem;">
+            </div>
+            <div>
+              <label style="font-size:0.72rem; color:#94a3b8; display:block; margin-bottom:4px;">Max Slider Members</label>
+              <input id="scaleMaxMembers" type="number" min="500" max="10000" value="<?= (int)$memberScale['max_members'] ?>" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px; border-radius:6px; font-size:0.82rem;">
+            </div>
+            <div>
+              <label style="font-size:0.72rem; color:#94a3b8; display:block; margin-bottom:4px;">Step (Members)</label>
+              <input id="scaleStepMembers" type="number" min="50" value="<?= (int)$memberScale['step_members'] ?>" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px; border-radius:6px; font-size:0.82rem;">
+            </div>
+            <div>
+              <label style="font-size:0.72rem; color:#94a3b8; display:block; margin-bottom:4px;">+EUR / Month per Step</label>
+              <input id="scaleStepEur" type="number" step="0.5" min="0" value="<?= htmlspecialchars((string)$memberScale['step_monthly_eur']) ?>" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:7px; border-radius:6px; font-size:0.82rem;">
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <label style="font-size:0.78rem; color:#cbd5e1; white-space:nowrap;"><input type="checkbox" id="scaleEnabled" <?= $memberScale['enabled'] ? 'checked' : '' ?>> Enabled</label>
+              <button type="button" class="btn-admin btn-admin-primary" onclick="saveMemberScaleForm()">💾 Save Scale</button>
+            </div>
+          </div>
         </div>
 
         <div style="padding:16px 24px 8px; font-size:0.85rem; font-weight:700; color:var(--accent-amber); border-top:1px solid var(--border-color);">
@@ -843,7 +930,10 @@ $emailLogs = $db->query("
                 </td>
                 <td>
                   <span style="text-transform:capitalize; font-weight:600; color:var(--text-main);"><?= htmlspecialchars($t['plan_id']) ?></span>
-                  <div style="font-size:0.75rem; color:var(--text-dim);"><?= (int)$t['max_members'] ?> Riders max</div>
+                  <div style="font-size:0.75rem; color:var(--text-dim);"><?= (int)$t['max_members'] ?> active members max</div>
+                  <div style="font-size:0.74rem; color:<?= !empty($t['max_radar_riders']) ? '#38bdf8' : '#64748b' ?>;">
+                    <?= !empty($t['max_radar_riders']) ? ('📡 ' . (int)$t['max_radar_riders'] . ' Live GPS slots') : '📡 GPS Off' ?>
+                  </div>
                 </td>
                 <td>
                   <div style="display:flex; flex-wrap:wrap; gap:4px;">
@@ -1597,6 +1687,60 @@ $emailLogs = $db->query("
       else alert('Error: ' + data.message);
     }
 
+    // 8b. Live GPS Tiers CRUD & Member Scale Config
+    function openGpsTierModal(gt = null) {
+      document.getElementById('gpsModalTitle').textContent = gt ? 'Edit Live GPS Tier' : 'Create Live GPS Tier';
+      document.getElementById('gpsId').value = gt ? gt.id : 0;
+      document.getElementById('gpsSlug').value = gt ? gt.slug : '';
+      document.getElementById('gpsMaxRadar').value = gt ? gt.max_radar_riders : 10;
+      document.getElementById('gpsNameEn').value = gt ? gt.name_en : '';
+      document.getElementById('gpsNameEl').value = gt ? gt.name_el : '';
+      document.getElementById('gpsDescEn').value = gt ? gt.desc_en : '';
+      document.getElementById('gpsDescEl').value = gt ? gt.desc_el : '';
+      document.getElementById('gpsMonthlyEur').value = gt ? gt.monthly_eur : 10;
+      document.getElementById('gpsAnnualEur').value = gt ? gt.annual_eur : 100;
+      document.getElementById('gpsSortOrder').value = gt ? gt.sort_order : 30;
+      document.getElementById('gpsIsActive').checked = gt ? !!gt.is_active : true;
+      document.getElementById('gpsTierModal').style.display = 'flex';
+    }
+    async function saveGpsTierForm() {
+      const data = await apiCall({
+        action: 'save_gps_tier',
+        id: parseInt(document.getElementById('gpsId').value, 10),
+        slug: document.getElementById('gpsSlug').value.trim(),
+        max_radar_riders: parseInt(document.getElementById('gpsMaxRadar').value, 10),
+        name_en: document.getElementById('gpsNameEn').value.trim(),
+        name_el: document.getElementById('gpsNameEl').value.trim(),
+        desc_en: document.getElementById('gpsDescEn').value.trim(),
+        desc_el: document.getElementById('gpsDescEl').value.trim(),
+        monthly_eur: parseFloat(document.getElementById('gpsMonthlyEur').value),
+        annual_eur: parseFloat(document.getElementById('gpsAnnualEur').value),
+        sort_order: parseInt(document.getElementById('gpsSortOrder').value, 10),
+        is_active: document.getElementById('gpsIsActive').checked ? 1 : 0
+      });
+      if (data.status === 'success') location.reload();
+      else alert('Error: ' + data.message);
+    }
+    async function deleteGpsTier(id, name) {
+      if (!confirm(`Delete Live GPS tier "${name}"?`)) return;
+      const data = await apiCall({ action: 'delete_gps_tier', id });
+      if (data.status === 'success') location.reload();
+      else alert('Error: ' + data.message);
+    }
+    async function saveMemberScaleForm() {
+      const data = await apiCall({
+        action: 'save_member_scale',
+        enabled: document.getElementById('scaleEnabled').checked ? 1 : 0,
+        base_slug: document.getElementById('scaleBaseSlug').value,
+        min_members: parseInt(document.getElementById('scaleMinMembers').value, 10),
+        max_members: parseInt(document.getElementById('scaleMaxMembers').value, 10),
+        step_members: parseInt(document.getElementById('scaleStepMembers').value, 10),
+        step_monthly_eur: parseFloat(document.getElementById('scaleStepEur').value)
+      });
+      if (data.status === 'success') alert('✓ ' + data.message);
+      else alert('Error: ' + data.message);
+    }
+
     // 9. Customers (Tenants) CRUD
     function openCreateTenantModal() {
       document.getElementById('createTenantModal').style.display = 'flex';
@@ -1607,7 +1751,9 @@ $emailLogs = $db->query("
         club_name: document.getElementById('newTenantName').value.trim(),
         slug: document.getElementById('newTenantSlug').value.trim(),
         admin_email: document.getElementById('newTenantEmail').value.trim(),
-        plan_id: document.getElementById('newTenantPlan').value
+        plan_id: document.getElementById('newTenantPlan').value,
+        max_members: parseInt(document.getElementById('newTenantMaxMembers').value || '0', 10),
+        radar_tier_slug: document.getElementById('newTenantGpsTier').value
       });
       if (data.status === 'success') {
         alert('✓ ' + data.message + '\nTemp Password: ' + (data.data?.admin_temp_pass || ''));
@@ -1622,12 +1768,15 @@ $emailLogs = $db->query("
       document.getElementById('editTenantEmail').value = t.admin_email;
       document.getElementById('editTenantPlan').value = t.plan_id;
       document.getElementById('editTenantMaxMembers').value = t.max_members;
+      document.getElementById('editTenantGpsTier').value = t.radar_tier_slug || (t.max_radar_riders > 0 ? 'custom' : '');
+      document.getElementById('editTenantMaxRadar').value = t.max_radar_riders || 0;
       document.getElementById('editTenantCustomDomain').value = t.custom_domain || '';
       document.getElementById('editTenantStatus').value = t.status;
       document.getElementById('editTenantGrace').value = t.grace_period_days || 14;
       document.getElementById('editTenantModal').style.display = 'flex';
     }
     async function submitEditTenant() {
+      const tierSel = document.getElementById('editTenantGpsTier').value;
       const data = await apiCall({
         action: 'update_tenant',
         tenant_id: parseInt(document.getElementById('editTenantId').value, 10),
@@ -1635,6 +1784,9 @@ $emailLogs = $db->query("
         admin_email: document.getElementById('editTenantEmail').value.trim(),
         plan_id: document.getElementById('editTenantPlan').value,
         max_members: parseInt(document.getElementById('editTenantMaxMembers').value, 10),
+        radar_tier_slug: tierSel === 'custom' ? '' : tierSel,
+        max_radar_riders: parseInt(document.getElementById('editTenantMaxRadar').value || '0', 10),
+        max_radar_riders_override: 1,
         custom_domain: document.getElementById('editTenantCustomDomain').value.trim(),
         status: document.getElementById('editTenantStatus').value,
         grace_period_days: parseInt(document.getElementById('editTenantGrace').value, 10)
@@ -1862,19 +2014,61 @@ $emailLogs = $db->query("
     </div>
   </div>
 
+  <!-- Live GPS Tier CRUD Modal -->
+  <div id="gpsTierModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#151922; border:1px solid rgba(56,189,248,0.4); border-radius:16px; width:100%; max-width:560px; padding:24px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h3 id="gpsModalTitle" style="margin:0; color:#38bdf8; font-family:'Outfit',sans-serif;">Live GPS Tier</h3>
+        <button onclick="document.getElementById('gpsTierModal').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="gpsId" value="0">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Slug</label><input id="gpsSlug" placeholder="gps-20" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Max Live GPS Riders</label><input id="gpsMaxRadar" type="number" min="1" value="20" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Name (EN)</label><input id="gpsNameEn" placeholder="GPS 20 Slots" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Name (EL)</label><input id="gpsNameEl" placeholder="GPS 20 Θέσεις" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Desc (EN)</label><input id="gpsDescEn" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Desc (EL)</label><input id="gpsDescEl" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Monthly EUR</label><input id="gpsMonthlyEur" type="number" step="0.01" min="0" value="18" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Annual EUR</label><input id="gpsAnnualEur" type="number" step="0.01" min="0" value="180" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Sort Order</label><input id="gpsSortOrder" type="number" value="30" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div style="display:flex; align-items:center; padding-top:16px;"><label style="font-size:0.84rem;"><input type="checkbox" id="gpsIsActive" checked> Active &amp; Visible</label></div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn-admin" onclick="document.getElementById('gpsTierModal').style.display='none'">Cancel</button>
+        <button class="btn-admin btn-admin-primary" onclick="saveGpsTierForm()">💾 Save GPS Tier</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Create Customer Club Modal -->
   <div id="createTenantModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#151922; border:1px solid rgba(245,158,11,0.35); border-radius:16px; width:100%; max-width:460px; padding:24px;">
+    <div style="background:#151922; border:1px solid rgba(245,158,11,0.35); border-radius:16px; width:100%; max-width:480px; padding:24px;">
       <h3 style="margin:0 0 14px; color:#f2b134; font-family:'Outfit',sans-serif;">Provision New Customer Club</h3>
       <div style="display:grid; gap:10px; margin-bottom:16px;">
         <div><label style="font-size:0.75rem; color:#94a3b8;">Club Name</label><input id="newTenantName" placeholder="Crete Riders MC" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
         <div><label style="font-size:0.75rem; color:#94a3b8;">Folder Slug (<?= htmlspecialchars(SAAS_ROOT_DOMAIN) ?>/...)</label><input id="newTenantSlug" placeholder="creteriders" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
         <div><label style="font-size:0.75rem; color:#94a3b8;">Admin Email</label><input id="newTenantEmail" type="email" placeholder="captain@creteriders.gr" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:0.75rem; color:#94a3b8;">Member Package</label>
+            <select id="newTenantPlan" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+              <?php foreach ($packages as $pkg): ?>
+                <option value="<?= htmlspecialchars($pkg['slug']) ?>"><?= htmlspecialchars($pkg['name_en']) ?> (€<?= number_format($pkg['monthly_eur'], 0) ?>/mo)</option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem; color:#94a3b8;">Max Members Override (Optional)</label>
+            <input id="newTenantMaxMembers" type="number" min="0" placeholder="Auto from package" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+          </div>
+        </div>
         <div>
-          <label style="font-size:0.75rem; color:#94a3b8;">Package</label>
-          <select id="newTenantPlan" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
-            <?php foreach ($packages as $pkg): ?>
-              <option value="<?= htmlspecialchars($pkg['slug']) ?>"><?= htmlspecialchars($pkg['name_en']) ?> (€<?= number_format($pkg['monthly_eur'], 0) ?>/mo)</option>
+          <label style="font-size:0.75rem; color:#94a3b8;">Live GPS Tier (Operations)</label>
+          <select id="newTenantGpsTier" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+            <option value="">Off (Static GPX Only — €0)</option>
+            <?php foreach ($gpsTiers as $gt): ?>
+              <option value="<?= htmlspecialchars($gt['slug']) ?>"><?= htmlspecialchars($gt['name_en']) ?> (<?= (int)$gt['max_radar_riders'] ?> GPS — +€<?= number_format($gt['monthly_eur'], 0) ?>/mo)</option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -1888,21 +2082,32 @@ $emailLogs = $db->query("
 
   <!-- Edit Customer Modal -->
   <div id="editTenantModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:20px;">
-    <div style="background:#151922; border:1px solid rgba(245,158,11,0.35); border-radius:16px; width:100%; max-width:500px; padding:24px;">
+    <div style="background:#151922; border:1px solid rgba(245,158,11,0.35); border-radius:16px; width:100%; max-width:520px; padding:24px;">
       <h3 style="margin:0 0 14px; color:#f2b134; font-family:'Outfit',sans-serif;">Edit Customer Club</h3>
       <input type="hidden" id="editTenantId">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px;">
         <div><label style="font-size:0.75rem; color:#94a3b8;">Club Name</label><input id="editTenantName" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
         <div><label style="font-size:0.75rem; color:#94a3b8;">Admin Email</label><input id="editTenantEmail" type="email" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
         <div>
-          <label style="font-size:0.75rem; color:#94a3b8;">Package</label>
+          <label style="font-size:0.75rem; color:#94a3b8;">Member Package</label>
           <select id="editTenantPlan" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
             <?php foreach ($packages as $pkg): ?>
               <option value="<?= htmlspecialchars($pkg['slug']) ?>"><?= htmlspecialchars($pkg['name_en']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
-        <div><label style="font-size:0.75rem; color:#94a3b8;">Max Members</label><input id="editTenantMaxMembers" type="number" min="1" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Max Active Members</label><input id="editTenantMaxMembers" type="number" min="1" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Live GPS Tier</label>
+          <select id="editTenantGpsTier" onchange="if(this.value && this.value!=='custom'){var o=this.selectedOptions[0];document.getElementById('editTenantMaxRadar').value=o.dataset.max||'0';}else if(!this.value){document.getElementById('editTenantMaxRadar').value='0';}" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+            <option value="" data-max="0">GPS Off (0 slots)</option>
+            <?php foreach ($gpsTiers as $gt): ?>
+              <option value="<?= htmlspecialchars($gt['slug']) ?>" data-max="<?= (int)$gt['max_radar_riders'] ?>"><?= htmlspecialchars($gt['name_en']) ?> (<?= (int)$gt['max_radar_riders'] ?>)</option>
+            <?php endforeach; ?>
+            <option value="custom">Custom Slot Count</option>
+          </select>
+        </div>
+        <div><label style="font-size:0.75rem; color:#94a3b8;">Max Live GPS Slots</label><input id="editTenantMaxRadar" type="number" min="0" value="0" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;"></div>
         <div>
           <label style="font-size:0.75rem; color:#94a3b8;">Status</label>
           <select id="editTenantStatus" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">

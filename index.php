@@ -21,12 +21,14 @@ require_once __DIR__ . '/saas/catalog.php';
 $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 $isGreek      = (site_lang() === 'el');
 $livePackages = saas_get_packages(true);
-$liveAddons   = saas_get_addons(true);
+$liveGpsTiers = saas_get_gps_tiers(true);
+$memberScale  = saas_get_member_scale_config();
+$liveAddons   = array_values(array_filter(saas_get_addons(true), static fn($a) => $a['module_key'] !== 'radar'));
 
 // Bilingual 8-capability deck payload for interactive stage
 $tacticalCaps = [
     'radar' => [
-        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: LIVE_RADAR (+€15/ΜΗΝΑ)' : 'MODULE: LIVE_RADAR (+€15/MO)',
+        'tag'     => $isGreek ? 'ΥΠΟΣΥΣΤΗΜΑ: LIVE_RADAR (5–30 ΘΕΣΕΙΣ GPS)' : 'MODULE: LIVE_RADAR (5–30 GPS SLOTS)',
         'title'   => $isGreek ? 'Live Ραντάρ Κομβόι & Έλεγχος Απόστασης Ουραγού' : 'Real-Time Convoy Radar & Sweeper Distance Guard',
         'desc'    => $isGreek
             ? 'Παρακολουθήστε Lead Road Captain, Wingmen και Ουραγό σε πραγματικό χρόνο. Αυτόματες ειδοποιήσεις αν η απόσταση του κομβόι ξεπεράσει το όριο ασφαλείας.'
@@ -381,14 +383,15 @@ $tacticalCaps = [
             <div class="slider-top">
               <div>
                 <span style="font-size:0.82rem; color:var(--t-muted);"><?= __('est_members_lbl') ?></span>
-                <strong class="tactical-display" style="font-size:1.45rem; color:var(--t-amber); margin-left:8px;"><span id="tacticalMemberCount">45</span> <?= __('riders_unit') ?></strong>
+                <strong class="tactical-display" style="font-size:1.45rem; color:var(--t-amber); margin-left:8px;"><span id="tacticalMemberCount">150</span> <?= __('riders_unit') ?></strong>
+                <span style="font-size:0.74rem; color:#94a3b8; display:block;"><?= $isGreek ? 'Μετράνε μόνο τα ενεργά μέλη — slider έως ' . number_format($memberScale['max_members']) : 'Counts active members only — slider up to ' . number_format($memberScale['max_members']) ?></span>
               </div>
               <div class="cycle-switch" id="tacticalCycleSwitch">
                 <button type="button" class="cycle-btn active" data-cycle="monthly"><?= __('pricing_monthly') ?></button>
                 <button type="button" class="cycle-btn" data-cycle="annual"><?= __('pricing_annual') ?></button>
               </div>
             </div>
-            <input type="range" min="5" max="250" value="45" id="tacticalMemberSlider" class="member-range">
+            <input type="range" min="50" max="<?= (int)$memberScale['max_members'] ?>" step="50" value="150" id="tacticalMemberSlider" class="member-range">
           </div>
 
           <div class="pack-grid" id="tacticalPackGrid" style="grid-template-columns:repeat(<?= min(6, max(1, count($livePackages))) ?>, 1fr);">
@@ -400,7 +403,7 @@ $tacticalCaps = [
               if (!$defaultPkg && !empty($livePackages)) {
                   $defaultPkg = $livePackages[min(1, count($livePackages) - 1)];
               }
-              $defaultPkgSlug = $defaultPkg['slug'] ?? 'cruiser';
+              $defaultPkgSlug = $defaultPkg['slug'] ?? 'club-150';
 
               foreach ($livePackages as $lp):
                 $lpName = $isGreek ? $lp['name_el'] : $lp['name_en'];
@@ -425,6 +428,55 @@ $tacticalCaps = [
             <?php endforeach; ?>
           </div>
 
+          <!-- Separate Live GPS Radar Tiers (5 / 10 / 15 / 20 / 30) -->
+          <div style="margin:22px 0; background:rgba(56, 189, 248, 0.05); border:1px solid rgba(56, 189, 248, 0.25); border-radius:12px; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h3 class="tactical-display" style="font-size:1.05rem; margin:0; color:#38bdf8;">
+                📡 <?= $isGreek ? 'Επιχειρησιακό / Live GPS Radar (Θέσεις ανά Ημέρα)' : 'Operations / Live GPS Radar (Concurrent Slots)' ?>
+              </h3>
+              <span style="font-size:0.75rem; color:var(--t-muted);">
+                <?= $isGreek ? 'Switch ανά μέλος από admin • Μοιράζεται σε ταυτόχρονες εκδρομές' : 'Admin switch per rider • Shared across same-day rides' ?>
+              </span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px;" id="tacticalGpsGrid">
+              <button type="button"
+                      class="pack-card"
+                      style="padding:10px 8px; text-align:center;"
+                      data-gps-slug=""
+                      data-gps-max="0"
+                      data-gps-price="0"
+                      data-gps-annual="0"
+                      data-gps-name="<?= $isGreek ? 'Χωρίς GPS' : 'GPS Off' ?>">
+                <div class="pack-name" style="font-size:0.85rem;"><?= $isGreek ? 'Χωρίς GPS' : 'GPS Off' ?></div>
+                <div class="pack-price" style="font-size:1rem;">€0</div>
+              </button>
+              <?php
+                $defaultGps = null;
+                foreach ($liveGpsTiers as $gt) {
+                    if ((int)$gt['max_radar_riders'] === 20 || (int)$gt['max_radar_riders'] === 15) {
+                        $defaultGps = $gt;
+                        if ((int)$gt['max_radar_riders'] === 20) break;
+                    }
+                }
+                foreach ($liveGpsTiers as $gt):
+                  $isGpsActive = ($defaultGps && $defaultGps['slug'] === $gt['slug']);
+                  $gPriceStr = rtrim(rtrim(number_format((float)$gt['monthly_eur'], 2, '.', ''), '0'), '.');
+              ?>
+                <button type="button"
+                        class="pack-card <?= $isGpsActive ? 'active' : '' ?>"
+                        style="padding:10px 8px; text-align:center;"
+                        data-gps-slug="<?= htmlspecialchars($gt['slug']) ?>"
+                        data-gps-max="<?= (int)$gt['max_radar_riders'] ?>"
+                        data-gps-price="<?= htmlspecialchars((string)$gt['monthly_eur']) ?>"
+                        data-gps-annual="<?= htmlspecialchars((string)$gt['annual_eur']) ?>"
+                        data-gps-name="<?= (int)$gt['max_radar_riders'] ?> GPS">
+                  <div class="pack-name" style="font-size:0.85rem;"><?= (int)$gt['max_radar_riders'] ?> GPS</div>
+                  <div class="pack-price" style="font-size:1rem;">+€<?= $gPriceStr ?><small>/mo</small></div>
+                </button>
+              <?php endforeach; ?>
+            </div>
+          </div>
+
           <h3 class="tactical-display" style="font-size:1.15rem; margin-bottom:12px;"><?= __('addons_heading') ?></h3>
           <div class="addons-grid" id="tacticalAddonsGrid">
             <?php foreach ($liveAddons as $la):
@@ -434,7 +486,7 @@ $tacticalCaps = [
               if (!$isGreek && stripos($laDesc, 'IRIS') !== false) {
                   $laDesc = 'Automated dues collection, bank transfers & PDF receipts.';
               }
-              $laChecked = in_array($la['module_key'], ['radar', 'treasury'], true);
+              $laChecked = in_array($la['module_key'], ['treasury'], true);
               $laPriceStr = rtrim(rtrim(number_format($la['monthly_eur'], 2, '.', ''), '0'), '.');
             ?>
               <label class="addon-card <?= $laChecked ? 'active' : '' ?>">
@@ -455,7 +507,8 @@ $tacticalCaps = [
           <div class="t-sec-kicker" style="margin-bottom:4px;"><?= __('sum_kicker') ?></div>
           <h3 class="tactical-display" style="font-size:1.25rem; margin-bottom:14px;"><?= __('sum_title') ?></h3>
           <div class="summary-line"><span><?= __('sum_url') ?></span><strong class="tactical-mono" style="color:var(--t-amber);" id="tacticalSumUrl"><?= htmlspecialchars($rootDomain) ?>/creteriders</strong></div>
-          <div class="summary-line"><span><?= __('sum_pack') ?></span><strong id="tacticalSumPack"><?= htmlspecialchars($isGreek ? ($defaultPkg['name_el'] ?? 'Cruiser') : ($defaultPkg['name_en'] ?? 'Cruiser')) ?></strong></div>
+          <div class="summary-line"><span><?= __('sum_pack') ?></span><strong id="tacticalSumPack"><?= htmlspecialchars($isGreek ? ($defaultPkg['name_el'] ?? 'Club 150') : ($defaultPkg['name_en'] ?? 'Club 150')) ?></strong></div>
+          <div class="summary-line"><span>📡 <?= $isGreek ? 'Θέσεις Live GPS' : 'Live GPS Slots' ?></span><strong id="tacticalSumGps" style="color:#38bdf8;"><?= $defaultGps ? ((int)$defaultGps['max_radar_riders'] . ' GPS') : ($isGreek ? 'Χωρίς GPS' : 'GPS Off') ?></strong></div>
           <div class="summary-line"><span><?= __('sum_addons') ?></span><strong id="tacticalSumAddons" style="text-align:right; max-width:170px;"></strong></div>
           <div class="summary-line"><span><?= __('sum_cycle') ?></span><strong id="tacticalSumCycle"><?= __('pricing_monthly') ?></strong></div>
           <div class="summary-line"><span><?= __('sum_gateways_lbl') ?></span><strong style="text-align:right; max-width:170px;"><?= __('sum_gateways_val') ?></strong></div>
@@ -547,10 +600,10 @@ $tacticalCaps = [
             <span style="color:var(--t-green);">SUPERADMIN</span>
           </div>
           <div style="padding:20px;">
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong><?= __('plan_rookie') ?></strong> (<?= __('cap_25_riders') ?>)</span><strong style="color:var(--t-amber);">€19 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong><?= __('plan_cruiser') ?></strong> (<?= __('cap_50_riders') ?>)</span><strong style="color:var(--t-amber);">€39 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Chapter 100</strong></span><strong style="color:var(--t-green);">€69 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
-            <div class="mini-row"><span><?= $isGreek ? 'Πρόσθετο' : 'Add-On' ?>: <strong><?= __('cap_tab_radar_t') ?></strong></span><strong>+€15 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 50</strong> (50 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-amber);">€15 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 150</strong> (150 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-amber);">€25 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Πακέτο' : 'Tier' ?>: <strong>Club 300</strong> (300 <?= __('riders_unit') ?>)</span><strong style="color:var(--t-green);">€39 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
+            <div class="mini-row"><span><?= $isGreek ? 'Επιχειρησιακό' : 'Operations' ?>: <strong>Live GPS (5–30 <?= $isGreek ? 'θέσεις' : 'slots' ?>)</strong></span><strong>+€6–€25 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
             <div class="mini-row"><span><?= $isGreek ? 'Πρόσθετο' : 'Add-On' ?>: <strong><?= __('cap_tab_treasury_t') ?></strong></span><strong>+€10 / <?= $isGreek ? 'μήνα' : 'mo' ?></strong></div>
             <div style="margin-top:14px; display:flex; gap:10px;">
               <a href="admin/login.php" class="btn btn-primary btn-sm" target="_blank"><?= __('btn_officer_portal') ?></a>
@@ -619,20 +672,32 @@ $tacticalCaps = [
       });
 
       // 2. Configurator + Sync with Global Checkout Modal & customStackState
+      const scaleCfg = <?= json_encode($memberScale) ?>;
       const activeCard = document.querySelector('#tacticalPackGrid .pack-card.active') || document.querySelector('#tacticalPackGrid .pack-card');
+      const activeGps = document.querySelector('#tacticalGpsGrid .pack-card.active') || document.querySelector('#tacticalGpsGrid .pack-card');
       const cfg = {
         slug: 'creteriders',
-        pack: activeCard ? activeCard.dataset.pack : 'cruiser',
-        packName: activeCard ? activeCard.dataset.name : <?= json_encode(__('plan_cruiser')) ?>,
-        cap: activeCard ? activeCard.dataset.cap : <?= json_encode(__('cap_50_riders')) ?>,
-        base: activeCard ? Number(activeCard.dataset.price) : 39,
-        annualBase: activeCard ? Number(activeCard.dataset.annual) : 390,
+        pack: activeCard ? activeCard.dataset.pack : 'club-150',
+        packName: activeCard ? activeCard.dataset.name : 'Club 150',
+        cap: activeCard ? activeCard.dataset.cap : 'Up to 150',
+        maxMembers: activeCard ? Number(activeCard.dataset.maxMembers) : 150,
+        base: activeCard ? Number(activeCard.dataset.price) : 25,
+        annualBase: activeCard ? Number(activeCard.dataset.annual) : 250,
+        radarTier: activeGps ? (activeGps.dataset.gpsSlug || '') : '',
+        gpsMax: activeGps ? Number(activeGps.dataset.gpsMax || 0) : 0,
+        gpsPrice: activeGps ? Number(activeGps.dataset.gpsPrice || 0) : 0,
+        gpsAnnual: activeGps ? Number(activeGps.dataset.gpsAnnual || 0) : 0,
+        gpsName: activeGps ? (activeGps.dataset.gpsName || 'GPS Off') : 'GPS Off',
         cycle: 'monthly'
       };
 
       function syncToModalState() {
         const launchBtn = document.getElementById('tacticalLaunchBtn');
-        if (launchBtn) launchBtn.dataset.plan = cfg.pack;
+        if (launchBtn) {
+          launchBtn.dataset.plan = cfg.pack;
+          launchBtn.dataset.maxMembers = String(cfg.maxMembers);
+          launchBtn.dataset.radarTier = cfg.radarTier;
+        }
 
         const cycleSelect = document.getElementById('modalCycleSelect');
         if (cycleSelect) cycleSelect.value = cfg.cycle;
@@ -642,10 +707,15 @@ $tacticalCaps = [
 
         if (typeof customStackState !== 'undefined' && customStackState.modules) {
           customStackState.basePlan = cfg.pack;
+          customStackState.maxMembers = cfg.maxMembers;
+          customStackState.radarTier = cfg.radarTier;
           customStackState.modules.clear();
           document.querySelectorAll('#tacticalAddonsGrid input:checked').forEach(inp => {
             if (inp.dataset.mod) customStackState.modules.add(inp.dataset.mod);
           });
+          if (cfg.gpsMax > 0) {
+            customStackState.modules.add('live_radar');
+          }
         }
       }
 
@@ -653,9 +723,8 @@ $tacticalCaps = [
         const addonEls = Array.from(document.querySelectorAll('#tacticalAddonsGrid input:checked'));
         const addonNames = addonEls.map(i => i.dataset.addon);
         const addonSum = addonEls.reduce((s, i) => s + Number(i.dataset.price), 0);
-        const isFree = cfg.base <= 0;
-        const monthly = isFree ? 0 : cfg.base + addonSum;
-        const annualMonthlyEq = isFree ? 0 : Math.round(((cfg.annualBase || cfg.base * 10) + addonSum * 10) / 12);
+        const monthly = cfg.base + cfg.gpsPrice + addonSum;
+        const annualMonthlyEq = Math.round(((cfg.annualBase || cfg.base * 10) + (cfg.gpsAnnual || cfg.gpsPrice * 10) + addonSum * 10) / 12);
         const shown = cfg.cycle === 'annual' ? annualMonthlyEq : monthly;
 
         const feedback = document.getElementById('checkerFeedback');
@@ -672,7 +741,9 @@ $tacticalCaps = [
         if (loginUrl) loginUrl.textContent = `${rootDomain}/${cfg.slug}`;
 
         document.getElementById('tacticalSumPack').textContent = `${cfg.packName} (${cfg.cap})`;
-        document.getElementById('tacticalSumAddons').textContent = (isFree || !addonNames.length) ? coreOnlyLbl : addonNames.join(', ');
+        const sumGps = document.getElementById('tacticalSumGps');
+        if (sumGps) sumGps.textContent = cfg.gpsMax > 0 ? `${cfg.gpsName} (+€${cfg.gpsPrice}/mo)` : cfg.gpsName;
+        document.getElementById('tacticalSumAddons').textContent = !addonNames.length ? coreOnlyLbl : addonNames.join(', ');
         document.getElementById('tacticalSumCycle').textContent = cfg.cycle === 'annual' ? annualLbl : monthlyLbl;
         document.getElementById('tacticalSumTotal').innerHTML = `€${shown}<small style="font-size:0.85rem; color:var(--t-muted);">/mo</small>`;
 
@@ -687,34 +758,69 @@ $tacticalCaps = [
         });
       }
 
-      function selectPack(key) {
+      function selectPack(key, overrideMaxMembers = 0) {
         document.querySelectorAll('#tacticalPackGrid .pack-card').forEach(c => {
           const match = c.dataset.pack === key;
           c.classList.toggle('active', match);
           if (match) {
             cfg.pack = key;
             cfg.packName = c.dataset.name;
-            cfg.cap = c.dataset.cap;
             cfg.base = Number(c.dataset.price);
             cfg.annualBase = Number(c.dataset.annual);
+            cfg.maxMembers = Number(c.dataset.maxMembers);
+            cfg.cap = c.dataset.cap;
+
+            if (scaleCfg.enabled && overrideMaxMembers > Number(scaleCfg.min_members)) {
+              const clamped = Math.min(Number(scaleCfg.max_members), Math.max(Number(scaleCfg.min_members), overrideMaxMembers));
+              const steps = Math.ceil(Math.max(0, clamped - Number(scaleCfg.min_members)) / Math.max(1, Number(scaleCfg.step_members)));
+              const effMax = Math.min(Number(scaleCfg.max_members), Number(scaleCfg.min_members) + (steps * Number(scaleCfg.step_members)));
+              if (steps > 0) {
+                cfg.maxMembers = effMax;
+                cfg.cap = `${effMax.toLocaleString()} <?= __('riders_unit') ?>`;
+                cfg.base += steps * Number(scaleCfg.step_monthly_eur);
+                cfg.annualBase += steps * Number(scaleCfg.step_monthly_eur) * 10;
+              }
+            }
           }
         });
         renderTacticalSummary();
       }
 
       document.querySelectorAll('#tacticalPackGrid .pack-card').forEach(c => {
-        c.addEventListener('click', () => selectPack(c.dataset.pack));
+        c.addEventListener('click', () => {
+          const sl = document.getElementById('tacticalMemberSlider');
+          const m = Number(c.dataset.maxMembers || 150);
+          if (sl) sl.value = String(m);
+          const cnt = document.getElementById('tacticalMemberCount');
+          if (cnt) cnt.textContent = m.toLocaleString();
+          selectPack(c.dataset.pack, 0);
+        });
+      });
+
+      document.querySelectorAll('#tacticalGpsGrid .pack-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#tacticalGpsGrid .pack-card').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cfg.radarTier = btn.dataset.gpsSlug || '';
+          cfg.gpsMax = Number(btn.dataset.gpsMax || 0);
+          cfg.gpsPrice = Number(btn.dataset.gpsPrice || 0);
+          cfg.gpsAnnual = Number(btn.dataset.gpsAnnual || 0);
+          cfg.gpsName = btn.dataset.gpsName || 'GPS Off';
+          renderTacticalSummary();
+        });
       });
 
       const slider = document.getElementById('tacticalMemberSlider');
       if (slider) {
         slider.addEventListener('input', e => {
           const v = Number(e.target.value);
-          document.getElementById('tacticalMemberCount').textContent = v;
+          document.getElementById('tacticalMemberCount').textContent = v.toLocaleString();
           const cards = Array.from(document.querySelectorAll('#tacticalPackGrid .pack-card'))
             .sort((a, b) => Number(a.dataset.maxMembers) - Number(b.dataset.maxMembers));
-          const chosen = cards.find(c => Number(c.dataset.maxMembers) >= v) || cards[cards.length - 1];
-          if (chosen) selectPack(chosen.dataset.pack);
+          const chosen = (scaleCfg.enabled && v > Number(scaleCfg.min_members))
+            ? (cards.find(c => c.dataset.pack === scaleCfg.base_slug) || cards[cards.length - 1])
+            : (cards.find(c => Number(c.dataset.maxMembers) >= v) || cards[cards.length - 1]);
+          if (chosen) selectPack(chosen.dataset.pack, v);
         });
       }
 

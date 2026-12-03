@@ -140,6 +140,8 @@ class EasyRideTenantRouter {
             'admin_email'          => $tenant['admin_email'],
             'plan_id'              => $tenant['plan_id'],
             'max_members'          => (int)$tenant['max_members'],
+            'max_radar_riders'     => (int)($tenant['max_radar_riders'] ?? 0),
+            'radar_tier_slug'      => (string)($tenant['radar_tier_slug'] ?? ''),
             'modules'              => $activeModules,
             'status'               => $tenant['status'],
             'grace_days_remaining' => $graceDaysRemaining,

@@ -11,8 +11,8 @@ if (!defined('VOLUNTEEROPS')) {
 
 // Application
 define('APP_NAME', 'EasyRide');
-define('APP_VERSION', '3.103.0');
-define('DB_SCHEMA_VERSION', 99);
+define('APP_VERSION', '3.104.0');
+define('DB_SCHEMA_VERSION', 100);
 
 // Load SaaS Multi-Tenant Bridge if hosted inside EasyRide Clubs SaaS
 if (PHP_SAPI !== 'cli' && file_exists(__DIR__ . '/../saas/easyride_bridge.php')) {
