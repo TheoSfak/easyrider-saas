@@ -96,7 +96,7 @@ if (isPost()) {
                         'image/webp', 'application/msword',
                         'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
         $allowedExt  = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'doc', 'docx'];
-        $destDir     = __DIR__ . '/uploads/member-docs/';
+        $destDir     = appUploadPath('member-docs/');
         if (!is_dir($destDir)) mkdir($destDir, 0755, true);
         $uploadedCount = 0;
         $errors        = [];
@@ -153,7 +153,7 @@ if (isPost()) {
         $docId = (int) post('doc_id');
         $doc   = dbFetchOne("SELECT * FROM member_documents WHERE id = ? AND user_id = ?", [$docId, $id]);
         if ($doc) {
-            $filePath = __DIR__ . '/uploads/member-docs/' . $doc['stored_name'];
+            $filePath = appUploadPath('member-docs/') . $doc['stored_name'];
             if (file_exists($filePath)) unlink($filePath);
             dbExecute("DELETE FROM member_documents WHERE id = ?", [$docId]);
             logAudit('delete_document', 'member_documents', $docId, $doc['label']);
@@ -194,7 +194,7 @@ if (isPost()) {
                     $dst = imagecreatetruecolor(250, 250);
                     imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, 250, 250, $cropSize, $cropSize);
                     $filename = $id . '.jpg';
-                    $savePath = __DIR__ . '/uploads/avatars/' . $filename;
+                    $savePath = appUploadPath('avatars/') . $filename;
                     $avatarDir = dirname($savePath);
                     if (!is_dir($avatarDir)) {
                         mkdir($avatarDir, 0755, true);
@@ -210,7 +210,7 @@ if (isPost()) {
                 }
             }
         } elseif (post('delete_photo') === '1') {
-            $oldFile = __DIR__ . '/uploads/avatars/' . $id . '.jpg';
+            $oldFile = appUploadPath('avatars/') . $id . '.jpg';
             if (file_exists($oldFile)) unlink($oldFile);
             dbExecute("UPDATE users SET profile_photo = NULL, updated_at = NOW() WHERE id = ?", [$id]);
             logAudit('delete_photo', 'users', $id);
@@ -458,7 +458,7 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex align-items-center gap-3">
         <?php
         $vpPhoto = $member['profile_photo'] ?? null;
-        $vpPhotoExists = $vpPhoto && file_exists(__DIR__ . '/uploads/avatars/' . $vpPhoto);
+        $vpPhotoExists = $vpPhoto && file_exists(appUploadPath('avatars/') . $vpPhoto);
         ?>
         <?php if ($vpPhotoExists): ?>
             <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($vpPhoto) ?>?t=<?= time() ?>" class="hero-avatar" alt="">
@@ -864,7 +864,7 @@ include __DIR__ . '/includes/header.php';
             <div class="card-body text-center">
                 <?php
                 $memberPhoto = $member['profile_photo'] ?? null;
-                $photoExists = $memberPhoto && file_exists(__DIR__ . '/uploads/avatars/' . $memberPhoto);
+                $photoExists = $memberPhoto && file_exists(appUploadPath('avatars/') . $memberPhoto);
                 ?>
                 <?php if ($photoExists): ?>
                     <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($memberPhoto) ?>?t=<?= time() ?>"

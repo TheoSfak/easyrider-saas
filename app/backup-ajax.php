@@ -108,7 +108,7 @@ function handleInit(): void
     }
 
     // Collect uploads file paths (respecting skip_folders)
-    $uploadsDir    = __DIR__ . '/uploads';
+    $uploadsDir    = rtrim(appUploadPath(), '/\\');
     $uploadsPrefix = realpath($uploadsDir) . DIRECTORY_SEPARATOR;
     $fileList      = [];
     if (is_dir($uploadsDir)) {
@@ -276,7 +276,7 @@ function handleCopyBatch(): void
     $fileList = $state['file_list'] ?? [];
     $batch    = array_slice($fileList, $offset, $batchSize);
 
-    $uploadsBase = realpath(__DIR__ . '/uploads');
+    $uploadsBase = realpath(rtrim(appUploadPath(), '/\\'));
     foreach ($batch as $srcFile) {
         $srcReal  = realpath($srcFile);
         // Security: ensure source file is inside uploads/

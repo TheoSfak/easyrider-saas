@@ -252,6 +252,42 @@ if (basename(__FILE__) === basename($_SERVER['SCRIPT_FILENAME'] ?? '')) {
         exit;
     }
 
+    // Verify PayPal webhook signature outside localhost dev
+    $webhookId = trim((string)get_saas_setting('paypal_webhook_id', ''));
+    $hasLivePayPal = saas_paypal_has_live_creds() && $webhookId !== '';
+    if ($hasLivePayPal) {
+        $verifyBody = [
+            'transmission_id'   => $_SERVER['HTTP_PAYPAL_TRANSMISSION_ID'] ?? '',
+            'transmission_time' => $_SERVER['HTTP_PAYPAL_TRANSMISSION_TIME'] ?? '',
+            'cert_url'          => $_SERVER['HTTP_PAYPAL_CERT_URL'] ?? '',
+            'auth_algo'         => $_SERVER['HTTP_PAYPAL_AUTH_ALGO'] ?? '',
+            'transmission_sig'  => $_SERVER['HTTP_PAYPAL_TRANSMISSION_SIG'] ?? '',
+            'webhook_id'        => $webhookId,
+            'webhook_event'     => $event,
+        ];
+        if ($verifyBody['transmission_sig'] === '' || $verifyBody['transmission_id'] === '') {
+            http_response_code(401);
+            echo json_encode(['error' => 'Missing PayPal webhook signature headers.']);
+            exit;
+        }
+        try {
+            $vRes = saas_paypal_api('POST', '/v1/notifications/verify-webhook-signature', $verifyBody);
+            if (($vRes['json']['verification_status'] ?? '') !== 'SUCCESS') {
+                http_response_code(401);
+                echo json_encode(['error' => 'Invalid PayPal webhook signature.']);
+                exit;
+            }
+        } catch (Throwable $e) {
+            http_response_code(401);
+            echo json_encode(['error' => 'PayPal webhook verification failed: ' . $e->getMessage()]);
+            exit;
+        }
+    } elseif (!saas_is_local_dev()) {
+        http_response_code(403);
+        echo json_encode(['error' => 'PayPal webhook verification is not configured on this server.']);
+        exit;
+    }
+
     try {
         $result = PayPalWebhookHandler::handleEvent($event);
         echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);

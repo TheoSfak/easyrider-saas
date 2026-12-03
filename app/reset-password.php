@@ -92,7 +92,7 @@ $appLogo = getSetting('app_logo', '');
 <div class="py-4 w-100 d-flex justify-content-center">
 <div class="card-auth">
     <div class="card-header-auth">
-        <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
+        <?php if (!empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo))): ?>
             <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height:55px;margin-bottom:8px"><br>
         <?php endif; ?>
         <h4 class="mb-0"><i class="bi bi-shield-lock me-2"></i><?= _t('New Password', 'Νέος Κωδικός') ?></h4>

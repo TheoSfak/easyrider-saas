@@ -151,7 +151,7 @@ if ($linkValid && isPost()) {
 <div class="py-4 w-100 d-flex justify-content-center">
 <div class="join-card">
     <div class="join-header">
-        <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
+        <?php if (!empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo))): ?>
             <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height: 60px; margin-bottom: 10px;">
         <?php endif; ?>
         <h2><i class="bi bi-signpost-2 me-2"></i><?= _t('Guest Join', 'Συμμετοχή Φίλου') ?></h2>

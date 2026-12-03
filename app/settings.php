@@ -18,7 +18,7 @@ $rows = dbFetchAll("SELECT setting_key, setting_value FROM settings");
 foreach ($rows as $row) {
     $settings[$row['setting_key']] = $row['setting_value'];
 }
-$inventoryEnabled = ($settings['inventory_nav_enabled'] ?? '0') === '1';
+$inventoryEnabled = (!function_exists('easyride_has_module') || easyride_has_module('inventory')) && (($settings['inventory_nav_enabled'] ?? '0') === '1');
 
 // Defaults
 $defaults = [
@@ -146,11 +146,11 @@ function runHealthChecks() {
     // ── 2. FILE SYSTEM ──
     $fs = [];
     $dirs = [
-        'uploads' => __DIR__ . '/uploads',
-        'uploads/logos' => __DIR__ . '/uploads/logos',
-        'uploads/documents' => __DIR__ . '/uploads/documents',
-        'uploads/photos' => __DIR__ . '/uploads/photos',
-        'uploads/profile_photos' => __DIR__ . '/uploads/profile_photos',
+        'uploads' => rtrim(appUploadPath(), '/\\'),
+        'uploads/logos' => rtrim(appUploadPath('logos'), '/\\'),
+        'uploads/documents' => rtrim(appUploadPath('documents'), '/\\'),
+        'uploads/photos' => rtrim(appUploadPath('photos'), '/\\'),
+        'uploads/profile_photos' => rtrim(appUploadPath('profile_photos'), '/\\'),
         'exports' => __DIR__ . '/exports',
     ];
     $missingDirs = 0;
@@ -454,7 +454,7 @@ if (isPost()) {
             }
             
             // Create logos directory if it doesn't exist
-            $uploadDir = __DIR__ . '/uploads/logos/';
+            $uploadDir = appUploadPath('logos/');
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
@@ -492,7 +492,7 @@ if (isPost()) {
         
         // Handle logo deletion
         if (post('delete_logo') === '1') {
-            $uploadDir = __DIR__ . '/uploads/logos/';
+            $uploadDir = appUploadPath('logos/');
             $oldLogo = $settings['app_logo'] ?? '';
             if (!empty($oldLogo) && file_exists($uploadDir . $oldLogo)) {
                 unlink($uploadDir . $oldLogo);
@@ -628,7 +628,7 @@ if (isPost()) {
         setFlash('success', _t('Ride Control settings saved.', 'Οι ρυθμίσεις Ride Control αποθηκεύτηκαν.'));
         redirect('settings.php?tab=ride');
 
-    } elseif ($action === 'save_inventory') {
+    } elseif ($action === 'save_inventory' && $inventoryEnabled) {
         // Save inventory settings
         $invFields = ['inventory_overdue_days', 'inventory_barcode_prefix', 'inventory_require_location', 'inventory_require_notes'];
         
@@ -798,11 +798,11 @@ if (isPost()) {
 
     } elseif ($action === 'health_fix_dirs') {
         $dirs = [
-            __DIR__ . '/uploads',
-            __DIR__ . '/uploads/logos',
-            __DIR__ . '/uploads/documents',
-            __DIR__ . '/uploads/photos',
-            __DIR__ . '/uploads/profile_photos',
+            rtrim(appUploadPath(), '/\\'),
+            rtrim(appUploadPath('logos'), '/\\'),
+            rtrim(appUploadPath('documents'), '/\\'),
+            rtrim(appUploadPath('photos'), '/\\'),
+            rtrim(appUploadPath('profile_photos'), '/\\'),
             __DIR__ . '/exports',
         ];
         $created = 0;
@@ -1075,7 +1075,7 @@ include __DIR__ . '/includes/header.php';
                     <!-- Logo Upload -->
                     <div class="mb-3">
                         <label class="form-label"><?= _t('Logo', 'Λογότυπο') ?></label>
-                        <?php if (!empty($settings['app_logo']) && file_exists(__DIR__ . '/uploads/logos/' . $settings['app_logo'])): ?>
+                        <?php if (!empty($settings['app_logo']) && file_exists(appUploadPath('logos/') . $settings['app_logo'])): ?>
                             <div class="mb-2 p-3 bg-light rounded d-flex align-items-center">
                                 <img src="uploads/logos/<?= h($settings['app_logo']) ?>" alt="Logo" style="max-height: 50px; max-width: 150px;" class="me-3">
                                 <div>
@@ -1262,21 +1262,21 @@ include __DIR__ . '/includes/header.php';
                     <p class="small text-muted mb-2"><?= _t('Add the following commands to crontab (<code>crontab -e</code>). Adjust the path for your server:', 'Προσθέστε τις παρακάτω εντολές στο crontab (<code>crontab -e</code>). Αλλάξτε το path ανάλογα με τον server σας:') ?></p>
                     <div class="bg-dark text-light p-3 rounded small" style="font-family: monospace; white-space: pre-wrap;">
 # <?= _t('Daily tasks (08:00)', 'Καθημερινές εργασίες (08:00)') ?>
-0 8 * * * /usr/bin/php /home/USERNAME/public_html/easyride/cron_daily.php
+0 8 * * * /usr/bin/php /path/to/easyride-saas/app/cron_daily.php
 
 # <?= _t('Participation round / ride reminders (every 6 hours)', 'Υπενθυμίσεις Κύκλων Συμμετοχών / διαδρομών (κάθε 6 ώρες)') ?>
-0 */6 * * * /usr/bin/php /home/USERNAME/public_html/easyride/cron_shift_reminders.php
+0 */6 * * * /usr/bin/php /path/to/easyride-saas/app/cron_shift_reminders.php
 
 # <?= _t('Rides without enough participants (09:00)', 'Δράσεις χωρίς αρκετά μέλη (09:00)') ?>
-0 9 * * * /usr/bin/php /home/USERNAME/public_html/easyride/cron_incomplete_missions.php
+0 9 * * * /usr/bin/php /path/to/easyride-saas/app/cron_incomplete_missions.php
 
 # <?= _t('Task reminders (every 6 hours)', 'Υπενθυμίσεις εργασιών (κάθε 6 ώρες)') ?>
-0 */6 * * * /usr/bin/php /home/USERNAME/public_html/easyride/cron_task_reminders.php
+0 */6 * * * /usr/bin/php /path/to/easyride-saas/app/cron_task_reminders.php
 
 # <?= _t('Subscription expiry alerts (08:30)', 'Ειδοποιήσεις λήξης συνδρομών (08:30)') ?>
-30 8 * * * /usr/bin/php /home/USERNAME/public_html/easyride/cron_citizen_cert_expiry.php</div>
+30 8 * * * /usr/bin/php /path/to/easyride-saas/app/cron_citizen_cert_expiry.php</div>
                     <small class="text-muted mt-2 d-block">
-                        <i class="bi bi-info-circle me-1"></i><?= _t('Replace <code>USERNAME</code> with your hosting username and <code>/home/USERNAME/public_html/easyride/</code> with the full installation path.', 'Αντικαταστήστε <code>USERNAME</code> με το username του hosting σας και <code>/home/USERNAME/public_html/easyride/</code> με το πλήρες path εγκατάστασης.') ?>
+                        <i class="bi bi-info-circle me-1"></i><?= _t('Replace <code>/path/to/easyride-saas</code> with the full installation path on your server.', 'Αντικαταστήστε <code>/path/to/easyride-saas</code> με το πλήρες path εγκατάστασης στον server σας.') ?>
                     </small>
                 </div>
             </div>
@@ -2080,7 +2080,7 @@ unset($_SESSION['cron_results'], $_SESSION['cron_elapsed']);
                     <?= _t('For daily automatic execution, configure in Windows Task Scheduler:', 'Για καθημερινή αυτόματη εκτέλεση, ρυθμίστε στο Windows Task Scheduler:') ?>
                 </p>
                 <div class="bg-dark text-light p-2 rounded mb-3" style="font-size: 12px;">
-                    <code class="text-light">php C:\xampp\htdocs\easyride\cron_daily.php</code>
+                    <code class="text-light">php C:\xampp\htdocs\easyride-saas\app\cron_daily.php</code>
                 </div>
 
                 <h6><?= _t('Related settings', 'Σχετικές ρυθμίσεις') ?></h6>

@@ -813,12 +813,12 @@ function isRideLiveStarted(array $mission, ?array $participation = null): bool {
 }
 
 function canAccessRideMission(array $mission, array $user): bool {
-    if (isRideController($mission, $user)) {
-        return true;
-    }
-
     if (function_exists('easyride_has_module') && !easyride_has_module('live_radar')) {
         return false;
+    }
+
+    if (isRideController($mission, $user)) {
+        return true;
     }
 
     $participation = getRideParticipation((int)$mission['id'], (int)$user['id']);
@@ -1734,7 +1734,7 @@ function buildRideGpsReportStats(array $mission): array {
         $maxAbsoluteLeanDegrees = empty($absLeanSamples) ? null : (int)round(max($absLeanSamples));
         $avgLeanDegrees = empty($absLeanSamples) ? null : (int)round(array_sum($absLeanSamples) / count($absLeanSamples));
         $minAbsoluteLeanDegrees = empty($absLeanSamples) ? null : (int)round(min($absLeanSamples));
-        $photoUrl = ($data['photo'] && file_exists(__DIR__ . '/../uploads/avatars/' . $data['photo']))
+        $photoUrl = ($data['photo'] && file_exists(appUploadPath('avatars/' . $data['photo'])))
             ? BASE_URL . '/uploads/avatars/' . $data['photo']
             : null;
 

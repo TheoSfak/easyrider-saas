@@ -60,6 +60,10 @@ function pwaIconLoadSource(string $path): ?\GdImage {
  * handler or a CLI script) can degrade gracefully instead of crashing.
  */
 function regeneratePwaIconsFromImage(string $sourcePath): bool {
+    if (defined('EASYRIDE_SAAS_TENANT')) {
+        // Multi-tenant SaaS: never overwrite shared app/assets/icons across clubs
+        return true;
+    }
     $source = pwaIconLoadSource($sourcePath);
     if (!$source) {
         return false;

@@ -88,6 +88,33 @@ class EasyRideProvisioner {
         $rootDb   = get_saas_root_db();
         saas_ensure_catalog_tables($masterDb);
 
+        // Prevent overwriting an existing active club & resetting its Road Captain password on duplicate replay
+        $allowOverwrite = !empty($params['allow_overwrite']);
+        $existingStmt = $masterDb->prepare("SELECT * FROM `saas_tenants` WHERE `slug` = ? LIMIT 1");
+        $existingStmt->execute([$slug]);
+        $existingTenant = $existingStmt->fetch();
+        if ($existingTenant && !$allowOverwrite) {
+            $existingMods = json_decode((string)($existingTenant['modules'] ?? '[]'), true) ?: ['core'];
+            return [
+                'status'              => 'success',
+                'already_provisioned' => true,
+                'tenant_id'           => (int)$existingTenant['id'],
+                'slug'                => $existingTenant['slug'],
+                'url'                 => saas_club_full_url($existingTenant['slug']),
+                'club_name'           => $existingTenant['club_name'],
+                'plan_id'             => $existingTenant['plan_id'],
+                'max_members'         => (int)$existingTenant['max_members'],
+                'max_radar_riders'    => (int)($existingTenant['max_radar_riders'] ?? 0),
+                'radar_tier_slug'     => (string)($existingTenant['radar_tier_slug'] ?? ''),
+                'modules'             => $existingMods,
+                'db_name'             => $existingTenant['db_name'],
+                'admin_email'         => $existingTenant['admin_email'],
+                'admin_temp_pass'     => '(existing account preserved)',
+                'provisioned_at'      => $existingTenant['created_at'] ?? date('Y-m-d H:i:s'),
+                'logs'                => ["[1/5] Tenant '{$slug}' already provisioned; preserved existing DB & credentials."]
+            ];
+        }
+
         // 1. Register in Master Registry
         $logs[] = "[1/5] Registering tenant in saas_master: " . saas_club_display_url($slug) . " (Plan: {$planId}, Members: {$maxMembers}, GPS: {$maxRadarRiders})";
         $stmt = $masterDb->prepare("
@@ -184,8 +211,8 @@ class EasyRideProvisioner {
             );
 
             $schemaSql = file_get_contents($templatePath);
-            // Strip DELIMITER trigger blocks cleanly
-            $schemaSql = preg_replace('/DELIMITER\s+\$\$.*?DELIMITER\s+;/s', '', $schemaSql);
+            // Strip DELIMITER trigger blocks cleanly (supports both ;; and $$ delimiters)
+            $schemaSql = preg_replace('/DELIMITER\s+(?:;;|\$\$).*?DELIMITER\s*;/si', '', $schemaSql) ?: $schemaSql;
 
             // Split SQL statements respecting string literals and comments
             $statements = self::splitSqlStatements($schemaSql);
@@ -194,9 +221,10 @@ class EasyRideProvisioner {
             $executed = 0;
 
             foreach ($statements as $stmtSql) {
-                if (strlen($stmtSql) > 5) {
+                $trimmedStmt = trim($stmtSql);
+                if (strlen($trimmedStmt) > 5 && stripos($trimmedStmt, 'DELIMITER') !== 0) {
                     try {
-                        $tenantPdo->exec($stmtSql);
+                        $tenantPdo->exec($trimmedStmt);
                         $executed++;
                     } catch (PDOException $e) {
                         if (strpos($e->getMessage(), 'already exists') === false &&
@@ -209,12 +237,12 @@ class EasyRideProvisioner {
             $tenantPdo->exec("SET FOREIGN_KEY_CHECKS = 1");
             $logs[] = "    -> Imported {$executed} base schema statements into `{$dbName}`";
 
-            // 4. Create Initial Road Captain Admin User in tenant DB
+            // 4. Create Initial Road Captain Admin User in tenant DB (marked email-verified)
             $passwordHash = password_hash($tempPassword, PASSWORD_BCRYPT);
             try {
                 $userStmt = $tenantPdo->prepare("
-                    INSERT INTO `users` (`name`, `email`, `password`, `role`, `member_type`)
-                    VALUES (:name, :email, :pass, 'SYSTEM_ADMIN', 'RESCUER')
+                    INSERT INTO `users` (`name`, `email`, `password`, `role`, `member_type`, `email_verified_at`)
+                    VALUES (:name, :email, :pass, 'SYSTEM_ADMIN', 'RESCUER', NOW())
                     ON DUPLICATE KEY UPDATE `password` = VALUES(`password`)
                 ");
                 $userStmt->execute([
@@ -227,16 +255,31 @@ class EasyRideProvisioner {
                 $logs[] = "[4/5] Note: Admin user creation deferred ({$e->getMessage()})";
             }
 
-            // 4b. Seed Tenant Club Name in `settings`
+            // 4b. Seed Tenant Club Name & Module Navigation Flags in `settings`
             try {
                 $setStmt = $tenantPdo->prepare("
                     INSERT INTO `settings` (`setting_key`, `setting_value`)
-                    VALUES ('app_name', :app_name)
+                    VALUES (:k, :v)
                     ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
                 ");
-                $setStmt->execute([':app_name' => $clubName]);
+                $seedSettings = [
+                    'app_name'              => $clubName,
+                    'inventory_nav_enabled' => in_array('inventory', $modules, true) ? '1' : '0',
+                    'training_nav_enabled'  => in_array('academy', $modules, true) ? '1' : '0',
+                ];
+                foreach ($seedSettings as $sk => $sv) {
+                    $setStmt->execute([':k' => $sk, ':v' => $sv]);
+                }
             } catch (Exception $e) {
                 // Ignore if settings table differs
+            }
+
+            // 4c. Ensure isolated tenant upload subdirectories exist
+            $tenantUploadRoot = dirname(__DIR__) . '/app/uploads/tenants/' . $slug . '/';
+            foreach (['', 'logos/', 'documents/', 'photos/', 'profile_photos/', 'training/materials/'] as $subDir) {
+                if (!is_dir($tenantUploadRoot . $subDir)) {
+                    @mkdir($tenantUploadRoot . $subDir, 0755, true);
+                }
             }
         } else {
             $logs[] = "[3/5] Warning: Schema template not found at {$templatePath}; skipped table imports.";

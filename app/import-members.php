@@ -99,14 +99,14 @@ include __DIR__ . '/includes/header.php';
                             <i class="bi bi-info-circle"></i>
                             <?= _t(
                                 '<strong>File format:</strong> CSV with headers (required: <strong>Name, Email, Department ID, Role</strong>).<br>'
-                                . 'Optional: Phone, ID Card, AMKA, Driving License, Vehicle Plate, Club Registry No., Member Type, Address, City, Postal Code, Emergency Contact, Emergency Phone, Blood Type, Bio, Medical Notes, Avail. Weekdays, Avail. Weekends, Avail. Nights, Has Driving License, Has First Aid.<br>'
-                                . '<strong>Member Type:</strong> MEMBER / TRAINEE_RESCUER / RESCUER<br>'
-                                . '<strong>Role:</strong> MEMBER / SHIFT_LEADER / DEPARTMENT_ADMIN / SYSTEM_ADMIN<br>'
+                                . 'Optional: Phone, ID Card, Driving License, Vehicle Plate, Club Registry No., Member Type, Address, City, Postal Code, Emergency Contact, Emergency Phone, Blood Type, Bio, Medical Notes, Avail. Weekdays, Avail. Weekends, Avail. Nights, Has Driving License, Has First Aid.<br>'
+                                . '<strong>Member Type:</strong> MEMBER (default)<br>'
+                                . '<strong>Role:</strong> MEMBER / SYSTEM_ADMIN<br>'
                                 . '<strong>Boolean fields:</strong> Yes = 1, No = 0',
                                 '<strong>Μορφή αρχείου:</strong> CSV με headers (υποχρεωτικά: <strong>Όνομα, Email, Τμήμα ID, Ρόλος</strong>).<br>'
-                                . 'Προαιρετικά: Τηλέφωνο, Ταυτότητα, ΑΜΚΑ, Δίπλωμα Οδήγησης, Πινακίδα Οχήματος, Αρ. Μητρώου Λέσχης, Τύπος Μέλους, Διεύθυνση, Πόλη, ΤΚ, Επαφή Έκτακτης Ανάγκης, Τηλ. Επαφής Έκτακτης, Ομάδα Αίματος, Βιογραφικό, Ιατρικές Σημειώσεις, Διαθ. Καθημερινές, Διαθ. Σαββ/κα, Διαθ. Βράδια, Έχει Δίπλωμα Οδήγησης, Έχει Πρώτες Βοήθειες.<br>'
-                                . '<strong>Τύπος Μέλους:</strong> MEMBER / TRAINEE_RESCUER / RESCUER<br>'
-                                . '<strong>Ρόλος:</strong> MEMBER / SHIFT_LEADER / DEPARTMENT_ADMIN / SYSTEM_ADMIN<br>'
+                                . 'Προαιρετικά: Τηλέφωνο, Ταυτότητα, Δίπλωμα Οδήγησης, Πινακίδα Οχήματος, Αρ. Μητρώου Λέσχης, Τύπος Μέλους, Διεύθυνση, Πόλη, ΤΚ, Επαφή Έκτακτης Ανάγκης, Τηλ. Επαφής Έκτακτης, Ομάδα Αίματος, Βιογραφικό, Ιατρικές Σημειώσεις, Διαθ. Καθημερινές, Διαθ. Σαββ/κα, Διαθ. Βράδια, Έχει Δίπλωμα Οδήγησης, Έχει Πρώτες Βοήθειες.<br>'
+                                . '<strong>Τύπος Μέλους:</strong> MEMBER (προεπιλογή)<br>'
+                                . '<strong>Ρόλος:</strong> MEMBER / SYSTEM_ADMIN<br>'
                                 . '<strong>Boolean πεδία:</strong> Ναι = 1, Όχι = 0'
                             ) ?>
                             <br class="mt-1">

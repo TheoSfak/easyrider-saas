@@ -273,6 +273,22 @@ foreach ($tenants as $t) {
   </main>
 
   <script>
+    (function() {
+      const __adminCsrf = <?= json_encode(saas_admin_csrf_token()) ?>;
+      const __origFetch = window.fetch.bind(window);
+      window.fetch = function(input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        if (url.indexOf('api.php') !== -1) {
+          init = Object.assign({}, init || {});
+          const hdrs = new Headers(init.headers || {});
+          hdrs.set('X-Admin-CSRF', __adminCsrf);
+          init.headers = hdrs;
+        }
+        return __origFetch(input, init);
+      };
+    })();
+  </script>
+  <script>
     const poolForm = document.getElementById('poolAddForm');
     const poolFb = document.getElementById('poolFeedback');
 

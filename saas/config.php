@@ -207,3 +207,35 @@ if (!defined('SAAS_ROOT_DOMAIN')) {
     $dbDomain  = $envDomain ? $envDomain : get_saas_setting('app_root_domain', 'theeasyride.eu');
     define('SAAS_ROOT_DOMAIN', trim((string)($dbDomain ?: 'theeasyride.eu')));
 }
+
+/**
+ * Returns true strictly when executing on a local development host (localhost / 127.0.0.1).
+ */
+function saas_is_local_dev(): bool {
+    $serverName = strtolower(trim((string)($_SERVER['SERVER_NAME'] ?? '')));
+    $httpHost   = strtolower(preg_replace('/:\d+$/', '', trim((string)($_SERVER['HTTP_HOST'] ?? ''))));
+    return in_array($serverName, ['localhost', '127.0.0.1'], true)
+        || in_array($httpHost, ['localhost', '127.0.0.1'], true);
+}
+
+/**
+ * Starts a session scoped to a specific tenant slug (matching EasyRide app's SESSION_NAME).
+ */
+if (!function_exists('saas_start_tenant_session')) {
+    function saas_start_tenant_session(string $slug): void {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        $sessionName = 'EZR_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $slug);
+        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        session_set_cookie_params([
+            'lifetime' => 7200,
+            'path'     => '/',
+            'secure'   => $isSecure,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        session_name($sessionName);
+        session_start();
+    }
+}

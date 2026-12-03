@@ -2069,19 +2069,20 @@ function isoToDmy(iso) {
 </script>
 
 <script>
-$(document).ready(function() {
-    $('.summernote-basic').summernote({
-        height: 200,
-        <?php if (app_lang() === 'el'): ?>lang: 'el-GR',<?php endif; ?>
-        dialogsInBody: true,
-        toolbar: [
-            ['style', ['bold', 'italic', 'underline']],
-            ['para', ['ul', 'ol', 'paragraph']],
-            ['insert', ['link']],
-            ['view', ['codeview']]
-        ],
-
-    });
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.jQuery && typeof jQuery.fn.summernote === 'function') {
+        jQuery('.summernote-basic').summernote({
+            height: 200,
+            <?php if (app_lang() === 'el'): ?>lang: 'el-GR',<?php endif; ?>
+            dialogsInBody: true,
+            toolbar: [
+                ['style', ['bold', 'italic', 'underline']],
+                ['para', ['ul', 'ol', 'paragraph']],
+                ['insert', ['link']],
+                ['view', ['codeview']]
+            ]
+        });
+    }
 });
 </script>
 

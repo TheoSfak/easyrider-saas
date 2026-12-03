@@ -17,11 +17,14 @@ $appDescription = getSetting('app_description', '');
 if ($appDescription === 'Λέσχη Μοτοσικλετιστών' && function_exists('app_lang') && app_lang() === 'en') {
     $appDescription = 'Motorcycle Club Portal';
 }
-$showTrainingNav = getSetting('training_nav_enabled', '0') === '1';
+$__hasAcademyMod = !function_exists('easyride_has_module') || easyride_has_module('academy');
+$__hasInventoryMod = !function_exists('easyride_has_module') || easyride_has_module('inventory');
+$__hasTreasuryMod = !function_exists('easyride_has_module') || easyride_has_module('treasury');
+$showTrainingNav = $__hasAcademyMod && getSetting('training_nav_enabled', $__hasAcademyMod ? '1' : '0') === '1';
 // Exams are the optional half of the training module and stay off unless
 // explicitly switched on (Settings → Γενικά → Εκπαίδευση).
 $showExamsNav = $showTrainingNav && getSetting('training_exams_enabled', '0') === '1';
-$showInventoryNav = getSetting('inventory_nav_enabled', '0') === '1';
+$showInventoryNav = $__hasInventoryMod && getSetting('inventory_nav_enabled', '0') === '1';
 $showGamificationNav = getSetting('gamification_nav_enabled', '0') === '1';
 
 // Unread notifications count + latest 5 for bell dropdown
@@ -356,17 +359,21 @@ if (isLoggedIn()) {
                 </a>
             </li>
 
-            <?php if (isSystemAdmin() || hasPagePermission('citizens_view') || hasPagePermission('citizens_manage') || isAdmin()): ?>
+            <?php
+              $__showCitizensNav = isSystemAdmin() || hasPagePermission('citizens_view') || hasPagePermission('citizens_manage');
+              $__showTreasuryNav = isAdmin() && $__hasTreasuryMod;
+              if ($__showCitizensNav || $__showTreasuryNav):
+            ?>
             <div class="sidebar-section"><?= __('section_subscriptions') ?></div>
 
-            <?php if (isSystemAdmin() || hasPagePermission('citizens_view') || hasPagePermission('citizens_manage')): ?>
+            <?php if ($__showCitizensNav): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentPage === 'citizens' ? 'active' : '' ?>" href="citizens.php">
                     <i class="bi bi-person-vcard"></i> <?= __('nav_candidate_members') ?>
                 </a>
             </li>
             <?php endif; ?>
-            <?php if (isAdmin()): ?>
+            <?php if ($__showTreasuryNav): ?>
             <li class="nav-item">
                 <a class="nav-link <?= $currentPage === 'subscriptions' ? 'active' : '' ?>" href="subscriptions.php">
                     <i class="bi bi-cash-coin"></i> <?= __('nav_member_subscriptions') ?>
@@ -535,7 +542,7 @@ if (isLoggedIn()) {
                 
                 <div class="dropdown">
                     <button class="btn btn-link text-dark dropdown-toggle text-decoration-none" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                        <?php if (!empty($currentUser['profile_photo']) && file_exists(__DIR__ . '/../uploads/avatars/' . $currentUser['profile_photo'])): ?>
+                        <?php if (!empty($currentUser['profile_photo']) && file_exists(appUploadPath('avatars/' . $currentUser['profile_photo']))): ?>
                             <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($currentUser['profile_photo']) ?>" class="rounded-circle me-1 flex-shrink-0" style="width:30px;height:30px;object-fit:cover;" alt="">
                         <?php else: ?>
                             <i class="bi bi-person-circle me-1 flex-shrink-0"></i>
@@ -571,7 +578,7 @@ if (isLoggedIn()) {
         
         <!-- Page Content -->
         <div class="content-wrapper">
-            <?php if (!empty($appLogo) && file_exists(__DIR__ . '/../uploads/logos/' . $appLogo)): ?>
+            <?php if (!empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo))): ?>
                 <div class="text-center mb-4" style="padding: 2rem 0;">
                     <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-width: 200px; max-height: 150px; width: auto; height: auto; border-radius: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.15);">
                 </div>

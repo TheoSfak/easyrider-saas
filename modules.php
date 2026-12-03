@@ -18,7 +18,7 @@ require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/saas/catalog.php';
 $livePackages = saas_get_packages(true);
 $liveAddons   = saas_get_addons(true);
-$defaultPkg   = $livePackages[1] ?? ($livePackages[0] ?? ['slug' => 'rookie', 'monthly_eur' => 19]);
+$defaultPkg   = $livePackages[1] ?? ($livePackages[0] ?? ['slug' => 'club-50', 'monthly_eur' => 15]);
 ?>
 
   <!-- Subpage Hero Banner -->

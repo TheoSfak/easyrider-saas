@@ -75,7 +75,7 @@ if ($token !== '') {
 
 $orgName = getSetting('org_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
-$hasLogo = !empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo);
+$hasLogo = !empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo));
 $presidentName = getSetting('org_president_name', '');
 $secretaryName = getSetting('org_secretary_name', '');
 $sigFontSize = 8;

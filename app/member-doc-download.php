@@ -25,7 +25,7 @@ if (!$doc) {
     redirect('member-view.php?id=' . $memberId);
 }
 
-$filePath = __DIR__ . '/uploads/member-docs/' . $doc['stored_name'];
+$filePath = appUploadPath('member-docs/' . $doc['stored_name']);
 
 if (!file_exists($filePath)) {
     setFlash('error', _t('File not found on the server.', 'Το αρχείο δεν βρέθηκε στο σύστημα.'));

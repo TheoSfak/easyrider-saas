@@ -150,7 +150,7 @@ $rootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
       </div>
 
       <div style="text-align:center; margin-top:50px;">
-        <button class="btn btn-primary btn-lg open-checkout-btn" data-plan="cruiser"><?= $isEl ? 'Εκκινήστε τη Λέσχη σας Τώρα' : 'Launch Your Club Now' ?></button>
+        <button class="btn btn-primary btn-lg open-checkout-btn" data-plan="club-150"><?= $isEl ? 'Εκκινήστε τη Λέσχη σας Τώρα' : 'Launch Your Club Now' ?></button>
       </div>
 
     </div>

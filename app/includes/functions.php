@@ -50,6 +50,14 @@ function requireModuleEnabled($settingKey) {
 }
 
 /**
+ * Returns the tenant-isolated upload filesystem path (using UPLOAD_PATH when defined).
+ */
+function appUploadPath(string $subpath = ''): string {
+    $base = defined('UPLOAD_PATH') ? rtrim(UPLOAD_PATH, "/\\") . '/' : (__DIR__ . '/../uploads/');
+    return $base . ltrim($subpath, "/\\");
+}
+
+/**
  * Display flash messages as Bootstrap alerts
  */
 function displayFlash() {

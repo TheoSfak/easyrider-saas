@@ -76,7 +76,7 @@ if (isPost()) {
 
             $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime];
             $filename = 'cmd' . $commandId . '_user' . $userId . '_' . time() . '.' . $ext;
-            $dir = __DIR__ . '/uploads/command-photos/';
+            $dir = appUploadPath('command-photos/');
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }

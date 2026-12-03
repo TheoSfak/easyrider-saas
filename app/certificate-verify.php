@@ -32,7 +32,7 @@ $cert = $number !== '' ? dbFetchOne(
 
 $orgName = getSetting('org_name', 'EasyRide');
 $appLogo = getSetting('app_logo', '');
-$hasLogo = !empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo);
+$hasLogo = !empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo));
 ?><!DOCTYPE html>
 <html lang="<?= app_lang() ?>">
 <head>

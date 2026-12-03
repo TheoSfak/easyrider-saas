@@ -27,17 +27,22 @@ $isEl = (function_exists('site_lang') && site_lang() === 'el');
 $masterDb = get_saas_master_db();
 
 // 1. Resolve Tenant Context
-$slug = trim($_GET['club'] ?? $_GET['tenant'] ?? $_SESSION['tenant_slug'] ?? '');
+$slug = trim($_GET['club'] ?? $_GET['tenant'] ?? '');
 
 if ($slug === 'demo') {
     header('Location: ' . saas_base_url() . 'pricing.php?from=demo');
     exit;
 }
 
-// If slug is empty, fallback to first active tenant or spartan
-if (empty($slug)) {
+$isSuperadmin = !empty($_SESSION['saas_superadmin_authenticated']);
+if (empty($slug) && $isSuperadmin) {
     $firstTenant = $masterDb->query("SELECT slug FROM saas_tenants ORDER BY id ASC LIMIT 1")->fetchColumn();
-    $slug = $firstTenant ?: 'ironriders';
+    $slug = $firstTenant ?: '';
+}
+
+if (empty($slug)) {
+    http_response_code(404);
+    die("Club address is required.");
 }
 
 $stmt = $masterDb->prepare("SELECT * FROM saas_tenants WHERE slug = ?");
@@ -45,8 +50,37 @@ $stmt->execute([$slug]);
 $tenant = $stmt->fetch();
 
 if (!$tenant) {
+    http_response_code(404);
     die("Club instance not found for address: " . htmlspecialchars($slug));
 }
+
+// 2. Enforce Authorization (Superadmin OR logged-in SYSTEM_ADMIN of this club)
+$isAuthorizedOfficer = $isSuperadmin;
+if (!$isAuthorizedOfficer) {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+    saas_start_tenant_session($slug);
+    $sessionRole = (string)($_SESSION['user_role'] ?? $_SESSION['role'] ?? '');
+    $sessionSlug = (string)($_SESSION['tenant_slug'] ?? $slug);
+    $isAuthorizedOfficer = !empty($_SESSION['user_id'])
+        && $sessionRole === 'SYSTEM_ADMIN'
+        && $sessionSlug === $slug;
+}
+
+if (!$isAuthorizedOfficer) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        http_response_code(403);
+        die('Unauthorized: Club Officer or Superadmin login required.');
+    }
+    header('Location: ' . saas_club_href($slug, 'login.php'));
+    exit;
+}
+
+if (empty($_SESSION['billing_csrf'])) {
+    $_SESSION['billing_csrf'] = bin2hex(random_bytes(32));
+}
+$billingCsrf = (string)$_SESSION['billing_csrf'];
 
 $tenantId = (int)$tenant['id'];
 $activeModules = json_decode($tenant['modules'] ?: '[]', true) ?: [];
@@ -90,6 +124,12 @@ $feedbackNotice = null;
 $feedbackType = 'success';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postedCsrf = (string)($_POST['_csrf'] ?? '');
+    if (!hash_equals($billingCsrf, $postedCsrf)) {
+        http_response_code(403);
+        $feedbackType = 'danger';
+        $feedbackNotice = $isEl ? 'Μη έγκυρο CSRF token. Ανανεώστε τη σελίδα.' : 'Invalid security token. Please refresh the page and try again.';
+    } else {
     $action = $_POST['action'] ?? '';
 
     // A. Update Modular Add-ons (preserves live_radar state managed by GPS Tier selector)
@@ -158,8 +198,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             : ($isEl ? "✓ Το Live GPS Radar απενεργοποιήθηκε (Μόνο στατικά GPX)." : "✓ Live GPS Radar disabled (Static GPX mode).");
     }
 
-    // C. Instant Pay & Resolve Overdue / Grace Period
+    // C. Instant Pay & Resolve Overdue / Grace Period (Superadmin or local dev sandbox only)
     if ($action === 'resolve_payment') {
+        if (!$isSuperadmin && !saas_is_local_dev()) {
+            $feedbackType = 'danger';
+            $feedbackNotice = $isEl
+                ? 'Η άμεση ενεργοποίηση χωρίς επιβεβαιωμένη πύλη πληρωμής επιτρέπεται μόνο από τον Superadmin.'
+                : 'Self-service reactivation requires a verified gateway settlement or Superadmin approval.';
+        } else {
         $totalCents = (int)round(saas_calculate_tenant_mrr($tenant, $packagesBySlug, $addonPriceMap, $gpsTiersBySlug) * 100);
         $gateway = strtolower(trim($_POST['gateway'] ?? 'apple_pay'));
         if (!in_array($gateway, ['apple_pay', 'google_pay', 'paypal', 'stripe', 'iris'], true)) {
@@ -186,6 +232,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feedbackNotice = $isEl
             ? "✓ Πληρωμή €" . number_format($totalCents / 100, 2) . " μέσω " . strtoupper($gateway) . " ολοκληρώθηκε! Η συνδρομή είναι ΕΝΕΡΓΗ."
             : "✓ Payment of €" . number_format($totalCents / 100, 2) . " via " . strtoupper($gateway) . " processed successfully! Club subscription is fully ACTIVE.";
+        }
+    }
     }
 }
 
@@ -556,7 +604,7 @@ $invoices = $invHistoryStmt->fetchAll();
           </p>
         </div>
         <form method="POST" style="margin:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-          <input type="hidden" name="action" value="resolve_payment">
+          <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="resolve_payment">
           <select name="gateway" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:9px 12px; border-radius:8px; font-size:0.88rem;">
             <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
             <option value="google_pay">🌐 Google Pay (1-Click)</option>
@@ -618,7 +666,7 @@ $invoices = $invHistoryStmt->fetchAll();
 
         <!-- Member Tier Switcher -->
         <form method="POST" style="margin-top:20px;">
-          <input type="hidden" name="action" value="change_tier">
+          <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="change_tier">
           <label style="font-size:0.8rem; color:var(--text-dim); display:block; margin-bottom:6px;">
             <?= $isEl ? 'Αλλαγή Πακέτου Ενεργών Μελών (ή κλιμάκωση 500–' . number_format($memberScale['max_members']) . '):' : 'Change Active Member Tier (or scale 500–' . number_format($memberScale['max_members']) . '):' ?>
           </label>
@@ -644,7 +692,7 @@ $invoices = $invHistoryStmt->fetchAll();
 
         <!-- Live GPS Tier Switcher -->
         <form method="POST" style="margin-top:14px;">
-          <input type="hidden" name="action" value="change_gps_tier">
+          <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="change_gps_tier">
           <label style="font-size:0.8rem; color:#38bdf8; display:block; margin-bottom:6px;">📡 <?= $isEl ? 'Αλλαγή Πακέτου Live GPS Radar (Ταυτόχρονες Θέσεις):' : 'Change Live GPS Radar Tier (Concurrent Slots):' ?></label>
           <div style="display:flex; gap:8px;">
             <select name="radar_tier_slug" style="background:#0d1016; color:#fff; border:1px solid rgba(56,189,248,0.35); padding:8px 12px; border-radius:8px; flex:1; font-size:0.88rem;">
@@ -746,7 +794,7 @@ $invoices = $invHistoryStmt->fetchAll();
 
         <?php if ($tenant['status'] !== 'active'): ?>
           <form method="POST" style="margin-top:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-            <input type="hidden" name="action" value="resolve_payment">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="resolve_payment">
             <select name="gateway" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:9px 12px; border-radius:8px; font-size:0.88rem; flex:1;">
               <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
               <option value="google_pay">🌐 Google Pay (1-Click)</option>
@@ -775,7 +823,7 @@ $invoices = $invHistoryStmt->fetchAll();
       </div>
 
       <form method="POST">
-        <input type="hidden" name="action" value="update_modules">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="update_modules">
         
         <?php foreach ($modulePricing as $mKey => $mInfo): 
           $isSubscribed = in_array($mKey, $activeModules, true) || ($mKey === 'live_radar' && in_array('radar', $activeModules, true));

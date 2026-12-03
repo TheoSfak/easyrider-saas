@@ -13,26 +13,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-/**
- * Starts a session scoped to a specific tenant slug (matching EasyRide app's SESSION_NAME).
- */
-function saas_start_tenant_session(string $slug): void {
-    if (session_status() === PHP_SESSION_ACTIVE) {
-        session_write_close();
-    }
-    $sessionName = 'EZR_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $slug);
-    $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-    session_set_cookie_params([
-        'lifetime' => 7200,
-        'path'     => '/',
-        'secure'   => $isSecure,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_name($sessionName);
-    session_start();
-}
-
 // Handle Exit Impersonation Request
 if (isset($_GET['exit_impersonation'])) {
     $exitSlug = preg_replace('/[^a-z0-9-]/', '', strtolower(trim($_GET['club'] ?? '')));
@@ -74,7 +54,7 @@ $masterDb = get_saas_master_db();
 // 1. Verify token in master database
 $stmt = $masterDb->prepare("
     SELECT m.id AS token_id, m.token, m.tenant_id, m.created_by, m.used, m.expires_at,
-           t.slug, t.club_name, t.admin_email, t.db_name, t.status, t.plan_id
+           t.slug, t.club_name, t.admin_email, t.db_name, t.db_user, t.db_pass, t.status, t.plan_id
     FROM saas_magic_tokens m
     JOIN saas_tenants t ON m.tenant_id = t.id
     WHERE m.token = ?
@@ -100,13 +80,14 @@ $consumeStmt->execute([$record['token_id']]);
 
 // 3. Connect to the Tenant's Isolated Database
 $tenantDbName = $record['db_name'];
+$tenantDbCreds = saas_tenant_db_credentials($record);
 $tenantPdo = null;
 
 try {
     $tenantPdo = new PDO(
-        "mysql:host=" . SAAS_DB_HOST . ";dbname={$tenantDbName};charset=utf8mb4",
-        SAAS_DB_USER,
-        SAAS_DB_PASS,
+        "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$tenantDbName};charset=utf8mb4",
+        $tenantDbCreds['user'],
+        $tenantDbCreds['pass'],
         [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -117,9 +98,9 @@ try {
     $fallbackDb = 'easyride_tenant_' . str_replace('-', '_', $record['slug']);
     try {
         $tenantPdo = new PDO(
-            "mysql:host=" . SAAS_DB_HOST . ";dbname={$fallbackDb};charset=utf8mb4",
-            SAAS_DB_USER,
-            SAAS_DB_PASS,
+            "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$fallbackDb};charset=utf8mb4",
+            $tenantDbCreds['user'],
+            $tenantDbCreds['pass'],
             [
                 PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

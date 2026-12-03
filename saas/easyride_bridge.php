@@ -72,6 +72,8 @@ if (!empty($boot['is_tenant'])) {
     $moduleRouteGuards = [
         'ride-mode.php'               => ['module' => 'live_radar', 'title' => 'Live Ride Radar & Sweeper Telemetry'],
         'ride-report.php'             => ['module' => 'live_radar', 'title' => 'Live Ride Telemetry Reports'],
+        'ops-dashboard.php'           => ['module' => 'live_radar', 'title' => 'Live Ride Operations Control'],
+        'export-ride-activity.php'    => ['module' => 'live_radar', 'title' => 'Live Ride Telemetry Activity Export'],
         'ping-location.php'           => ['module' => 'live_radar', 'title' => 'Live GPS Telemetry'],
         'training.php'                => ['module' => 'academy',    'title' => 'Rider Academy & Safety Training'],
         'training-admin.php'          => ['module' => 'academy',    'title' => 'Rider Academy Admin'],

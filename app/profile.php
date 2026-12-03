@@ -222,7 +222,7 @@ if (isPost()) {
                         $dst = imagecreatetruecolor(250, 250);
                         imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, 250, 250, $cropSize, $cropSize);
                         $filename = $user['id'] . '.jpg';
-                        $avatarDir = __DIR__ . '/uploads/avatars/';
+                        $avatarDir = appUploadPath('avatars/');
                         if (!is_dir($avatarDir)) {
                             mkdir($avatarDir, 0755, true);
                         }
@@ -240,7 +240,7 @@ if (isPost()) {
                 }
             } elseif (post('delete_photo') === '1') {
                 if (!empty($user['profile_photo'])) {
-                    $oldFile = __DIR__ . '/uploads/avatars/' . $user['profile_photo'];
+                    $oldFile = appUploadPath('avatars/') . $user['profile_photo'];
                     if (file_exists($oldFile)) unlink($oldFile);
                 }
                 dbExecute("UPDATE users SET profile_photo = NULL, updated_at = NOW() WHERE id = ?", [$user['id']]);
@@ -365,7 +365,7 @@ include __DIR__ . '/includes/header.php';
     <div class="d-flex align-items-center gap-3">
         <?php
         $myPhoto = $user['profile_photo'] ?? null;
-        $myPhotoExists = $myPhoto && file_exists(__DIR__ . '/uploads/avatars/' . $myPhoto);
+        $myPhotoExists = $myPhoto && file_exists(appUploadPath('avatars/') . $myPhoto);
         ?>
         <?php if ($myPhotoExists): ?>
             <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($myPhoto) ?>?t=<?= time() ?>" class="hero-avatar" alt="">
@@ -866,7 +866,7 @@ include __DIR__ . '/includes/header.php';
                 <h5 class="mb-0"><i class="bi bi-camera text-primary me-2"></i><?= _t('Profile Photo', 'Φωτογραφία Προφίλ') ?></h5>
             </div>
             <div class="card-body text-center">
-                <?php if (!empty($user['profile_photo']) && file_exists(__DIR__ . '/uploads/avatars/' . $user['profile_photo'])): ?>
+                <?php if (!empty($user['profile_photo']) && file_exists(appUploadPath('avatars/') . $user['profile_photo'])): ?>
                     <img src="<?= BASE_URL ?>/uploads/avatars/<?= h($user['profile_photo']) ?>?t=<?= time() ?>"
                          class="rounded-circle mb-3" style="width:120px;height:120px;object-fit:cover;" alt="<?= h(_t('Profile Photo', 'Φωτογραφία Προφίλ')) ?>">
                 <?php else: ?>

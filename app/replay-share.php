@@ -91,7 +91,7 @@ if ($state === 'ok') {
 } else {
     $ogDescription = _t('View the GPS replay of this route on ', 'Δες το GPS replay αυτής της διαδρομής στο ') . $appName . '.';
 }
-$ogImagePath = ($appLogo && file_exists(__DIR__ . '/uploads/logos/' . $appLogo))
+$ogImagePath = ($appLogo && file_exists(appUploadPath('logos/' . $appLogo)))
     ? '/uploads/logos/' . rawurlencode($appLogo)
     : '/assets/icons/icon-512.png';
 $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
@@ -140,7 +140,7 @@ $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
 <div class="replay-card">
     <?php if ($state !== 'ok'): ?>
         <div class="text-center py-5 px-4">
-            <?php if ($appLogo && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
+            <?php if ($appLogo && file_exists(appUploadPath('logos/' . $appLogo))): ?>
                 <img src="uploads/logos/<?= h($appLogo) ?>" alt="Logo" style="max-height:60px;margin-bottom:1rem">
             <?php else: ?>
                 <h4 class="fw-bold text-primary mb-4"><?= h($appName) ?></h4>
@@ -156,7 +156,7 @@ $ogImage = rtrim(BASE_URL, '/') . $ogImagePath;
         </div>
     <?php else: ?>
         <div class="px-4 pt-4 pb-0">
-            <?php if ($appLogo && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
+            <?php if ($appLogo && file_exists(appUploadPath('logos/' . $appLogo))): ?>
                 <img src="uploads/logos/<?= h($appLogo) ?>" alt="Logo" style="max-height:40px;margin-bottom:.75rem">
             <?php endif; ?>
             <h4 class="fw-bold mb-1"><i class="bi bi-film me-1 text-primary"></i><?= h($mission['title']) ?></h4>

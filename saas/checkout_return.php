@@ -80,13 +80,16 @@ try {
             $pending = $stmt->fetch();
             if ($pending) {
                 $meta = [
-                    'slug'        => $pending['slug'],
-                    'club_name'   => $pending['club_name'],
-                    'admin_email' => $pending['admin_email'],
-                    'plan_id'     => $pending['plan_id'],
-                    'modules'     => json_decode((string)$pending['modules'], true) ?: ['core'],
-                    'cycle'       => $pending['cycle'],
-                    'total_cents' => (int)$pending['amount_cents'],
+                    'slug'                 => $pending['slug'],
+                    'club_name'            => $pending['club_name'],
+                    'admin_email'          => $pending['admin_email'],
+                    'plan_id'              => $pending['plan_id'],
+                    'max_members_override' => (int)($pending['max_members_override'] ?? 0),
+                    'max_radar_riders'     => (int)($pending['max_radar_riders'] ?? 0),
+                    'radar_tier_slug'      => (string)($pending['radar_tier_slug'] ?? ''),
+                    'modules'              => json_decode((string)$pending['modules'], true) ?: ['core'],
+                    'cycle'                => $pending['cycle'],
+                    'total_cents'          => (int)$pending['amount_cents'],
                 ];
             }
         }

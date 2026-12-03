@@ -20,7 +20,7 @@ if (!$isOwner && !$canManage) {
     exit('Forbidden');
 }
 
-$path = __DIR__ . '/uploads/subscription-receipts/' . $sub['receipt_stored_name'];
+$path = appUploadPath('subscription-receipts/' . $sub['receipt_stored_name']);
 if (!file_exists($path)) {
     http_response_code(404);
     exit('File not found');

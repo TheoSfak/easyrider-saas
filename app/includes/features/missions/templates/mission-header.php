@@ -12,7 +12,7 @@
             <?php if (!empty($mission['type_name'])): ?>
                 <span class="badge bg-<?= h($mission['type_color'] ?? 'secondary') ?>">
                     <i class="bi <?= h($mission['type_icon'] ?? 'bi-flag') ?>"></i>
-                    <?= h($mission['type_name']) ?>
+                    <?= h(localizeSeed($mission['type_name'])) ?>
                 </span>
             <?php endif; ?>
             <?php if ($mission['is_urgent']): ?>

@@ -108,11 +108,28 @@ function easyride_require_module(string $module, string $moduleTitle = '', strin
         $slug = $GLOBALS['EASYRIDE_TENANT_CONFIG']['slug'] ?? '';
         $upgradeUrl = ($slug !== '' && function_exists('saas_club_href'))
             ? saas_club_href($slug, 'billing')
-            : '/saas/club_billing.php';
+            : ((function_exists('saas_base_path') ? saas_base_path() : '') . '/saas/club_billing.php');
     }
 
     $title = $moduleTitle ?: ucfirst(str_replace('_', ' ', $module));
     $isEl  = easyride_guard_is_el();
+    $descEnMap = [
+        'live_radar' => 'Activate this add-on to unlock live formation tracking, GPS radar, and high-frequency telemetry for your club rides.',
+        'academy'    => 'Activate this add-on to unlock Rider Safety Academy courses, training quizzes, exams, and rider safety certificates.',
+        'treasury'   => 'Activate this add-on to unlock Club Treasury, automated member dues tracking, IRIS requests, and PDF receipts.',
+        'inventory'  => 'Activate this add-on to unlock Gear & Patch Depot inventory, barcode checkouts, kits, and depot locations.',
+        'domain'     => 'Activate this add-on to unlock custom white-label club domain routing with automated SSL.',
+    ];
+    $descElMap = [
+        'live_radar' => 'Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε το Live GPS Radar, την παρακολούθηση κομβόι και την τηλεμετρία διαδρομών.',
+        'academy'    => 'Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε την Ακαδημία Αναβατών, τα εκπαιδευτικά υλικά, τα τεστ και τα πιστοποιητικά.',
+        'treasury'   => 'Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε το Ταμείο Λέσχης, τις ετήσιες συνδρομές μελών, το IRIS και τις αποδείξεις.',
+        'inventory'  => 'Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε την Αποθήκη Εξοπλισμού, τα σετ (kits), τα barcodes και τις χρεώσεις υλικού.',
+        'domain'     => 'Ενεργοποιήστε αυτό το πρόσθετο για να συνδέσετε το δικό σας custom white-label domain με αυτόματο SSL.',
+    ];
+    $canonicalMod = ($module === 'radar') ? 'live_radar' : $module;
+    $descEn = $descEnMap[$canonicalMod] ?? 'Activate this add-on in your Club Billing Portal to unlock these specialized club tools.';
+    $descEl = $descElMap[$canonicalMod] ?? 'Ενεργοποιήστε αυτό το πρόσθετο στην Πύλη Λέσχης για να ξεκλειδώσετε αυτά τα εργαλεία.';
     
     // Render upgrade modal / screen
     ?>
@@ -189,10 +206,10 @@ function easyride_require_module(string $module, string $moduleTitle = '', strin
             <p>
                 <?php if ($isEl): ?>
                     Η συνδρομή της λέσχης σας δεν περιλαμβάνει το υποσύστημα <strong><?= htmlspecialchars($title) ?></strong>.
-                    Ενεργοποιήστε αυτό το πρόσθετο για να ξεκλειδώσετε ζωντανή παρακολούθηση, τηλεμετρία GPS ή τα εργαλεία του.
+                    <?= htmlspecialchars($descEl) ?>
                 <?php else: ?>
                     Your club subscription currently does not include the <strong><?= htmlspecialchars($title) ?></strong> module.
-                    Activate this add-on to unlock live formation tracking, GPS radar, and high-frequency telemetry for all members.
+                    <?= htmlspecialchars($descEn) ?>
                 <?php endif; ?>
             </p>
             <a href="<?= htmlspecialchars($upgradeUrl) ?>" class="upgrade-btn"><?= $isEl ? 'Ενεργοποίηση στην Πύλη Λέσχης' : 'Activate Module in Club Portal' ?></a>

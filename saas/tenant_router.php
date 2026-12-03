@@ -65,6 +65,23 @@ class EasyRideTenantRouter {
             }
         }
 
+        // 3. Custom domain root / resolution via HTTP_HOST
+        $host = strtolower(preg_replace('/:\d+$/', '', trim((string)($_SERVER['HTTP_HOST'] ?? ''))));
+        $rootDomain = strtolower(defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu');
+        if ($host !== '' && !in_array($host, ['localhost', '127.0.0.1', $rootDomain, 'www.' . $rootDomain], true)) {
+            try {
+                $masterDb = get_saas_master_db();
+                $stmt = $masterDb->prepare("SELECT `slug` FROM `saas_tenants` WHERE LOWER(`custom_domain`) = ? LIMIT 1");
+                $stmt->execute([$host]);
+                $matchedSlug = $stmt->fetchColumn();
+                if (is_string($matchedSlug) && $matchedSlug !== '') {
+                    return $matchedSlug;
+                }
+            } catch (Throwable $e) {
+                // Fall through if master DB lookup fails
+            }
+        }
+
         return null;
     }
 

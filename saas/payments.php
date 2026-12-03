@@ -205,8 +205,10 @@ function saas_stripe_api(string $method, string $path, array $formParams = []): 
  */
 function saas_verify_stripe_signature(string $rawPayload, string $sigHeader): bool {
     $secret = trim((string)get_saas_setting('stripe_webhook_secret', ''));
-    if ($secret === '' || str_contains($secret, '...') || str_contains($secret, 'mock')) {
-        return true; // Mock/dev mode
+    $isPlaceholder = ($secret === '' || str_contains($secret, '...') || str_contains($secret, 'mock'));
+    if ($isPlaceholder) {
+        // Mock/dev simulation is permitted strictly on local dev hosts (never in production)
+        return function_exists('saas_is_local_dev') && saas_is_local_dev();
     }
     if ($sigHeader === '') {
         return false;

@@ -25,17 +25,29 @@ $input    = json_decode($rawInput, true) ?: $_POST;
 $masterDb = get_saas_master_db();
 saas_ensure_payment_tables($masterDb);
 
-// Optional sub-action: attach customer deposit reference note to a pending Bank Deposit order
+// Optional sub-action: attach customer deposit reference note to a pending Bank Deposit / IRIS order
 if (($input['action'] ?? '') === 'submit_deposit_note') {
     $orderRef = trim((string)($input['order_ref'] ?? ''));
-    $note     = trim((string)($input['deposit_note'] ?? ''));
+    $reqSlug  = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
+    $note     = mb_substr(trim((string)($input['deposit_note'] ?? '')), 0, 255);
     if ($orderRef === '') {
         http_response_code(400);
         echo json_encode(['status' => 'error', 'message' => 'Order reference is required.']);
         exit;
     }
-    $stmt = $masterDb->prepare("UPDATE `saas_pending_orders` SET `deposit_note` = ? WHERE `order_ref` = ? AND `status` = 'pending'");
-    $stmt->execute([$note !== '' ? $note : 'Customer confirmed transfer sent', $orderRef]);
+    $sql = "UPDATE `saas_pending_orders` SET `deposit_note` = ? WHERE `order_ref` = ? AND `status` = 'pending'";
+    $params = [$note !== '' ? $note : 'Customer confirmed transfer sent', $orderRef];
+    if ($reqSlug !== '') {
+        $sql .= " AND `slug` = ?";
+        $params[] = $reqSlug;
+    }
+    $stmt = $masterDb->prepare($sql);
+    $stmt->execute($params);
+    if ($stmt->rowCount() === 0) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Pending order not found or already processed.']);
+        exit;
+    }
     echo json_encode([
         'status'  => 'success',
         'message' => 'Transfer notice recorded. Our team will activate your club as soon as the deposit clears (or approve it in Backoffice).'
@@ -376,16 +388,30 @@ if ($gateway === 'google_pay') {
     exit;
 }
 
-// CASE 6: Greek IRIS QR (Greek UI)
+// CASE 6: Greek IRIS QR (Greek UI) -> Pending Approval Queue
 if ($gateway === 'iris') {
-    $irisRef = 'EZR-' . strtoupper($slug) . '-' . time();
-    $qrPayload = 'IRIS://PAY?MERCHANT=' . SAAS_IRIS_MERCHANT_ID . "&AMOUNT={$totalCharge}.00&REF={$irisRef}";
+    $irisRef = saas_save_pending_order([
+        'slug'                 => $slug,
+        'club_name'            => $clubName,
+        'admin_email'          => $adminEmail,
+        'plan_id'              => $planId,
+        'max_members_override' => $effectiveMaxMembers,
+        'max_radar_riders'     => $effectiveMaxRadar,
+        'radar_tier_slug'      => $effectiveRadarSlug,
+        'modules'              => $selectedModules,
+        'cycle'                => $cycle,
+        'amount_cents'         => $totalCents,
+        'currency'             => 'EUR',
+        'gateway'              => 'iris',
+    ]);
+    $qrPayload = 'IRIS://PAY?MERCHANT=' . SAAS_IRIS_MERCHANT_ID . '&AMOUNT=' . number_format($totalCharge, 2, '.', '') . "&REF={$irisRef}";
 
     echo json_encode([
         'status'       => 'checkout_ready',
         'gateway'      => 'iris',
+        'order_ref'    => $irisRef,
         'payment_ref'  => $irisRef,
-        'amount_eur'   => $totalCharge,
+        'amount_eur'   => number_format($totalCharge, 2, '.', ''),
         'qr_data'      => $qrPayload,
         'metadata'     => $metadata,
         'instructions' => 'Scan via your Greek Banking App (Alpha Bank, Eurobank, NBG, Piraeus) using IRIS Payments.'
@@ -418,6 +444,9 @@ if (saas_stripe_has_live_key()) {
             'metadata[club_name]'                           => $clubName,
             'metadata[admin_email]'                         => $adminEmail,
             'metadata[plan_id]'                             => $planId,
+            'metadata[max_members_override]'                => (string)$effectiveMaxMembers,
+            'metadata[max_radar_riders]'                    => (string)$effectiveMaxRadar,
+            'metadata[radar_tier_slug]'                     => $effectiveRadarSlug,
             'metadata[modules]'                             => implode(',', $selectedModules),
             'metadata[cycle]'                               => $cycle,
             'metadata[total_cents]'                         => (string)$totalCents,
@@ -427,16 +456,19 @@ if (saas_stripe_has_live_key()) {
         if ($stRes['code'] >= 200 && $stRes['code'] < 300 && !empty($stRes['json']['url'])) {
             $sessionId = (string)$stRes['json']['id'];
             saas_save_pending_order([
-                'slug'               => $slug,
-                'club_name'          => $clubName,
-                'admin_email'        => $adminEmail,
-                'plan_id'            => $planId,
-                'modules'            => $selectedModules,
-                'cycle'              => $cycle,
-                'amount_cents'       => $totalCents,
-                'currency'           => 'EUR',
-                'gateway'            => 'stripe',
-                'gateway_session_id' => $sessionId,
+                'slug'                 => $slug,
+                'club_name'            => $clubName,
+                'admin_email'          => $adminEmail,
+                'plan_id'              => $planId,
+                'max_members_override' => $effectiveMaxMembers,
+                'max_radar_riders'     => $effectiveMaxRadar,
+                'radar_tier_slug'      => $effectiveRadarSlug,
+                'modules'              => $selectedModules,
+                'cycle'                => $cycle,
+                'amount_cents'         => $totalCents,
+                'currency'             => 'EUR',
+                'gateway'              => 'stripe',
+                'gateway_session_id'   => $sessionId,
             ]);
 
             echo json_encode([

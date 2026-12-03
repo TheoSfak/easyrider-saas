@@ -9,6 +9,11 @@ define('VOLUNTEEROPS', true);
 // Load configuration
 require_once __DIR__ . '/config.php';
 
+// Prevent PHP's default Session Garbage Collection from causing intermittent 5-7s pauses on shared hosting
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    @ini_set('session.gc_probability', '0');
+}
+
 // Global exception/fatal handlers — must load before anything that can throw
 require_once __DIR__ . '/includes/error-handler.php';
 
@@ -73,8 +78,6 @@ if ($__lastVerifiedSchema !== DB_SCHEMA_VERSION) {
 }
 unset($__lastVerifiedSchema);
 
-// Prevent PHP's default Session Garbage Collection from causing intermittent 5-7s pauses on shared hosting
-ini_set('session.gc_probability', 0);
 // Start session
 initSession();
 

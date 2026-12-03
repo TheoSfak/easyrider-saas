@@ -70,7 +70,7 @@ if ($action === 'record_payment') {
             setFlash('error', _t('Receipt cannot exceed 10MB.', 'Η απόδειξη δεν μπορεί να ξεπερνά τα 10MB.'));
             redirect('subscriptions.php?user_id=' . $memberId . '&open_payment=1');
         }
-        $destDir = __DIR__ . '/uploads/subscription-receipts/';
+        $destDir = appUploadPath('subscription-receipts/');
         if (!is_dir($destDir)) {
             mkdir($destDir, 0755, true);
         }
@@ -170,7 +170,7 @@ if ($action === 'record_payment') {
     $sub = dbFetchOne("SELECT * FROM member_subscriptions WHERE id = ?", [$subId]);
     if ($sub) {
         if (!empty($sub['receipt_stored_name'])) {
-            $receiptPath = __DIR__ . '/uploads/subscription-receipts/' . $sub['receipt_stored_name'];
+            $receiptPath = appUploadPath('subscription-receipts/') . $sub['receipt_stored_name'];
             if (file_exists($receiptPath)) {
                 unlink($receiptPath);
             }

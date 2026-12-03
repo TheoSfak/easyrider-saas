@@ -1252,18 +1252,34 @@ function initCheckoutModal() {
                 </div>
               `;
 
-              document.getElementById('btnSubmitDepositNote').addEventListener('click', async () => {
+              document.getElementById('btnSubmitDepositNote').addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
                 const note = document.getElementById('depositNoteInput').value.trim();
-                const resNote = await fetch(`${apiBase}/saas/checkout_session.php`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ action: 'submit_deposit_note', order_ref: data.order_ref, deposit_note: note })
-                });
-                const noteData = await resNote.json();
                 const fb = document.getElementById('depositNoteFeedback');
-                if (fb) {
-                  fb.style.display = 'block';
-                  fb.textContent = '✓ ' + (noteData.message || (isEl ? 'Η σημείωση κατάθεσης αποθηκεύτηκε.' : 'Transfer note saved.'));
+                btn.disabled = true;
+                try {
+                  const resNote = await fetch(`${apiBase}/saas/checkout_session.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'submit_deposit_note', slug: data.metadata ? data.metadata.slug : '', order_ref: data.order_ref, deposit_note: note })
+                  });
+                  const noteData = await resNote.json();
+                  if (!resNote.ok || noteData.status === 'error') {
+                    throw new Error(noteData.message || 'Failed to save transfer note.');
+                  }
+                  if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.color = 'var(--success)';
+                    fb.textContent = '✓ ' + (noteData.message || (isEl ? 'Η σημείωση κατάθεσης αποθηκεύτηκε.' : 'Transfer note saved.'));
+                  }
+                } catch (err) {
+                  if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.color = 'var(--danger, #ef4444)';
+                    fb.textContent = '✗ ' + err.message;
+                  }
+                } finally {
+                  btn.disabled = false;
                 }
               });
 
@@ -1297,39 +1313,62 @@ function initCheckoutModal() {
               `;
 
               const handleApplePayConfirmation = async (btn, useNative = false) => {
+                const origHtml = btn.innerHTML;
                 btn.textContent = isEl ? 'Επαλήθευση TouchID / FaceID & Κρυπτογράφηση Λέσχης...' : 'Verifying TouchID / FaceID & Encrypting Club Vault...';
                 btn.disabled = true;
 
-                let tokenId = data.session_id || ('AP-' + Date.now());
-                if (useNative && window.ApplePaySession && ApplePaySession.canMakePayments()) {
-                  try {
-                    const apSession = new ApplePaySession(3, {
-                      countryCode: data.country_code || 'GR',
-                      currencyCode: data.currency_code || 'EUR',
-                      supportedNetworks: ['visa', 'masterCard', 'amex'],
-                      merchantCapabilities: ['supports3DS'],
-                      total: { label: data.display_name || 'EasyRide Clubs', amount: String(data.amount_eur) }
-                    });
-                    apSession.begin();
-                  } catch (apErr) {
-                    // Fallback to server verification in sandbox/HTTP
+                const finishWalletProvision = async (tokenId) => {
+                  const hookRes = await fetch(`${apiBase}/saas/webhook_wallet.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ gateway: 'apple_pay', token_id: tokenId, amount_eur: data.amount_eur, metadata: data.metadata })
+                  });
+                  const hookData = await hookRes.json();
+                  if (!hookRes.ok || hookData.status === 'error') {
+                    throw new Error(hookData.message || 'Apple Pay provisioning failed.');
                   }
+                  if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Apple Pay Επιβεβαιώθηκε (Βιομετρική Έγκριση)' : 'Apple Pay Confirmed (Biometric Authorized)'}`; }
+                  if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                  successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Apple Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Apple Pay Confirmed &amp; Club Live!', hookData);
+                };
+
+                try {
+                  let tokenId = data.session_id || ('AP-' + Date.now());
+                  if (useNative && window.ApplePaySession && ApplePaySession.canMakePayments()) {
+                    await new Promise((resolve, reject) => {
+                      const apSession = new ApplePaySession(3, {
+                        countryCode: data.country_code || 'GR',
+                        currencyCode: data.currency_code || 'EUR',
+                        supportedNetworks: ['visa', 'masterCard', 'amex'],
+                        merchantCapabilities: ['supports3DS'],
+                        total: { label: data.display_name || 'EasyRide Clubs', amount: String(data.amount_eur) }
+                      });
+                      apSession.onpaymentauthorized = async (ev) => {
+                        try {
+                          const tok = (ev.payment && ev.payment.token && ev.payment.token.transactionIdentifier) || tokenId;
+                          await finishWalletProvision(tok);
+                          apSession.completePayment(ApplePaySession.STATUS_SUCCESS);
+                          resolve();
+                        } catch (e) {
+                          apSession.completePayment(ApplePaySession.STATUS_FAILURE);
+                          reject(e);
+                        }
+                      };
+                      apSession.oncancel = () => reject(new Error(isEl ? 'Η πληρωμή ακυρώθηκε.' : 'Apple Pay cancelled.'));
+                      apSession.begin();
+                    });
+                  } else {
+                    await finishWalletProvision(tokenId);
+                  }
+                } catch (err) {
+                  alert(err.message);
+                  btn.innerHTML = origHtml;
+                  btn.disabled = false;
                 }
-
-                const hookRes = await fetch(`${apiBase}/saas/webhook_wallet.php`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ gateway: 'apple_pay', token_id: tokenId, amount_eur: data.amount_eur, metadata: data.metadata })
-                });
-                const hookData = await hookRes.json();
-
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Apple Pay Επιβεβαιώθηκε (Βιομετρική Έγκριση)' : 'Apple Pay Confirmed (Biometric Authorized)'}`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
-                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Apple Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Apple Pay Confirmed &amp; Club Live!', hookData);
               };
 
-              document.getElementById('btnExecuteApplePay').addEventListener('click', (e) => handleApplePayConfirmation(e.target, true));
-              document.getElementById('btnSimulateApplePay').addEventListener('click', (e) => handleApplePayConfirmation(e.target, false));
+              document.getElementById('btnExecuteApplePay').addEventListener('click', (e) => handleApplePayConfirmation(e.currentTarget, true));
+              document.getElementById('btnSimulateApplePay').addEventListener('click', (e) => handleApplePayConfirmation(e.currentTarget, false));
 
             } else if (gateway === 'google_pay') {
               successBox.innerHTML = `
@@ -1361,28 +1400,37 @@ function initCheckoutModal() {
               `;
 
               const handleGooglePayConfirmation = async (btn) => {
+                const origHtml = btn.innerHTML;
                 btn.textContent = isEl ? 'Επαλήθευση Google Wallet & Δημιουργία Λέσχης...' : 'Verifying Google Wallet Cryptogram & Provisioning Vault...';
                 btn.disabled = true;
 
-                const hookRes = await fetch(`${apiBase}/saas/webhook_wallet.php`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    gateway: 'google_pay',
-                    token_id: data.session_id || ('GP-' + Date.now()),
-                    amount_eur: data.amount_eur,
-                    metadata: data.metadata
-                  })
-                });
-                const hookData = await hookRes.json();
-
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Google Pay Επιβεβαιώθηκε' : 'Google Pay Confirmed (Token Cryptogram Verified)'}`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
-                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Google Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Google Pay Confirmed &amp; Club Live!', hookData);
+                try {
+                  const hookRes = await fetch(`${apiBase}/saas/webhook_wallet.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      gateway: 'google_pay',
+                      token_id: data.session_id || ('GP-' + Date.now()),
+                      amount_eur: data.amount_eur,
+                      metadata: data.metadata
+                    })
+                  });
+                  const hookData = await hookRes.json();
+                  if (!hookRes.ok || hookData.status === 'error') {
+                    throw new Error(hookData.message || 'Google Pay provisioning failed.');
+                  }
+                  if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Google Pay Επιβεβαιώθηκε' : 'Google Pay Confirmed (Token Cryptogram Verified)'}`; }
+                  if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                  successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Google Pay Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 Google Pay Confirmed &amp; Club Live!', hookData);
+                } catch (err) {
+                  alert(err.message);
+                  btn.innerHTML = origHtml;
+                  btn.disabled = false;
+                }
               };
 
-              document.getElementById('btnExecuteGooglePay').addEventListener('click', (e) => handleGooglePayConfirmation(e.target));
-              document.getElementById('btnSimulateGooglePay').addEventListener('click', (e) => handleGooglePayConfirmation(e.target));
+              document.getElementById('btnExecuteGooglePay').addEventListener('click', (e) => handleGooglePayConfirmation(e.currentTarget));
+              document.getElementById('btnSimulateGooglePay').addEventListener('click', (e) => handleGooglePayConfirmation(e.currentTarget));
 
             } else if (gateway === 'paypal') {
               if (data.live_redirect && data.approval_url) {
@@ -1415,40 +1463,97 @@ function initCheckoutModal() {
               `;
 
               const handlePayPalConfirmation = async (btn) => {
+                const origHtml = btn.innerHTML;
                 btn.textContent = isEl ? 'Επεξεργασία PayPal & Δημιουργία Λέσχης...' : 'Processing PayPal Authorization & Vault Provisioning...';
                 btn.disabled = true;
 
-                const hookRes = await fetch(`${apiBase}/saas/webhook_paypal.php`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    event_type: 'PAYMENT.CAPTURE.COMPLETED',
-                    resource: {
-                      id: data.order_id,
-                      custom_id: JSON.stringify(data.metadata),
-                      billing_agreement_id: 'I-PP-' + Date.now(),
-                      amount: { value: String(data.amount_eur), currency_code: data.currency || 'EUR' }
-                    }
-                  })
-                });
-                const hookData = await hookRes.json();
-
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'PayPal Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'PayPal Webhook Received: Payment Confirmed'}`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
-                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Πληρωμή PayPal Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 PayPal Payment Confirmed &amp; Club Live!', hookData);
+                try {
+                  const hookRes = await fetch(`${apiBase}/saas/webhook_paypal.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      event_type: 'PAYMENT.CAPTURE.COMPLETED',
+                      resource: {
+                        id: data.order_id,
+                        custom_id: JSON.stringify(data.metadata),
+                        billing_agreement_id: 'I-PP-' + Date.now(),
+                        amount: { value: String(data.amount_eur), currency_code: data.currency || 'EUR' }
+                      }
+                    })
+                  });
+                  const hookData = await hookRes.json();
+                  if (!hookRes.ok || hookData.error) {
+                    throw new Error(hookData.error || 'PayPal provisioning failed.');
+                  }
+                  if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'PayPal Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'PayPal Webhook Received: Payment Confirmed'}`; }
+                  if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                  successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Πληρωμή PayPal Επιβεβαιώθηκε &amp; η Λέσχη είναι Ενεργή!' : '🎉 PayPal Payment Confirmed &amp; Club Live!', hookData);
+                } catch (err) {
+                  alert(err.message);
+                  btn.innerHTML = origHtml;
+                  btn.disabled = false;
+                }
               };
 
-              document.getElementById('btnExecutePayPalPayment').addEventListener('click', (e) => handlePayPalConfirmation(e.target));
-              document.getElementById('btnSimulatePayPalWebhook').addEventListener('click', (e) => handlePayPalConfirmation(e.target));
+              document.getElementById('btnExecutePayPalPayment').addEventListener('click', (e) => handlePayPalConfirmation(e.currentTarget));
+              document.getElementById('btnSimulatePayPalWebhook').addEventListener('click', (e) => handlePayPalConfirmation(e.currentTarget));
+
+            } else if (gateway === 'iris') {
+              if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Εκδόθηκε Κωδικός IRIS:' : 'IRIS Reference Issued:'} <strong>${data.payment_ref}</strong>`; }
+              if (s4) { s3.className = 'step-item current'; s4.innerHTML = `● ${isEl ? 'Αναμονή Επιβεβαίωσης Πληρωμής IRIS' : 'Awaiting IRIS Transfer Confirmation'}`; }
+              successBox.innerHTML = `
+                <div style="background:#090b0e; border:1px solid rgba(56,189,248,0.4); border-radius:14px; padding:18px; margin-bottom:14px; text-align:left; font-size:0.86rem; line-height:1.65;">
+                  <div style="font-weight:800; color:#38bdf8; font-size:1rem; margin-bottom:10px;">🇬🇷 ${isEl ? 'Πληρωμή μέσω Ελληνικού IRIS QR' : 'Greek IRIS Instant Payment'}</div>
+                  <div><strong>${isEl ? 'Ποσό:' : 'Amount:'}</strong> <strong style="color:var(--success);">€${data.amount_eur}</strong> (${cycleLabel})</div>
+                  <div><strong>${isEl ? 'Κωδικός Αναφοράς:' : 'Payment Reference:'}</strong> <code style="color:var(--accent-amber); font-weight:700;">${data.payment_ref}</code></div>
+                  <div style="margin-top:6px; font-size:0.8rem; color:var(--text-muted);">${data.instructions || ''}</div>
+                  <div style="margin-top:8px; padding:8px; background:#121620; border-radius:8px; word-break:break-all;"><code>${data.qr_data}</code></div>
+                  <hr style="border:none; border-top:1px solid rgba(255,255,255,0.08); margin:12px 0;">
+                  <div style="display:flex; gap:8px;">
+                    <input type="text" id="irisNoteInput" placeholder="${isEl ? 'Αρ. συναλλαγής IRIS (προαιρετικό)' : 'IRIS transaction ref (optional)'}" style="flex:1; background:#121620; border:1px solid rgba(255,255,255,0.14); color:#fff; padding:8px 10px; border-radius:8px; font-size:0.84rem;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnSubmitIrisNote">${isEl ? 'Επιβεβαίωση IRIS' : 'Confirm IRIS'}</button>
+                  </div>
+                  <div id="irisNoteFeedback" style="display:none; margin-top:8px; font-size:0.82rem;"></div>
+                </div>
+              `;
+
+              document.getElementById('btnSubmitIrisNote').addEventListener('click', async (e) => {
+                const btn = e.currentTarget;
+                const note = document.getElementById('irisNoteInput').value.trim();
+                const fb = document.getElementById('irisNoteFeedback');
+                btn.disabled = true;
+                try {
+                  const resNote = await fetch(`${apiBase}/saas/checkout_session.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'submit_deposit_note', slug: data.metadata ? data.metadata.slug : '', order_ref: data.order_ref || data.payment_ref, deposit_note: note || 'IRIS QR payment sent' })
+                  });
+                  const noteData = await resNote.json();
+                  if (!resNote.ok || noteData.status === 'error') {
+                    throw new Error(noteData.message || 'Failed to record IRIS confirmation.');
+                  }
+                  if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.color = 'var(--success)';
+                    fb.textContent = '✓ ' + (noteData.message || (isEl ? 'Η ειδοποίηση IRIS καταχωρήθηκε.' : 'IRIS notice recorded.'));
+                  }
+                } catch (err) {
+                  if (fb) {
+                    fb.style.display = 'block';
+                    fb.style.color = 'var(--danger, #ef4444)';
+                    fb.textContent = '✗ ' + err.message;
+                  }
+                } finally {
+                  btn.disabled = false;
+                }
+              });
 
             } else {
               if (gateway === 'stripe' && data.live_redirect && data.checkout_url) {
                 window.location.href = data.checkout_url;
                 return;
               }
-              const gatewayTitle = gateway === 'iris'
-                ? (isEl ? 'Ελληνικό IRIS Άμεσο QR' : 'Greek IRIS Direct QR')
-                : (isEl ? 'Κάρτες Stripe' : 'Stripe Cards');
+              const gatewayTitle = isEl ? 'Κάρτες Stripe' : 'Stripe Cards';
               successBox.innerHTML = `
                 <div style="background:#090b0e; border:1px solid rgba(232,121,44,0.3); border-radius:12px; padding:18px; margin-bottom:18px; text-align:left;">
                   <div style="font-weight:700; color:var(--accent-amber); margin-bottom:6px;">💳 ${isEl ? 'Έτοιμο για Πληρωμή' : 'Ready for Payment'} (€${data.amount_eur})</div>
@@ -1461,30 +1566,40 @@ function initCheckoutModal() {
 
               document.getElementById('btnSimulateWebhookPayment').addEventListener('click', async () => {
                 const hookBtn = document.getElementById('btnSimulateWebhookPayment');
+                const origText = hookBtn.textContent;
                 hookBtn.textContent = isEl ? 'Ενεργοποίηση Λέσχης...' : 'Activating Club Instance...';
                 hookBtn.disabled = true;
 
-                const hookRes = await fetch(`${apiBase}/saas/webhook_stripe.php`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    type: 'checkout.session.completed',
-                    data: {
-                      object: {
-                        id: data.session_id || ('cs_' + Date.now()),
-                        subscription: 'sub_live_' + Date.now(),
-                        customer: 'cus_live_' + Date.now(),
-                        amount_total: Math.round(Number(data.amount_eur) * 100),
-                        metadata: data.metadata
+                try {
+                  const hookRes = await fetch(`${apiBase}/saas/webhook_stripe.php`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      type: 'checkout.session.completed',
+                      data: {
+                        object: {
+                          id: data.session_id || ('cs_' + Date.now()),
+                          subscription: 'sub_live_' + Date.now(),
+                          customer: 'cus_live_' + Date.now(),
+                          amount_total: Math.round(Number(data.amount_eur) * 100),
+                          metadata: data.metadata
+                        }
                       }
-                    }
-                  })
-                });
-                const hookData = await hookRes.json();
+                    })
+                  });
+                  const hookData = await hookRes.json();
+                  if (!hookRes.ok || hookData.error) {
+                    throw new Error(hookData.error || 'Stripe provisioning failed.');
+                  }
 
-                if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'Webhook Received: Payment Confirmed'}`; }
-                if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
-                successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Η Λέσχη σας Δημιουργήθηκε &amp; είναι Ενεργή!' : '🎉 Club Instance Successfully Live!', hookData);
+                  if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Webhook Ελήφθη: Πληρωμή Επιβεβαιώθηκε' : 'Webhook Received: Payment Confirmed'}`; }
+                  if (s4) { s4.className = 'step-item done'; s4.innerHTML = `✓ ${isEl ? 'Ιδιωτική Βάση Κρυπτογραφημένη &amp; Έτοιμη' : 'Private Vault Encrypted &amp; Ready'}`; }
+                  successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Η Λέσχη σας Δημιουργήθηκε &amp; είναι Ενεργή!' : '🎉 Club Instance Successfully Live!', hookData);
+                } catch (err) {
+                  alert(err.message);
+                  hookBtn.textContent = origText;
+                  hookBtn.disabled = false;
+                }
               });
             }
           }

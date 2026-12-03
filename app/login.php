@@ -99,7 +99,7 @@ $appLogo = getSetting('app_logo', '');
     <div class="py-4 w-100 d-flex justify-content-center">
     <div class="login-card">
         <div class="login-header">
-            <?php if (!empty($appLogo) && file_exists(__DIR__ . '/uploads/logos/' . $appLogo)): ?>
+            <?php if (!empty($appLogo) && file_exists(appUploadPath('logos/' . $appLogo))): ?>
                 <img src="uploads/logos/<?= h($appLogo) ?>" alt="<?= h($appName) ?>" style="max-height: 60px; margin-bottom: 10px;">
                 <h2><?= h($appName) ?></h2>
             <?php else: ?>

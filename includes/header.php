@@ -105,7 +105,7 @@ if (!isset($activeNav)) {
           <a href="admin/login.php" class="btn btn-secondary btn-sm" target="_blank">
             <?= __('btn_officer_portal') ?>
           </a>
-          <button type="button" class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser">
+          <button type="button" class="btn btn-primary btn-sm open-checkout-btn" data-plan="club-150">
             <?= __('btn_start_club') ?>
           </button>
         </li>
@@ -117,7 +117,7 @@ if (!isset($activeNav)) {
         <a href="admin/login.php" class="btn btn-secondary btn-sm" id="btnSaaSPreview" target="_blank" title="Club Officer & Admin Center">
           <?= __('btn_officer_portal') ?>
         </a>
-        <button class="btn btn-primary btn-sm open-checkout-btn" data-plan="cruiser" id="btnLaunchClubNav">
+        <button class="btn btn-primary btn-sm open-checkout-btn" data-plan="club-150" id="btnLaunchClubNav">
           <?= __('btn_start_club') ?>
         </button>
       </div>

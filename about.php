@@ -116,7 +116,7 @@ require_once __DIR__ . '/includes/header.php';
             ? 'Από την Πίνδο και την Κρήτη μέχρι τις Άλπεις και τα παράλια της Μεσογείου, το EasyRide οργανώνει κάθε ομαδική διαδρομή.'
             : 'From mountain switchbacks to cross-country European rallies, EasyRide powers organized brotherhood journeys.' ?>
       </p>
-      <button class="btn btn-primary btn-lg open-checkout-btn" data-plan="cruiser"><?= $isEl ? 'Ξεκινήστε τη Λέσχη σας' : "Start Your Club's Journey" ?></button>
+      <button class="btn btn-primary btn-lg open-checkout-btn" data-plan="club-150"><?= $isEl ? 'Ξεκινήστε τη Λέσχη σας' : "Start Your Club's Journey" ?></button>
     </div>
   </section>
 

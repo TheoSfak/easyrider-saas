@@ -1636,7 +1636,7 @@ function runSchemaMigrations(): void {
                 if ($fk1) {
                     dbExecute("ALTER TABLE training_exam_questions DROP FOREIGN KEY `{$fk1['CONSTRAINT_NAME']}`");
                 }
-                dbExecute("ALTER TABLE training_exam_questions MODIFY exam_id INT NULL");
+                dbExecute("ALTER TABLE training_exam_questions MODIFY exam_id INT UNSIGNED NULL");
                 if ($fk1) {
                     dbExecute("ALTER TABLE training_exam_questions ADD CONSTRAINT `{$fk1['CONSTRAINT_NAME']}` FOREIGN KEY (exam_id) REFERENCES training_exams(id) ON DELETE SET NULL");
                 }
@@ -1646,7 +1646,7 @@ function runSchemaMigrations(): void {
                 if ($fk2) {
                     dbExecute("ALTER TABLE training_quiz_questions DROP FOREIGN KEY `{$fk2['CONSTRAINT_NAME']}`");
                 }
-                dbExecute("ALTER TABLE training_quiz_questions MODIFY quiz_id INT NULL");
+                dbExecute("ALTER TABLE training_quiz_questions MODIFY quiz_id INT UNSIGNED NULL");
                 if ($fk2) {
                     dbExecute("ALTER TABLE training_quiz_questions ADD CONSTRAINT `{$fk2['CONSTRAINT_NAME']}` FOREIGN KEY (quiz_id) REFERENCES training_quizzes(id) ON DELETE SET NULL");
                 }
@@ -4412,64 +4412,80 @@ body{margin:0;padding:0;background:#0d1117;font-family:"Segoe UI",Roboto,"Helvet
         ],
         [
             'version'     => 76,
-            'description' => 'Rename member_* tables/columns/indexes to member_* (member to member terminology rename)',
+            'description' => 'Rename volunteer_* tables/columns/indexes to member_* (volunteer to member terminology rename)',
             'up' => function () {
                 // ── Rename tables (RENAME TABLE auto-updates existing FK references) ──
                 $tableRenames = [
-                    'member_certificates' => 'member_certificates',
-                    'member_documents'    => 'member_documents',
-                    'member_pings'        => 'member_pings',
-                    'member_points'       => 'member_points',
-                    'member_positions'    => 'member_positions',
-                    'member_profiles'     => 'member_profiles',
+                    'volunteer_certificates' => 'member_certificates',
+                    'volunteer_documents'    => 'member_documents',
+                    'volunteer_pings'        => 'member_pings',
+                    'volunteer_points'       => 'member_points',
+                    'volunteer_positions'    => 'member_positions',
+                    'volunteer_profiles'     => 'member_profiles',
                 ];
                 foreach ($tableRenames as $old => $new) {
-                    $exists = dbFetchValue(
+                    if ($old === $new) continue;
+                    $oldExists = (bool) dbFetchValue(
                         "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?",
                         [$old]
                     );
-                    if ($exists) {
+                    $newExists = (bool) dbFetchValue(
+                        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?",
+                        [$new]
+                    );
+                    if ($oldExists && !$newExists) {
                         dbExecute("RENAME TABLE `$old` TO `$new`");
                     }
                 }
 
                 // ── Rename columns (CHANGE COLUMN auto-updates existing FKs on that column) ──
                 $columnRenames = [
-                    ['participation_requests', 'member_id', "`member_id` int(10) unsigned NOT NULL"],
-                    ['shift_swap_requests', 'from_member_id', "`from_member_id` int(10) unsigned NOT NULL"],
-                    ['shift_swap_requests', 'to_member_id', "`to_member_id` int(10) unsigned NOT NULL"],
-                    ['shift_swap_requests', 'to_member_responded_at', "`to_member_responded_at` datetime DEFAULT NULL"],
-                    ['users', 'member_type', "`member_type` enum('TRAINEE_RESCUER','RESCUER') NOT NULL DEFAULT 'RESCUER'"],
-                    ['shifts', 'max_members', "`max_members` int(11) DEFAULT 5"],
-                    ['shifts', 'min_members', "`min_members` int(11) DEFAULT 1"],
-                    ['inventory_bookings', 'member_name', "`member_name` varchar(255) DEFAULT NULL"],
-                    ['inventory_bookings', 'member_phone', "`member_phone` varchar(20) DEFAULT NULL"],
-                    ['inventory_bookings', 'member_email', "`member_email` varchar(255) DEFAULT NULL"],
+                    ['participation_requests', 'volunteer_id', 'member_id', "`member_id` int(10) unsigned NOT NULL"],
+                    ['shift_swap_requests', 'from_volunteer_id', 'from_member_id', "`from_member_id` int(10) unsigned NOT NULL"],
+                    ['shift_swap_requests', 'to_volunteer_id', 'to_member_id', "`to_member_id` int(10) unsigned NOT NULL"],
+                    ['shift_swap_requests', 'to_volunteer_responded_at', 'to_member_responded_at', "`to_member_responded_at` datetime DEFAULT NULL"],
+                    ['users', 'volunteer_type', 'member_type', "`member_type` enum('TRAINEE_RESCUER','RESCUER') NOT NULL DEFAULT 'RESCUER'"],
+                    ['shifts', 'max_volunteers', 'max_members', "`max_members` int(11) DEFAULT 5"],
+                    ['shifts', 'min_volunteers', 'min_members', "`min_members` int(11) DEFAULT 1"],
+                    ['inventory_bookings', 'volunteer_name', 'member_name', "`member_name` varchar(255) DEFAULT NULL"],
+                    ['inventory_bookings', 'volunteer_phone', 'member_phone', "`member_phone` varchar(20) DEFAULT NULL"],
+                    ['inventory_bookings', 'volunteer_email', 'member_email', "`member_email` varchar(255) DEFAULT NULL"],
                 ];
-                foreach ($columnRenames as [$table, $oldCol, $newColDef]) {
-                    $exists = dbFetchValue(
+                foreach ($columnRenames as [$table, $oldCol, $newCol, $newColDef]) {
+                    $oldExists = (bool) dbFetchValue(
                         "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
                         [$table, $oldCol]
                     );
-                    if ($exists) {
+                    $newExists = (bool) dbFetchValue(
+                        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
+                        [$table, $newCol]
+                    );
+                    if ($oldExists && !$newExists) {
                         dbExecute("ALTER TABLE `$table` CHANGE COLUMN `$oldCol` $newColDef");
                     }
                 }
 
                 // ── Rename indexes (MariaDB 10.4 has no RENAME INDEX; drop + recreate) ──
                 $indexRenames = [
-                    ['participation_requests', 'idx_participation_member', 'idx_participation_member', 'member_id'],
-                    ['users', 'idx_member_type', 'idx_member_type', 'member_type'],
+                    ['participation_requests', 'idx_participation_volunteer', 'idx_participation_member', 'member_id'],
+                    ['users', 'idx_volunteer_type', 'idx_member_type', 'member_type'],
                 ];
                 foreach ($indexRenames as [$table, $oldIdx, $newIdx, $column]) {
-                    $exists = dbFetchValue(
+                    $oldExists = (bool) dbFetchValue(
                         "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
                          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?",
                         [$table, $oldIdx]
                     );
-                    if ($exists) {
+                    $newExists = (bool) dbFetchValue(
+                        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS
+                         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = ?",
+                        [$table, $newIdx]
+                    );
+                    if ($oldExists && !$newExists) {
                         dbExecute("ALTER TABLE `$table` DROP INDEX `$oldIdx`");
                         dbExecute("ALTER TABLE `$table` ADD INDEX `$newIdx` (`$column`)");
                     }

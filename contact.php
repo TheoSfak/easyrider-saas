@@ -4,7 +4,17 @@
  */
 
 require_once __DIR__ . '/includes/i18n.php';
+require_once __DIR__ . '/saas/config.php';
+require_once __DIR__ . '/saas/mailer.php';
 $isEl = (site_lang() === 'el');
+
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    @session_start();
+}
+if (empty($_SESSION['contact_csrf'])) {
+    $_SESSION['contact_csrf'] = bin2hex(random_bytes(32));
+}
+$contactCsrf = (string)$_SESSION['contact_csrf'];
 
 $pageTitle = $isEl
     ? 'Επικοινωνία & Ομοσπονδίες — EasyRide Clubs'
@@ -18,17 +28,60 @@ $feedbackSuccess = false;
 $feedbackError = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $postedCsrf  = (string)($_POST['_csrf'] ?? '');
     $contactName = trim($_POST['contact_name'] ?? '');
     $clubName    = trim($_POST['club_name'] ?? '');
     $email       = trim($_POST['email'] ?? '');
     $riderCount  = trim($_POST['rider_count'] ?? '25-50');
     $message     = trim($_POST['message'] ?? '');
 
-    if (empty($contactName) || empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    if (!hash_equals($contactCsrf, $postedCsrf)) {
+        $feedbackError = $isEl
+            ? 'Μη έγκυρο token ασφαλείας. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.'
+            : 'Invalid security token. Please refresh the page and try again.';
+    } elseif (empty($contactName) || empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $feedbackError = $isEl
             ? 'Παρακαλούμε συμπληρώστε έγκυρο ονοματεπώνυμο και email.'
             : 'Please provide a valid name and email address.';
+    } elseif (empty($message)) {
+        $feedbackError = $isEl
+            ? 'Παρακαλούμε γράψτε το μήνυμά σας.'
+            : 'Please enter your message.';
     } else {
+        try {
+            $db = get_saas_master_db();
+            $db->exec("
+                CREATE TABLE IF NOT EXISTS `saas_contact_inquiries` (
+                    `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                    `contact_name` VARCHAR(160) NOT NULL,
+                    `club_name` VARCHAR(160) NOT NULL DEFAULT '',
+                    `email` VARCHAR(160) NOT NULL,
+                    `rider_count` VARCHAR(40) NOT NULL DEFAULT '',
+                    `message` TEXT NOT NULL,
+                    `lang` VARCHAR(8) NOT NULL DEFAULT 'en',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+            $db->prepare("
+                INSERT INTO `saas_contact_inquiries` (`contact_name`, `club_name`, `email`, `rider_count`, `message`, `lang`)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ")->execute([$contactName, $clubName, $email, $riderCount, $message, $isEl ? 'el' : 'en']);
+
+            $adminEmail = get_saas_setting('admin_email', 'admin@easyrider.club') ?: 'admin@easyrider.club';
+            $safeBody = saas_wrap_email_layout(
+                'New Contact Inquiry — ' . $contactName,
+                'CONTACT INQUIRY',
+                '<p><strong>Name:</strong> ' . htmlspecialchars($contactName) . '</p>'
+                . '<p><strong>Club:</strong> ' . htmlspecialchars($clubName) . '</p>'
+                . '<p><strong>Email:</strong> ' . htmlspecialchars($email) . '</p>'
+                . '<p><strong>Pack Size:</strong> ' . htmlspecialchars($riderCount) . '</p>'
+                . '<hr style="border:none;border-top:1px solid rgba(255,255,255,0.1);margin:14px 0;">'
+                . '<p>' . nl2br(htmlspecialchars($message)) . '</p>'
+            );
+            saas_send_email($adminEmail, 'EasyRide Inquiry: ' . ($clubName ?: $contactName), $safeBody, 'contact_inquiry', null);
+        } catch (Throwable $e) {
+            error_log('[EasyRide Contact] Inquiry persistence error: ' . $e->getMessage());
+        }
         $feedbackSuccess = true;
     }
 }
@@ -84,6 +137,7 @@ $rootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
           </p>
 
           <form method="POST" action="contact.php">
+            <input type="hidden" name="_csrf" value="<?= htmlspecialchars($contactCsrf) ?>">
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;">
               <div>
                 <label class="form-label" for="contact_name"><?= $isEl ? 'Ονοματεπώνυμο / Βαθμός' : 'Your Name / Riding Rank' ?></label>
@@ -163,7 +217,7 @@ $rootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
                   ? 'Δεν χρειάζεται αναμονή. Ενεργοποιήστε δωρεάν δοκιμή ή επιλέξτε πακέτο και μπείτε στην εφαρμογή σε 30 δευτερόλεπτα.'
                   : "Don't want to wait for an email response? You can launch a free instant instance or provision a paid package immediately online." ?>
             </p>
-            <button class="btn btn-primary open-checkout-btn" data-plan="cruiser" style="width:100%;">
+            <button class="btn btn-primary open-checkout-btn" data-plan="club-150" style="width:100%;">
               <?= $isEl ? 'Εκκίνηση Λέσχης σε 30 Δευτερόλεπτα' : 'Launch Club in 30 Seconds' ?>
             </button>
           </div>

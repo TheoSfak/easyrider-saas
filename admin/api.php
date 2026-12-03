@@ -22,6 +22,16 @@ if (!saas_is_admin_logged_in()) {
 
 $raw = file_get_contents('php://input');
 $input = json_decode($raw, true) ?: $_POST;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $csrfTok = (string)($_SERVER['HTTP_X_ADMIN_CSRF'] ?? $input['_csrf'] ?? '');
+    if (!saas_verify_admin_csrf($csrfTok)) {
+        http_response_code(403);
+        echo json_encode(['status' => 'error', 'message' => 'Invalid or missing CSRF token. Refresh the dashboard and retry.']);
+        exit;
+    }
+}
+
 $action = $input['action'] ?? $_GET['action'] ?? '';
 
 $db = get_saas_master_db();

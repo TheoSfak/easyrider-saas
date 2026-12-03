@@ -66,6 +66,19 @@ if (basename(__FILE__) === basename($_SERVER['SCRIPT_FILENAME'] ?? '')) {
     $rawInput = file_get_contents('php://input');
     $payload  = json_decode($rawInput, true) ?: $_POST;
 
+    // Digital wallet direct browser simulation is allowed strictly on localhost dev unless verified by a real processor token/HMAC
+    if (!saas_is_local_dev()) {
+        $sigHeader = (string)($_SERVER['HTTP_X_WALLET_SIGNATURE'] ?? '');
+        $walletSecret = trim((string)get_saas_setting('stripe_webhook_secret', ''));
+        $validSig = ($walletSecret !== '' && !str_contains($walletSecret, '...') && !str_contains($walletSecret, 'mock')
+            && $sigHeader !== '' && hash_equals(hash_hmac('sha256', (string)$rawInput, $walletSecret), $sigHeader));
+        if (!$validSig) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'message' => 'Digital wallet direct authorization requires gateway verification.']);
+            exit;
+        }
+    }
+
     try {
         $result = DigitalWalletWebhookHandler::processWalletAuthorization($payload);
         echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
