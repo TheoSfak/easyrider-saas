@@ -605,12 +605,13 @@ try {
                 $radarTierSlug = '';
             }
 
+            $graceStartSql = ($status === 'grace_period') ? 'COALESCE(`grace_start_at`, NOW())' : 'NULL';
             $stmt = $db->prepare("
                 UPDATE `saas_tenants`
                 SET `club_name` = ?, `admin_email` = ?, `plan_id` = ?, `max_members` = ?,
                     `max_radar_riders` = ?, `radar_tier_slug` = ?, `modules` = ?,
                     `custom_domain` = ?, `status` = ?, `grace_period_days` = ?,
-                    `grace_start_at` = IF(? = 'grace_period', COALESCE(`grace_start_at`, NOW()), NULL)
+                    `grace_start_at` = {$graceStartSql}
                 WHERE `id` = ?
             ");
             $stmt->execute([
@@ -624,7 +625,6 @@ try {
                 $customDomain !== '' ? $customDomain : null,
                 $status,
                 $graceDays,
-                $status,
                 $tenantId
             ]);
 
@@ -699,8 +699,9 @@ try {
             if ($invId <= 0 || !in_array($status, ['paid', 'open', 'uncollectible', 'refunded'], true)) {
                 throw new InvalidArgumentException("Valid invoice ID and status required.");
             }
-            $stmt = $db->prepare("UPDATE `saas_invoices` SET `status` = ?, `paid_at` = IF(? = 'paid', COALESCE(`paid_at`, NOW()), `paid_at`) WHERE `id` = ?");
-            $stmt->execute([$status, $status, $invId]);
+            $paidAtSql = ($status === 'paid') ? 'COALESCE(`paid_at`, NOW())' : '`paid_at`';
+            $stmt = $db->prepare("UPDATE `saas_invoices` SET `status` = ?, `paid_at` = {$paidAtSql} WHERE `id` = ?");
+            $stmt->execute([$status, $invId]);
             echo json_encode(['status' => 'success', 'message' => "Invoice #{$invId} marked as " . strtoupper($status) . "."]);
             break;
 

@@ -172,18 +172,25 @@ function get_saas_setting(string $key, ?string $default = null): ?string {
 }
 
 /**
+ * Returns standardized PDO options forcing utf8mb4_unicode_ci session collation.
+ */
+function saas_pdo_options(array $extra = []): array {
+    return $extra + [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+        PDO::MYSQL_ATTR_INIT_COMMAND => 'SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci',
+    ];
+}
+
+/**
  * Returns a PDO connection to the SaaS Master Database.
  */
 function get_saas_master_db(): PDO {
     static $pdo = null;
     if ($pdo === null) {
         $dsn = "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname=" . SAAS_DB_NAME . ";charset=utf8mb4";
-        $options = [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
-        ];
-        $pdo = new PDO($dsn, SAAS_DB_USER, SAAS_DB_PASS, $options);
+        $pdo = new PDO($dsn, SAAS_DB_USER, SAAS_DB_PASS, saas_pdo_options());
     }
     return $pdo;
 }
@@ -194,11 +201,7 @@ function get_saas_master_db(): PDO {
  */
 function get_saas_root_db(): PDO {
     $dsn = "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";charset=utf8mb4";
-    $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ];
-    return new PDO($dsn, SAAS_DB_USER, SAAS_DB_PASS, $options);
+    return new PDO($dsn, SAAS_DB_USER, SAAS_DB_PASS, saas_pdo_options());
 }
 
 // Resolve root domain from env or saas_settings (with safe fallback)

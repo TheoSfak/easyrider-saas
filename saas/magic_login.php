@@ -88,10 +88,7 @@ try {
         "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$tenantDbName};charset=utf8mb4",
         $tenantDbCreds['user'],
         $tenantDbCreds['pass'],
-        [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        ]
+        saas_pdo_options()
     );
 } catch (PDOException $e) {
     // If db doesn't match standard name, fallback to easyride_tenant_[slug]
@@ -101,10 +98,7 @@ try {
             "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$fallbackDb};charset=utf8mb4",
             $tenantDbCreds['user'],
             $tenantDbCreds['pass'],
-            [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            ]
+            saas_pdo_options()
         );
     } catch (PDOException $e2) {
         render_error_screen("Database Unreachable", "Could not connect to tenant database '{$tenantDbName}': " . $e2->getMessage());

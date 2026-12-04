@@ -207,7 +207,7 @@ class EasyRideProvisioner {
                 "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$dbName};charset=utf8mb4",
                 $dbUser,
                 $dbPass,
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+                saas_pdo_options()
             );
 
             $schemaSql = file_get_contents($templatePath);

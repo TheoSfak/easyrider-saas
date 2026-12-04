@@ -215,11 +215,7 @@ class EasyRideTenantRouter {
             "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$tenant['db_name']};charset=utf8mb4",
             $dbCreds['user'],
             $dbCreds['pass'],
-            [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false
-            ]
+            saas_pdo_options()
         );
 
         $GLOBALS['pdo'] = $tenantPdo;

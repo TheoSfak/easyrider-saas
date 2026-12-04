@@ -58,7 +58,7 @@ foreach ($tenants as $t) {
             "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$dbName};charset=utf8mb4",
             $creds['user'],
             $creds['pass'],
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+            saas_pdo_options()
         );
         $tables = $tPdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
         $tableCount = count($tables);
