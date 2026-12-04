@@ -18,6 +18,30 @@ class EasyRideTenantRouter {
      * Resolves the current tenant from the incoming HTTP request (folder path primary, query fallback).
      */
     public static function resolveSlug(): ?string {
+        // 0. CLI mode (--club=<slug> or EASYRIDE_CLUB_SLUG env var)
+        if (PHP_SAPI === 'cli') {
+            $cliClub = '';
+            $envClub = getenv('EASYRIDE_CLUB_SLUG');
+            if (is_string($envClub) && $envClub !== '') {
+                $cliClub = $envClub;
+            } elseif (!empty($GLOBALS['argv']) && is_array($GLOBALS['argv'])) {
+                foreach ($GLOBALS['argv'] as $arg) {
+                    if (is_string($arg) && str_starts_with($arg, '--club=')) {
+                        $cliClub = substr($arg, 7);
+                        break;
+                    }
+                }
+            }
+            if ($cliClub !== '') {
+                $slug = preg_replace('/[^a-z0-9-]/', '', strtolower(trim($cliClub)));
+                if ($slug === 'demo') {
+                    return 'demo';
+                }
+                return ($slug !== '' && !saas_is_reserved_slug($slug)) ? $slug : null;
+            }
+            return null;
+        }
+
         // 1. Explicit query parameter (rewrite target from .htaccess or local testing)
         if (!empty($_GET['club'])) {
             $slug = preg_replace('/[^a-z0-9-]/', '', strtolower(trim($_GET['club'])));
@@ -101,6 +125,10 @@ class EasyRideTenantRouter {
             require_once __DIR__ . '/demo_manager.php';
             $demoCfg = saas_demo_ensure_ready($masterDb);
             if (!$demoCfg['enabled']) {
+                if (PHP_SAPI === 'cli') {
+                    fwrite(STDERR, "Demo tenant is disabled.\n");
+                    exit(1);
+                }
                 self::renderTenantNotFound($slug);
                 exit;
             }
@@ -112,13 +140,22 @@ class EasyRideTenantRouter {
             $tenant = $stmt->fetch();
 
             if (!$tenant) {
+                if (PHP_SAPI === 'cli') {
+                    fwrite(STDERR, "Tenant not found: {$slug}\n");
+                    exit(1);
+                }
                 self::renderTenantNotFound($slug);
                 exit;
             }
         }
 
         // Check Tenant Status (Suspended / Grace Period / Active)
-        if ($tenant['status'] === 'suspended' || $tenant['status'] === 'archived') {
+        $allowSuspendedCli = (PHP_SAPI === 'cli' && getenv('EASYRIDE_CLI_ALLOW_SUSPENDED') === '1');
+        if (($tenant['status'] === 'suspended' || $tenant['status'] === 'archived') && !$allowSuspendedCli) {
+            if (PHP_SAPI === 'cli') {
+                fwrite(STDERR, "Tenant '{$slug}' is {$tenant['status']}; skipped.\n");
+                exit(0);
+            }
             self::renderSuspendedScreen($tenant);
             exit;
         }
@@ -135,6 +172,10 @@ class EasyRideTenantRouter {
             if ($graceDaysRemaining === 0 && $elapsedDays >= (int)$tenant['grace_period_days']) {
                 $up = $masterDb->prepare("UPDATE `saas_tenants` SET `status` = 'suspended' WHERE `id` = ?");
                 $up->execute([$tenant['id']]);
+                if (PHP_SAPI === 'cli') {
+                    fwrite(STDERR, "Tenant '{$slug}' grace period expired; suspended and skipped.\n");
+                    exit(0);
+                }
                 self::renderSuspendedScreen($tenant);
                 exit;
             }

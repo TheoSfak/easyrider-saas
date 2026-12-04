@@ -48,7 +48,6 @@ class EasyRideDunningCron {
             SELECT id, slug, club_name, admin_email, plan_id, grace_period_days, current_period_end
             FROM saas_tenants
             WHERE status = 'active'
-              AND plan_id != 'solo'
               AND current_period_end IS NOT NULL
               AND current_period_end < NOW()
         ");

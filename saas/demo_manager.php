@@ -432,11 +432,12 @@ function saas_demo_reset(?PDO $db = null, array $overrideSettings = []): array {
         $subIns->execute([3, date('Y-m-d', strtotime('-15 days')), date('Y-m-d', strtotime('+350 days')), 60.00, 'IRIS QR', 'DEMO-2026-003']);
 
         // 8. Cache App Schema Version so `/demo` skips auto-migration DDL overhead
-        $schemaVersion = 99;
+        $schemaVersion = 100;
         $appConfig = @file_get_contents(dirname(__DIR__) . '/app/config.php');
         if ($appConfig && preg_match("/define\('DB_SCHEMA_VERSION',\s*(\d+)\)/", $appConfig, $vm)) {
             $schemaVersion = (int)$vm[1];
         }
+        $setUp->execute(['db_schema_version', (string)$schemaVersion]);
         $logDir = dirname(__DIR__) . '/app/logs';
         if (!is_dir($logDir)) {
             @mkdir($logDir, 0750, true);

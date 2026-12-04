@@ -1261,20 +1261,14 @@ include __DIR__ . '/includes/header.php';
                     <h6 class="text-muted"><i class="bi bi-terminal me-1"></i>Cron Jobs (Linux)</h6>
                     <p class="small text-muted mb-2"><?= _t('Add the following commands to crontab (<code>crontab -e</code>). Adjust the path for your server:', 'Προσθέστε τις παρακάτω εντολές στο crontab (<code>crontab -e</code>). Αλλάξτε το path ανάλογα με τον server σας:') ?></p>
                     <div class="bg-dark text-light p-3 rounded small" style="font-family: monospace; white-space: pre-wrap;">
-# <?= _t('Daily tasks (08:00)', 'Καθημερινές εργασίες (08:00)') ?>
-0 8 * * * /usr/bin/php /path/to/easyride-saas/app/cron_daily.php
+# <?= _t('All active clubs daily tasks (08:00)', 'Καθημερινές εργασίες για όλες τις ενεργές λέσχες (08:00)') ?>
+0 8 * * * /usr/bin/php /path/to/easyride-saas/saas/cron_all_tenants.php --script=cron_daily.php
 
-# <?= _t('Participation round / ride reminders (every 6 hours)', 'Υπενθυμίσεις Κύκλων Συμμετοχών / διαδρομών (κάθε 6 ώρες)') ?>
-0 */6 * * * /usr/bin/php /path/to/easyride-saas/app/cron_shift_reminders.php
+# <?= _t('SaaS Dunning & 24h Demo Reset (01:00)', 'Έλεγχος συνδρομών SaaS & επαναφορά Demo (01:00)') ?>
+0 1 * * * /usr/bin/php /path/to/easyride-saas/saas/cron_dunning.php
 
-# <?= _t('Rides without enough participants (09:00)', 'Δράσεις χωρίς αρκετά μέλη (09:00)') ?>
-0 9 * * * /usr/bin/php /path/to/easyride-saas/app/cron_incomplete_missions.php
-
-# <?= _t('Task reminders (every 6 hours)', 'Υπενθυμίσεις εργασιών (κάθε 6 ώρες)') ?>
-0 */6 * * * /usr/bin/php /path/to/easyride-saas/app/cron_task_reminders.php
-
-# <?= _t('Subscription expiry alerts (08:30)', 'Ειδοποιήσεις λήξης συνδρομών (08:30)') ?>
-30 8 * * * /usr/bin/php /path/to/easyride-saas/app/cron_citizen_cert_expiry.php</div>
+# <?= _t('Single-club participation round reminders (every 6 hours)', 'Υπενθυμίσεις Κύκλων Συμμετοχών για συγκεκριμένη λέσχη (κάθε 6 ώρες)') ?>
+0 */6 * * * /usr/bin/php /path/to/easyride-saas/app/cron_shift_reminders.php --club=<?= htmlspecialchars(defined('EASYRIDE_TENANT_SLUG') ? EASYRIDE_TENANT_SLUG : 'your-club') ?></div>
                     <small class="text-muted mt-2 d-block">
                         <i class="bi bi-info-circle me-1"></i><?= _t('Replace <code>/path/to/easyride-saas</code> with the full installation path on your server.', 'Αντικαταστήστε <code>/path/to/easyride-saas</code> με το πλήρες path εγκατάστασης στον server σας.') ?>
                     </small>
@@ -2080,7 +2074,7 @@ unset($_SESSION['cron_results'], $_SESSION['cron_elapsed']);
                     <?= _t('For daily automatic execution, configure in Windows Task Scheduler:', 'Για καθημερινή αυτόματη εκτέλεση, ρυθμίστε στο Windows Task Scheduler:') ?>
                 </p>
                 <div class="bg-dark text-light p-2 rounded mb-3" style="font-size: 12px;">
-                    <code class="text-light">php C:\xampp\htdocs\easyride-saas\app\cron_daily.php</code>
+                    <code class="text-light">php C:\xampp\htdocs\easyride-saas\saas\cron_all_tenants.php</code>
                 </div>
 
                 <h6><?= _t('Related settings', 'Σχετικές ρυθμίσεις') ?></h6>

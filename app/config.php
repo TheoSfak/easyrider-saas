@@ -14,10 +14,12 @@ define('APP_NAME', 'EasyRide');
 define('APP_VERSION', '3.104.0');
 define('DB_SCHEMA_VERSION', 100);
 
-// Load SaaS Multi-Tenant Bridge if hosted inside EasyRide Clubs SaaS
-if (PHP_SAPI !== 'cli' && file_exists(__DIR__ . '/../saas/easyride_bridge.php')) {
+// Load SaaS Multi-Tenant Bridge if hosted inside EasyRide Clubs SaaS (HTTP or CLI --club=<slug>)
+$__cliHasClub = (PHP_SAPI === 'cli') && (getenv('EASYRIDE_CLUB_SLUG') || count(array_filter($GLOBALS['argv'] ?? [], fn($a) => is_string($a) && str_starts_with($a, '--club='))) > 0);
+if ((PHP_SAPI !== 'cli' || $__cliHasClub) && file_exists(__DIR__ . '/../saas/easyride_bridge.php')) {
     require_once __DIR__ . '/../saas/easyride_bridge.php';
 }
+unset($__cliHasClub);
 
 // Load local config if exists (created by standalone installer)
 if (!defined('EASYRIDE_SAAS_TENANT') && file_exists(__DIR__ . '/config.local.php')) {
