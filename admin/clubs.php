@@ -257,4 +257,33 @@ require __DIR__ . '/includes/layout_start.php';
   </div>
 </div>
 
+<!-- Delete / Purge Customer Modal -->
+<div id="deleteTenantModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.84); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:#151922; border:1px solid rgba(239,68,68,0.45); border-radius:16px; width:100%; max-width:500px; padding:24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="margin:0; color:#f87171; font-family:'Outfit',sans-serif;">Remove Club Customer</h3>
+      <button type="button" onclick="document.getElementById('deleteTenantModal').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:1.5rem; cursor:pointer;">&times;</button>
+    </div>
+    <input type="hidden" id="delTenantId" value="0">
+    <p style="font-size:0.88rem; color:var(--text-main); margin:0 0 14px; line-height:1.5;">
+      Choose how to remove <strong id="delTenantName" style="color:var(--accent-amber);">Club</strong>. Paid invoice records stay safely preserved for accounting either way.
+    </p>
+    <div style="display:grid; gap:10px; margin-bottom:16px;">
+      <div style="background:#0c0e14; border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:12px 14px;">
+        <strong style="color:#fff; font-size:0.86rem;">Option A — Unlink Only (Keep Database &amp; Files)</strong>
+        <div style="font-size:0.78rem; color:var(--text-dim); margin-top:3px;">Takes the club portal offline, while keeping its database tables and uploaded files intact for archival recovery.</div>
+      </div>
+      <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.35); border-radius:10px; padding:12px 14px;">
+        <strong style="color:#fca5a5; font-size:0.86rem;">Option B — Full Purge &amp; Recycle DB Slot</strong>
+        <div style="font-size:0.78rem; color:#fecaca; margin-top:3px;">Drops all club tables (or dedicated DB), deletes uploaded club files, and returns any Hostinger DB Pool slot back to <code>AVAILABLE</code> for the next customer.</div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn-admin" onclick="document.getElementById('deleteTenantModal').style.display='none'">Cancel</button>
+      <button type="button" class="btn-admin" onclick="confirmDeleteTenant(false)">Unlink Only (Keep DB)</button>
+      <button type="button" class="btn-admin" style="background:#dc2626; border-color:#b91c1c; color:#fff; font-weight:700;" onclick="confirmDeleteTenant(true)">🗑️ Full Purge &amp; Recycle DB</button>
+    </div>
+  </div>
+</div>
+
 <?php require __DIR__ . '/includes/layout_end.php'; ?>

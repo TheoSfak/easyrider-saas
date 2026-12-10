@@ -189,7 +189,12 @@ require __DIR__ . '/includes/layout_start.php';
           <?php foreach ($invoices as $inv): ?>
             <tr>
               <td><code>#INV-<?= (int)$inv['id'] ?></code></td>
-              <td><strong><?= htmlspecialchars($inv['club_name'] ?? 'Club') ?></strong></td>
+              <td>
+                <strong><?= htmlspecialchars($inv['club_name'] ?? $inv['club_name_snapshot'] ?? 'Purged Club') ?></strong>
+                <?php if (empty($inv['tenant_id'])): ?>
+                  <span style="font-size:0.7rem; color:var(--text-dim);"> (purged)</span>
+                <?php endif; ?>
+              </td>
               <td style="font-size:0.78rem; color:var(--text-dim);"><code><?= htmlspecialchars($inv['gateway_invoice_id'] ?? '-') ?></code></td>
               <td style="font-weight:700; color:var(--text-main);">€<?= number_format($inv['amount_cents'] / 100, 2) ?></td>
               <td><span class="badge" style="background:rgba(255,255,255,0.06); text-transform:uppercase;"><?= htmlspecialchars($inv['payment_gateway']) ?></span></td>

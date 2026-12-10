@@ -9,6 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 
 $demoCfg           = saas_demo_ensure_ready($db);
+$retentionCfg      = saas_get_retention_config($db);
 $appRootDomain     = (string)($settings['app_root_domain'] ?? SAAS_ROOT_DOMAIN);
 $defaultGraceDays  = (int)($settings['grace_period_default_days'] ?? 14);
 $adminEmailSetting = (string)($settings['admin_email'] ?? ($_SESSION['saas_admin_email'] ?? SAAS_SUPERADMIN_EMAIL));
@@ -60,6 +61,31 @@ require __DIR__ . '/includes/layout_start.php';
     <div>
       <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">New Admin Password (Optional)</label>
       <input type="password" id="platformAdminPass" placeholder="Leave blank to keep current" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+    </div>
+  </div>
+  <div style="padding:0 22px 22px; border-top:1px solid rgba(255,255,255,0.06); margin-top:4px; padding-top:18px;">
+    <div style="font-size:0.84rem; font-weight:700; color:var(--accent-amber); margin-bottom:10px;">
+      ♻️ Suspended Club Retention &amp; Auto-Purge (Daily Cron DB Recycling)
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:16px; align-items:end;">
+      <div>
+        <label style="display:block; font-size:0.76rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Auto-Purge Expired Clubs</label>
+        <label style="display:flex; align-items:center; gap:8px; padding:10px 12px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-sm); cursor:pointer;">
+          <input type="checkbox" id="retentionEnabled" <?= $retentionCfg['enabled'] ? 'checked' : '' ?>>
+          <span style="font-size:0.84rem; color:#fff;">Enable Automatic Cleanup &amp; Pool Recycling</span>
+        </label>
+      </div>
+      <div>
+        <label style="display:block; font-size:0.76rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Purge After Days Suspended</label>
+        <input type="number" id="retentionSuspendedDays" min="7" max="3650" value="<?= (int)$retentionCfg['suspended_days'] ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+      </div>
+      <div>
+        <label style="display:block; font-size:0.76rem; font-weight:700; color:var(--text-muted); margin-bottom:6px; text-transform:uppercase;">Warning Email (Days Before Purge)</label>
+        <input type="number" id="retentionWarnDays" min="0" max="60" value="<?= (int)$retentionCfg['warn_days'] ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:10px 12px; border-radius:var(--radius-sm);">
+      </div>
+    </div>
+    <div style="font-size:0.76rem; color:var(--text-dim); margin-top:8px;">
+      When enabled, suspended clubs receive a final notice N days before deletion, then their tables/uploads are wiped and any Hostinger DB Pool slot returns to <code>AVAILABLE</code> while paid invoices stay preserved.
     </div>
   </div>
 </section>

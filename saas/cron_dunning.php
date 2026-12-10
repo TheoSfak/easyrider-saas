@@ -23,12 +23,14 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/demo_manager.php';
 require_once __DIR__ . '/marketing.php';
+require_once __DIR__ . '/retention.php';
 
 class EasyRideDunningCron {
 
     public static function run(): array {
         $db = get_saas_master_db();
         saas_ensure_email_tables($db);
+        saas_ensure_retention_schema($db);
         $logs = [];
         $logs[] = "[" . date('Y-m-d H:i:s') . "] Starting EasyRide SaaS Dunning & Demo Reset Cron Check...";
 
@@ -96,7 +98,7 @@ class EasyRideDunningCron {
             $daysRemaining = max(0, $graceDaysAllowed - $daysElapsed);
 
             if ($daysElapsed >= $graceDaysAllowed) {
-                $suspendStmt = $db->prepare("UPDATE saas_tenants SET status = 'suspended' WHERE id = ?");
+                $suspendStmt = $db->prepare("UPDATE saas_tenants SET status = 'suspended', suspended_at = COALESCE(suspended_at, NOW()) WHERE id = ?");
                 $suspendStmt->execute([$t['id']]);
 
                 $mailRes = saas_send_suspension_email($t);
@@ -127,6 +129,20 @@ class EasyRideDunningCron {
             $logs[] = "  [RECOVERY WARN] " . $recErr->getMessage();
         }
 
+        // 4. Retention Warnings, Suspended Auto-Purge & DB Pool Recycling
+        $retentionWarned = 0;
+        $retentionPurged = 0;
+        try {
+            $retRes = saas_run_retention_cleanup($db);
+            $retentionWarned = (int)($retRes['warned'] ?? 0);
+            $retentionPurged = (int)($retRes['purged'] ?? 0);
+            foreach (($retRes['logs'] ?? []) as $rLine) {
+                $logs[] = $rLine;
+            }
+        } catch (Throwable $retErr) {
+            $logs[] = "  [RETENTION WARN] " . $retErr->getMessage();
+        }
+
         return [
             'status'            => 'success',
             'timestamp'         => date('Y-m-d H:i:s'),
@@ -136,6 +152,8 @@ class EasyRideDunningCron {
             'active_in_grace'   => $activeGraceCount,
             'emails_dispatched' => $emailsDispatched,
             'recovery_sent'     => $recoverySent,
+            'retention_warned'  => $retentionWarned,
+            'retention_purged'  => $retentionPurged,
             'logs'              => $logs,
         ];
     }

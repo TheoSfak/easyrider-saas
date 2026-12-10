@@ -17,6 +17,7 @@ require_once __DIR__ . '/../../saas/marketing.php';
 require_once __DIR__ . '/../../saas/payments.php';
 require_once __DIR__ . '/../../saas/mailer.php';
 require_once __DIR__ . '/../../saas/demo_manager.php';
+require_once __DIR__ . '/../../saas/retention.php';
 
 $db = get_saas_master_db();
 saas_ensure_catalog_tables($db);
@@ -24,6 +25,7 @@ saas_ensure_coupon_tables($db);
 saas_ensure_marketing_tables($db);
 saas_ensure_payment_tables($db);
 saas_ensure_email_tables($db);
+saas_ensure_retention_schema($db);
 
 $settings = $db->query("SELECT setting_key, setting_value FROM saas_settings")->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
 

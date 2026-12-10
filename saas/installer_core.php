@@ -294,6 +294,8 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
     saas_ensure_marketing_tables($pdo);
     saas_ensure_payment_tables($pdo);
     saas_ensure_email_tables($pdo);
+    require_once __DIR__ . '/retention.php';
+    saas_ensure_retention_schema($pdo);
 
     // Seed baseline defaults without clobbering existing configured keys
     $defaults = [

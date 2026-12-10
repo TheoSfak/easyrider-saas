@@ -58,7 +58,7 @@ $gatewayStats = $db->query("
 
 $recentTenants = array_slice($tenants, 0, 5);
 $recentInvoices = $db->query("
-    SELECT i.*, t.club_name
+    SELECT i.*, COALESCE(t.club_name, i.club_name_snapshot, 'Purged Club') AS display_club_name
     FROM saas_invoices i
     LEFT JOIN saas_tenants t ON i.tenant_id = t.id
     ORDER BY i.id DESC
@@ -354,7 +354,12 @@ require __DIR__ . '/includes/layout_start.php';
                   <code>#INV-<?= (int)$inv['id'] ?></code><br>
                   <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;"><?= htmlspecialchars($inv['payment_gateway']) ?></span>
                 </td>
-                <td><?= htmlspecialchars($inv['club_name'] ?? 'Club') ?></td>
+                <td>
+                  <?= htmlspecialchars($inv['display_club_name']) ?>
+                  <?php if (empty($inv['tenant_id'])): ?>
+                    <span style="font-size:0.7rem; color:var(--text-dim);"> (purged)</span>
+                  <?php endif; ?>
+                </td>
                 <td style="font-weight:700;">€<?= number_format($inv['amount_cents'] / 100, 2) ?></td>
                 <td><span class="badge <?= $inv['status'] === 'paid' ? 'badge-active' : ($inv['status'] === 'open' ? 'badge-grace' : 'badge-suspended') ?>"><?= htmlspecialchars($inv['status']) ?></span></td>
               </tr>

@@ -14,6 +14,9 @@ async function apiCall(payload) {
 
 // --- 1. Platform, Grace Period & Security Settings ---
 document.getElementById('btnSavePlatformSettings')?.addEventListener('click', async () => {
+  const retEnabledEl = document.getElementById('retentionEnabled');
+  const retDaysEl = document.getElementById('retentionSuspendedDays');
+  const retWarnEl = document.getElementById('retentionWarnDays');
   const payload = {
     action: 'update_platform_settings',
     app_root_domain: document.getElementById('platformRootDomain').value.trim(),
@@ -21,6 +24,9 @@ document.getElementById('btnSavePlatformSettings')?.addEventListener('click', as
     admin_email: document.getElementById('platformAdminEmail').value.trim(),
     admin_new_password: document.getElementById('platformAdminPass').value
   };
+  if (retEnabledEl) payload.auto_purge_enabled = retEnabledEl.checked ? 1 : 0;
+  if (retDaysEl) payload.auto_purge_suspended_days = parseInt(retDaysEl.value, 10) || 90;
+  if (retWarnEl) payload.auto_purge_warn_days = parseInt(retWarnEl.value, 10) || 0;
   try {
     const data = await apiCall(payload);
     if (data.status === 'success') {
@@ -161,11 +167,36 @@ async function submitEditTenant() {
   else alert('Error: ' + data.message);
 }
 
-async function deleteTenant(id, name) {
-  if (!confirm(`Remove customer "${name}" from saas_tenants?\n(Tenant database will be preserved unless you drop it manually.)`)) return;
-  const data = await apiCall({ action: 'delete_tenant', tenant_id: id, drop_db: false });
-  if (data.status === 'success') location.reload();
-  else alert('Error: ' + data.message);
+function deleteTenant(id, name) {
+  const modal = document.getElementById('deleteTenantModal');
+  if (modal) {
+    document.getElementById('delTenantId').value = id;
+    document.getElementById('delTenantName').textContent = name;
+    modal.style.display = 'flex';
+    return;
+  }
+  if (!confirm(`Remove customer "${name}" from saas_tenants?\n(Tenant database will be preserved unless purged.)`)) return;
+  confirmDeleteTenantById(id, false);
+}
+
+async function confirmDeleteTenant(wipeDb) {
+  const id = parseInt(document.getElementById('delTenantId').value, 10);
+  const name = document.getElementById('delTenantName').textContent;
+  if (wipeDb && !confirm(`PERMANENT ACTION: Wipe database tables & uploaded files for "${name}" and recycle any DB pool slot?`)) {
+    return;
+  }
+  document.getElementById('deleteTenantModal').style.display = 'none';
+  await confirmDeleteTenantById(id, wipeDb);
+}
+
+async function confirmDeleteTenantById(id, wipeDb) {
+  const data = await apiCall({ action: 'delete_tenant', tenant_id: id, drop_db: !!wipeDb });
+  if (data.status === 'success') {
+    if (wipeDb && data.message) alert('✓ ' + data.message);
+    location.reload();
+  } else {
+    alert('Error: ' + data.message);
+  }
 }
 
 // --- 3. Billing, Invoices & Pending Deposits ---

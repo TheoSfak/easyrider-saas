@@ -15,6 +15,7 @@ require_once __DIR__ . '/../saas/provision_tenant.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
 require_once __DIR__ . '/../saas/demo_manager.php';
+require_once __DIR__ . '/../saas/retention.php';
 
 if (!saas_is_admin_logged_in()) {
     http_response_code(401);
@@ -255,8 +256,11 @@ try {
                 throw new InvalidArgumentException("Invalid status or tenant ID.");
             }
 
+            saas_ensure_retention_schema($db);
             $graceStart = ($newStatus === 'grace_period') ? date('Y-m-d H:i:s') : null;
-            $stmt = $db->prepare("UPDATE `saas_tenants` SET `status` = ?, `grace_start_at` = ? WHERE `id` = ?");
+            $suspSql = ($newStatus === 'suspended') ? 'COALESCE(`suspended_at`, NOW())' : 'NULL';
+            $warnSql = ($newStatus === 'suspended') ? '`purge_warned_at`' : 'NULL';
+            $stmt = $db->prepare("UPDATE `saas_tenants` SET `status` = ?, `grace_start_at` = ?, `suspended_at` = {$suspSql}, `purge_warned_at` = {$warnSql} WHERE `id` = ?");
             $stmt->execute([$newStatus, $graceStart, $tenantId]);
 
             echo json_encode([
@@ -607,13 +611,18 @@ try {
                 $radarTierSlug = '';
             }
 
+            saas_ensure_retention_schema($db);
             $graceStartSql = ($status === 'grace_period') ? 'COALESCE(`grace_start_at`, NOW())' : 'NULL';
+            $suspAtSql = ($status === 'suspended') ? 'COALESCE(`suspended_at`, NOW())' : 'NULL';
+            $warnAtSql = ($status === 'suspended') ? '`purge_warned_at`' : 'NULL';
             $stmt = $db->prepare("
                 UPDATE `saas_tenants`
                 SET `club_name` = ?, `admin_email` = ?, `plan_id` = ?, `max_members` = ?,
                     `max_radar_riders` = ?, `radar_tier_slug` = ?, `modules` = ?,
                     `custom_domain` = ?, `status` = ?, `grace_period_days` = ?,
-                    `grace_start_at` = {$graceStartSql}
+                    `grace_start_at` = {$graceStartSql},
+                    `suspended_at` = {$suspAtSql},
+                    `purge_warned_at` = {$warnAtSql}
                 WHERE `id` = ?
             ");
             $stmt->execute([
@@ -633,41 +642,33 @@ try {
             echo json_encode(['status' => 'success', 'message' => "Customer '{$clubName}' updated successfully."]);
             break;
 
-        // 13. Delete Customer (Tenant)
+        // 13. Delete or Full Purge Customer (Tenant) + Optional DB Pool Recycling
         case 'delete_tenant':
             $tenantId = (int)($input['tenant_id'] ?? 0);
             $dropDb = !empty($input['drop_db']);
             if ($tenantId <= 0) {
                 throw new InvalidArgumentException("Tenant ID is required.");
             }
-            saas_ensure_tenant_prefix_column($db);
-            $tStmt = $db->prepare("SELECT `club_name`, `db_name`, `db_user`, `db_pass`, `table_prefix` FROM `saas_tenants` WHERE `id` = ?");
-            $tStmt->execute([$tenantId]);
-            $tRow = $tStmt->fetch();
-            if (!$tRow) {
-                throw new RuntimeException("Customer not found.");
-            }
-
-            $db->prepare("DELETE FROM `saas_tenants` WHERE `id` = ?")->execute([$tenantId]);
-
-            $tPrefix = saas_tenant_table_prefix($tRow);
-            if ($dropDb && $tPrefix !== '') {
-                $tPdo = saas_open_tenant_pdo(['db_name' => $tRow['db_name'], 'db_user' => $tRow['db_user'], 'db_pass' => $tRow['db_pass'], 'table_prefix' => '']);
-                $like = saas_escape_like($tPrefix) . '%';
-                $prefixedTables = $tPdo->query("SHOW TABLES LIKE " . $tPdo->quote($like))->fetchAll(PDO::FETCH_COLUMN) ?: [];
-                $tPdo->exec('SET FOREIGN_KEY_CHECKS = 0');
-                foreach ($prefixedTables as $tbl) {
-                    if (str_starts_with((string)$tbl, $tPrefix)) {
-                        $tPdo->exec("DROP TABLE IF EXISTS `{$tbl}`");
-                    }
+            $purgeRes = saas_purge_tenant($db, $tenantId, $dropDb, 'manual_backoffice');
+            $dbRes = $purgeRes['db_result'];
+            $detail = "DB preserved";
+            if ($dropDb) {
+                if (!empty($dbRes['pool_recycled'])) {
+                    $detail = "DB wiped ({$dbRes['tables_dropped']} tables) & pool slot recycled back to available";
+                } elseif (!empty($dbRes['db_dropped'])) {
+                    $detail = "Dedicated database dropped";
+                } else {
+                    $detail = "{$dbRes['tables_dropped']} tables dropped";
                 }
-                $tPdo->exec('SET FOREIGN_KEY_CHECKS = 1');
-            } elseif ($dropDb && !empty($tRow['db_name']) && preg_match('/^easyride_tenant_[a-z0-9_]+$/', $tRow['db_name'])) {
-                $rootDb = get_saas_root_db();
-                $rootDb->exec("DROP DATABASE IF EXISTS `{$tRow['db_name']}`");
+                if (!empty($purgeRes['uploads_deleted'])) {
+                    $detail .= ", uploads removed";
+                }
             }
-
-            echo json_encode(['status' => 'success', 'message' => "Customer '{$tRow['club_name']}' removed."]);
+            echo json_encode([
+                'status'  => 'success',
+                'data'    => $purgeRes,
+                'message' => "Customer '{$purgeRes['club_name']}' removed ({$detail})."
+            ]);
             break;
 
         // 14. Record Manual Payment / Invoice
@@ -736,6 +737,17 @@ try {
                 $up->execute(['app_root_domain', $rootDomain]);
             }
             $up->execute(['grace_period_default_days', (string)$graceDays]);
+            if (array_key_exists('auto_purge_enabled', $input)) {
+                $up->execute(['auto_purge_enabled', !empty($input['auto_purge_enabled']) ? '1' : '0']);
+            }
+            if (array_key_exists('auto_purge_suspended_days', $input)) {
+                $purgeDays = max(7, min(3650, (int)$input['auto_purge_suspended_days']));
+                $up->execute(['auto_purge_suspended_days', (string)$purgeDays]);
+            }
+            if (array_key_exists('auto_purge_warn_days', $input)) {
+                $warnDays = max(0, min(60, (int)$input['auto_purge_warn_days']));
+                $up->execute(['auto_purge_warn_days', (string)$warnDays]);
+            }
             if ($adminEmail !== '') {
                 $up->execute(['admin_email', $adminEmail]);
                 $_SESSION['saas_admin_email'] = $adminEmail;

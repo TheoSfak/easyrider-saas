@@ -376,3 +376,25 @@ function saas_send_suspension_email(array $tenant): array {
     $html = saas_wrap_email_layout("Club Instance Suspended — {$clubName}", 'SUSPENDED', $inner);
     return saas_send_email((string)$tenant['admin_email'], "Subscription Suspended — {$clubName}", $html, 'suspension', (int)$tenant['id']);
 }
+
+/**
+ * 5. Pre-Purge Retention Warning Email
+ */
+function saas_send_purge_warning_email(array $tenant, int $daysUntilPurge): array {
+    $clubName   = (string)$tenant['club_name'];
+    $slug       = (string)$tenant['slug'];
+    $billingUrl = saas_club_full_url($slug) . '/billing';
+    $daysLabel  = max(1, $daysUntilPurge);
+
+    $inner = "
+      <p>Hello Road Captain,</p>
+      <p>Your suspended club workspace <strong>" . htmlspecialchars($clubName) . "</strong> is scheduled for permanent data deletion in <strong>{$daysLabel} day(s)</strong> under our inactive account retention policy.</p>
+      <p>To keep your club rides, member roster, routes, and uploaded files and restore full access, please complete subscription reactivation before deletion:</p>
+      <p style=\"text-align:center;margin:22px 0;\">
+        <a href=\"" . htmlspecialchars($billingUrl) . "\" style=\"display:inline-block;background:#ef4444;color:#ffffff;font-weight:700;padding:12px 24px;border-radius:10px;text-decoration:none;\">Keep Data &amp; Reactivate {$clubName} &rarr;</a>
+      </p>
+    ";
+
+    $html = saas_wrap_email_layout("Final Notice: {$daysLabel} Days Before Data Purge", 'RETENTION NOTICE', $inner);
+    return saas_send_email((string)$tenant['admin_email'], "Final Notice: {$clubName} data scheduled for deletion in {$daysLabel}d", $html, 'purge_warning', (int)$tenant['id']);
+}
