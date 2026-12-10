@@ -10,6 +10,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
 require_once __DIR__ . '/../saas/coupons.php';
+require_once __DIR__ . '/../saas/marketing.php';
 require_once __DIR__ . '/../saas/provision_tenant.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
@@ -805,6 +806,7 @@ try {
                 'cycle'                => $order['cycle'],
                 'coupon_code'          => (string)($order['coupon_code'] ?? ''),
                 'discount_cents'       => (int)($order['discount_cents'] ?? 0),
+                'referred_by_slug'     => (string)($order['referred_by_slug'] ?? ''),
             ];
 
             $res = saas_complete_provision_and_login(
@@ -997,9 +999,20 @@ try {
             $discountPct   = max(0, min(100, (int)($input['discount_percent'] ?? 0)));
             $discountCents = max(0, (int)round((float)($input['discount_eur'] ?? 0) * 100));
             $freeModule    = strtolower(trim((string)($input['free_module'] ?? '')));
+            $plansRaw      = $input['applies_to_plans'] ?? [];
+            if (is_string($plansRaw)) {
+                $plansRaw = array_filter(array_map('trim', explode(',', $plansRaw)));
+            }
+            $plansArr      = array_values(array_unique(array_filter(array_map(
+                static fn($s) => preg_replace('/[^a-z0-9-]/', '', strtolower((string)$s)),
+                is_array($plansRaw) ? $plansRaw : []
+            ))));
+            $appliesPlans  = implode(',', $plansArr);
             $cycleScope    = strtolower(trim((string)($input['applies_to_cycle'] ?? 'all')));
             $minCents      = max(0, (int)round((float)($input['min_amount_eur'] ?? 0) * 100));
             $maxUses       = max(0, (int)($input['max_uses'] ?? 0));
+            $startsRaw     = trim((string)($input['starts_at'] ?? ''));
+            $startsAt      = $startsRaw !== '' ? date('Y-m-d 00:00:00', strtotime($startsRaw)) : null;
             $expiresRaw    = trim((string)($input['expires_at'] ?? ''));
             $expiresAt     = $expiresRaw !== '' ? date('Y-m-d 23:59:59', strtotime($expiresRaw)) : null;
             $isActive      = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
@@ -1027,18 +1040,18 @@ try {
                 $stmt = $db->prepare("
                     UPDATE `saas_coupons`
                     SET `code` = ?, `description` = ?, `discount_type` = ?, `discount_percent` = ?, `discount_cents` = ?,
-                        `free_module` = ?, `applies_to_cycle` = ?, `min_amount_cents` = ?, `max_uses` = ?, `expires_at` = ?, `is_active` = ?
+                        `free_module` = ?, `applies_to_plans` = ?, `applies_to_cycle` = ?, `min_amount_cents` = ?, `max_uses` = ?, `starts_at` = ?, `expires_at` = ?, `is_active` = ?
                     WHERE `id` = ?
                 ");
-                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $cycleScope, $minCents, $maxUses, $expiresAt, $isActive, $id]);
+                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $appliesPlans, $cycleScope, $minCents, $maxUses, $startsAt, $expiresAt, $isActive, $id]);
                 $msg = "Coupon '{$code}' updated.";
             } else {
                 $stmt = $db->prepare("
                     INSERT INTO `saas_coupons`
-                    (`code`, `description`, `discount_type`, `discount_percent`, `discount_cents`, `free_module`, `applies_to_cycle`, `min_amount_cents`, `max_uses`, `expires_at`, `is_active`)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    (`code`, `description`, `discount_type`, `discount_percent`, `discount_cents`, `free_module`, `applies_to_plans`, `applies_to_cycle`, `min_amount_cents`, `max_uses`, `starts_at`, `expires_at`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ");
-                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $cycleScope, $minCents, $maxUses, $expiresAt, $isActive]);
+                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $appliesPlans, $cycleScope, $minCents, $maxUses, $startsAt, $expiresAt, $isActive]);
                 $id = (int)$db->lastInsertId();
                 $msg = "Coupon '{$code}' created.";
             }
@@ -1063,6 +1076,205 @@ try {
             }
             $db->prepare("DELETE FROM `saas_coupons` WHERE `id` = ?")->execute([$id]);
             echo json_encode(['status' => 'success', 'message' => 'Coupon deleted.']);
+            break;
+
+        // 27. Seasonal / Flash Sale Campaigns CRUD
+        case 'save_campaign':
+            saas_ensure_marketing_tables($db);
+            $id           = (int)($input['id'] ?? 0);
+            $slug         = trim(preg_replace('/[^a-z0-9-]/', '-', strtolower((string)($input['slug'] ?? ''))), '-');
+            $titleEn      = trim((string)($input['title_en'] ?? ''));
+            $titleEl      = trim((string)($input['title_el'] ?? $titleEn));
+            $bannerEn     = trim((string)($input['banner_text_en'] ?? ''));
+            $bannerEl     = trim((string)($input['banner_text_el'] ?? $bannerEn));
+            $badgeEn      = trim((string)($input['badge_text_en'] ?? ''));
+            $badgeEl      = trim((string)($input['badge_text_el'] ?? $badgeEn));
+            $couponCode   = saas_normalize_coupon_code((string)($input['coupon_code'] ?? ''));
+            $autoApply    = !empty($input['auto_apply']) ? 1 : 0;
+            $showCount    = !empty($input['show_countdown']) ? 1 : 0;
+            $startsRaw    = trim((string)($input['starts_at'] ?? ''));
+            $startsAt     = $startsRaw !== '' ? date('Y-m-d 00:00:00', strtotime($startsRaw)) : null;
+            $endsRaw      = trim((string)($input['ends_at'] ?? ''));
+            $endsAt       = $endsRaw !== '' ? date('Y-m-d 23:59:59', strtotime($endsRaw)) : null;
+            $isActive     = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
+
+            if ($titleEn === '') {
+                throw new InvalidArgumentException('Campaign English title is required.');
+            }
+            if ($slug === '') {
+                $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($titleEn)), '-') ?: ('campaign-' . time());
+            }
+
+            if ($id > 0) {
+                $stmt = $db->prepare("
+                    UPDATE `saas_campaigns`
+                    SET `slug` = ?, `title_en` = ?, `title_el` = ?, `banner_text_en` = ?, `banner_text_el` = ?,
+                        `badge_text_en` = ?, `badge_text_el` = ?, `coupon_code` = ?, `auto_apply` = ?,
+                        `show_countdown` = ?, `starts_at` = ?, `ends_at` = ?, `is_active` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$slug, $titleEn, $titleEl, $bannerEn, $bannerEl, $badgeEn, $badgeEl, $couponCode, $autoApply, $showCount, $startsAt, $endsAt, $isActive, $id]);
+                $msg = "Campaign '{$titleEn}' updated.";
+            } else {
+                $stmt = $db->prepare("
+                    INSERT INTO `saas_campaigns`
+                    (`slug`, `title_en`, `title_el`, `banner_text_en`, `banner_text_el`, `badge_text_en`, `badge_text_el`, `coupon_code`, `auto_apply`, `show_countdown`, `starts_at`, `ends_at`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([$slug, $titleEn, $titleEl, $bannerEn, $bannerEl, $badgeEn, $badgeEl, $couponCode, $autoApply, $showCount, $startsAt, $endsAt, $isActive]);
+                $id = (int)$db->lastInsertId();
+                $msg = "Campaign '{$titleEn}' created.";
+            }
+            echo json_encode(['status' => 'success', 'id' => $id, 'message' => $msg]);
+            break;
+
+        case 'toggle_campaign':
+            saas_ensure_marketing_tables($db);
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException('Campaign ID required.');
+            }
+            $db->prepare("UPDATE `saas_campaigns` SET `is_active` = 1 - `is_active` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Campaign status updated.']);
+            break;
+
+        case 'delete_campaign':
+            saas_ensure_marketing_tables($db);
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException('Campaign ID required.');
+            }
+            $db->prepare("DELETE FROM `saas_campaigns` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Campaign deleted.']);
+            break;
+
+        // 28. Save Referral & Abandoned Recovery Settings
+        case 'save_marketing_settings':
+            saas_ensure_marketing_tables($db);
+            $refEnabled  = !empty($input['referral_enabled']) ? '1' : '0';
+            $refPct      = max(1, min(100, (int)($input['referral_discount_percent'] ?? 20)));
+            $refDays     = max(1, min(365, (int)($input['referral_reward_days'] ?? 30)));
+            $recEnabled  = !empty($input['abandoned_recovery_enabled']) ? '1' : '0';
+            $recHours    = max(1, min(168, (int)($input['abandoned_recovery_hours'] ?? 24)));
+            $recCoupon   = saas_normalize_coupon_code((string)($input['abandoned_recovery_coupon'] ?? ''));
+
+            $up = $db->prepare("
+                INSERT INTO `saas_settings` (`setting_key`, `setting_value`)
+                VALUES (?, ?)
+                ON DUPLICATE KEY UPDATE `setting_value` = VALUES(`setting_value`)
+            ");
+            foreach ([
+                'referral_enabled'           => $refEnabled,
+                'referral_discount_percent'  => (string)$refPct,
+                'referral_reward_days'       => (string)$refDays,
+                'abandoned_recovery_enabled' => $recEnabled,
+                'abandoned_recovery_hours'   => (string)$recHours,
+                'abandoned_recovery_coupon'  => $recCoupon,
+            ] as $k => $v) {
+                $up->execute([$k, $v]);
+            }
+            echo json_encode(['status' => 'success', 'message' => 'Referral & recovery automation settings saved.']);
+            break;
+
+        // 29. Delete Promotional Lead
+        case 'delete_lead':
+            saas_ensure_marketing_tables($db);
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException('Lead ID required.');
+            }
+            $db->prepare("DELETE FROM `saas_leads` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Lead removed.']);
+            break;
+
+        // 30. Send Promotional Email Broadcast
+        case 'send_broadcast':
+            saas_ensure_marketing_tables($db);
+            $audience  = strtolower(trim((string)($input['audience'] ?? 'all_leads')));
+            $subjectEn = trim((string)($input['subject_en'] ?? ''));
+            $subjectEl = trim((string)($input['subject_el'] ?? $subjectEn));
+            $bodyEn    = trim((string)($input['body_en'] ?? ''));
+            $bodyEl    = trim((string)($input['body_el'] ?? $bodyEn));
+            $promoCode = saas_normalize_coupon_code((string)($input['promo_code'] ?? ''));
+
+            if ($subjectEn === '' || $bodyEn === '') {
+                throw new InvalidArgumentException('English email subject and message body are required.');
+            }
+
+            $recipients = []; // email => ['email' => ..., 'lang' => ..., 'tenant_id' => ..., 'unsub_token' => ...]
+            if (in_array($audience, ['all_leads', 'all_contacts'], true)) {
+                $rows = $db->query("SELECT `email`, `lang`, `unsubscribe_token` FROM `saas_leads` WHERE `status` = 'subscribed'")->fetchAll() ?: [];
+                foreach ($rows as $r) {
+                    $em = strtolower(trim((string)$r['email']));
+                    if (filter_var($em, FILTER_VALIDATE_EMAIL)) {
+                        $recipients[$em] = ['email' => $em, 'lang' => $r['lang'] ?: 'en', 'tenant_id' => null, 'unsub_token' => (string)$r['unsubscribe_token']];
+                    }
+                }
+            }
+            if (in_array($audience, ['active_tenants', 'all_contacts'], true)) {
+                $rows = $db->query("SELECT `id`, `admin_email` FROM `saas_tenants` WHERE `status` = 'active'")->fetchAll() ?: [];
+                foreach ($rows as $r) {
+                    $em = strtolower(trim((string)$r['admin_email']));
+                    if (filter_var($em, FILTER_VALIDATE_EMAIL) && !isset($recipients[$em])) {
+                        $recipients[$em] = ['email' => $em, 'lang' => 'en', 'tenant_id' => (int)$r['id'], 'unsub_token' => ''];
+                    }
+                }
+            }
+            if (in_array($audience, ['winback_tenants', 'all_contacts'], true)) {
+                $rows = $db->query("SELECT `id`, `admin_email` FROM `saas_tenants` WHERE `status` IN ('grace_period', 'suspended')")->fetchAll() ?: [];
+                foreach ($rows as $r) {
+                    $em = strtolower(trim((string)$r['admin_email']));
+                    if (filter_var($em, FILTER_VALIDATE_EMAIL) && !isset($recipients[$em])) {
+                        $recipients[$em] = ['email' => $em, 'lang' => 'en', 'tenant_id' => (int)$r['id'], 'unsub_token' => ''];
+                    }
+                }
+            }
+
+            $sentCount = 0;
+            $failCount = 0;
+            $portalUrl = 'https://' . SAAS_ROOT_DOMAIN . '/pricing.php';
+
+            foreach ($recipients as $rc) {
+                $useEl = ($rc['lang'] === 'el' && $subjectEl !== '' && $bodyEl !== '');
+                $subj  = $useEl ? $subjectEl : $subjectEn;
+                $body  = $useEl ? $bodyEl : $bodyEn;
+                $promoHtml = $promoCode !== ''
+                    ? "<p style=\"background:rgba(242,177,52,0.14);border:1px dashed rgba(242,177,52,0.5);padding:12px 14px;border-radius:10px;\">"
+                        . ($useEl ? 'Κωδικός Προσφοράς: ' : 'Promo Code: ')
+                        . "<strong style=\"color:#f2b134;font-family:monospace;font-size:15px;\">{$promoCode}</strong></p>"
+                    : '';
+                $unsubHtml = $rc['unsub_token'] !== ''
+                    ? "<p style=\"font-size:11px;color:#64748b;margin-top:18px;\"><a href=\"https://" . htmlspecialchars(SAAS_ROOT_DOMAIN) . "/saas/marketing_api.php?action=unsubscribe&token=" . urlencode($rc['unsub_token']) . "\" style=\"color:#94a3b8;\">Unsubscribe from promotional emails</a></p>"
+                    : '';
+
+                $html = saas_wrap_email_layout(
+                    $subj,
+                    'EASYRIDE PROMO',
+                    "<div>" . nl2br(htmlspecialchars($body)) . "</div>{$promoHtml}"
+                    . "<p style=\"margin-top:16px;\"><a href=\"" . htmlspecialchars($portalUrl) . "\" style=\"display:inline-block;background:#e8792c;color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:700;\">"
+                    . ($useEl ? 'Εκμεταλλευτείτε την Προσφορά →' : 'View Offer & Launch Club →') . "</a></p>{$unsubHtml}"
+                );
+
+                $mailRes = saas_send_email($rc['email'], $subj, $html, 'promo_broadcast', $rc['tenant_id']);
+                if (in_array($mailRes['status'] ?? '', ['sent', 'logged'], true)) {
+                    $sentCount++;
+                } else {
+                    $failCount++;
+                }
+            }
+
+            $db->prepare("
+                INSERT INTO `saas_broadcasts` (`audience`, `subject_en`, `subject_el`, `sent_count`, `failed_count`, `created_by`)
+                VALUES (?, ?, ?, ?, ?, ?)
+            ")->execute([$audience, $subjectEn, $subjectEl, $sentCount, $failCount, (string)($_SESSION['saas_admin_email'] ?? 'superadmin')]);
+
+            echo json_encode([
+                'status'  => 'success',
+                'sent'    => $sentCount,
+                'failed'  => $failCount,
+                'total'   => count($recipients),
+                'message' => "Broadcast processed for " . count($recipients) . " recipient(s): {$sentCount} dispatched/logged, {$failCount} failed.",
+            ]);
             break;
 
         default:

@@ -92,6 +92,7 @@ try {
                     'total_cents'          => (int)$pending['amount_cents'],
                     'coupon_code'          => (string)($pending['coupon_code'] ?? ''),
                     'discount_cents'       => (int)($pending['discount_cents'] ?? 0),
+                    'referred_by_slug'     => (string)($pending['referred_by_slug'] ?? ''),
                 ];
             }
         }

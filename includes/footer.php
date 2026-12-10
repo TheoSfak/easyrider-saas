@@ -73,6 +73,25 @@
 
       </div>
 
+      <!-- SaaS Newsletter & Club Deals Capture -->
+      <div style="margin-top:34px; background:linear-gradient(135deg, rgba(232,121,44,0.1) 0%, rgba(16,20,28,0.9) 100%); border:1px solid rgba(245,158,11,0.28); border-radius:14px; padding:20px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div style="max-width:460px;">
+          <div style="font-weight:800; font-size:1rem; color:#fff; margin-bottom:4px;">
+            📬 <?= $__fEl ? 'Προσφορές Λεσχών &amp; Νέες Εκδόσεις EasyRide' : 'EasyRide Club Offers &amp; Release Updates' ?>
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">
+            <?= $__fEl ? 'Λάβετε εποχικά εκπτωτικά κουπόνια, αναβαθμίσεις GPS ραντάρ &amp; οδηγούς διαχείρισης λέσχης.' : 'Get seasonal promo codes, Live GPS radar updates, and motorcycle club ops guides.' ?>
+          </div>
+        </div>
+        <form id="footerNewsletterForm" style="display:flex; gap:8px; flex-wrap:wrap; flex:1; max-width:460px; align-items:center;">
+          <input type="email" id="footerNewsletterEmail" required placeholder="<?= $__fEl ? 'email@lesxi.gr' : 'captain@yourclub.com' ?>" style="flex:1; min-width:190px; background:#090b0e; border:1px solid rgba(255,255,255,0.14); color:#fff; padding:10px 14px; border-radius:8px; font-size:0.86rem;">
+          <button type="submit" class="btn btn-primary btn-sm" id="btnFooterNewsletter" style="padding:10px 18px; white-space:nowrap;">
+            <?= $__fEl ? 'Εγγραφή →' : 'Subscribe →' ?>
+          </button>
+          <div id="footerNewsletterMsg" style="display:none; width:100%; font-size:0.78rem; margin-top:4px;"></div>
+        </form>
+      </div>
+
       <!-- Payment Badges & Bottom Row -->
       <div style="margin-top:40px; padding-top:24px; border-top:1px solid rgba(255, 255, 255, 0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
         <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">

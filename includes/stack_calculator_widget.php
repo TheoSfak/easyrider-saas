@@ -54,6 +54,7 @@ foreach ($calcGpsTiers as $gt) {
       $pEur  = rtrim(rtrim(number_format((float)$lp['monthly_eur'], 2, '.', ''), '0'), '.');
       $isSel = ($lp['slug'] === $calcDefaultPkg['slug']);
       $modsJson = json_encode($lp['included_modules'] ?? ['core']);
+      $salePrev = function_exists('saas_get_package_sale_preview') ? saas_get_package_sale_preview($lp, $GLOBALS['__activeCampaign'] ?? null) : null;
     ?>
       <button type="button"
               class="btn btn-outline tier-select-btn <?= $isSel ? 'active' : '' ?>"
@@ -64,7 +65,12 @@ foreach ($calcGpsTiers as $gt) {
               data-annual="<?= (float)$lp['annual_eur'] ?>"
               data-included="<?= htmlspecialchars($modsJson ?: '["core"]') ?>"
               onclick="selectStackTier(this)">
-        <?= htmlspecialchars($pName) ?> (€<?= $pEur ?>)
+        <?= htmlspecialchars($pName) ?>
+        <?php if ($salePrev): ?>
+          (<s style="opacity:0.65;">€<?= htmlspecialchars($salePrev['original_str']) ?></s> <strong style="color:#10b981;">€<?= htmlspecialchars($salePrev['sale_str']) ?></strong>)
+        <?php else: ?>
+          (€<?= $pEur ?>)
+        <?php endif; ?>
       </button>
     <?php endforeach; ?>
   </div>

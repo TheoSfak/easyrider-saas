@@ -22,6 +22,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mailer.php';
 require_once __DIR__ . '/demo_manager.php';
+require_once __DIR__ . '/marketing.php';
 
 class EasyRideDunningCron {
 
@@ -116,6 +117,16 @@ class EasyRideDunningCron {
 
         $logs[] = "Cron Run Summary: {$enteredGraceCount} moved to grace, {$processed} evaluated, {$suspendedCount} suspended, {$activeGraceCount} active grace, {$emailsDispatched} email(s) processed.";
 
+        // 3. Abandoned Checkout Recovery Emails
+        $recoverySent = 0;
+        try {
+            $recRes = saas_send_abandoned_recovery_emails($db);
+            $recoverySent = (int)($recRes['sent'] ?? 0);
+            $logs[] = "  [RECOVERY] Evaluated " . (int)($recRes['evaluated'] ?? 0) . " pending checkout(s); dispatched {$recoverySent} recovery reminder(s).";
+        } catch (Throwable $recErr) {
+            $logs[] = "  [RECOVERY WARN] " . $recErr->getMessage();
+        }
+
         return [
             'status'            => 'success',
             'timestamp'         => date('Y-m-d H:i:s'),
@@ -124,6 +135,7 @@ class EasyRideDunningCron {
             'suspended'         => $suspendedCount,
             'active_in_grace'   => $activeGraceCount,
             'emails_dispatched' => $emailsDispatched,
+            'recovery_sent'     => $recoverySent,
             'logs'              => $logs,
         ];
     }

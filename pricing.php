@@ -95,6 +95,7 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
             ? ($isGreek ? 'Απεριόριστοι Αναβάτες' : 'Unlimited Riders')
             : (($isGreek ? 'Έως ' : 'Up to ') . $lp['max_members'] . ($isGreek ? ' Ενεργά Μέλη' : ' Active Members'));
           $priceStr = rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.');
+          $salePrev = saas_get_package_sale_preview($lp, $__activeCampaign ?? null);
         ?>
           <div class="price-card <?= $lp['is_popular'] ? 'featured' : '' ?>"
                data-plan="<?= htmlspecialchars($lp['slug']) ?>"
@@ -102,12 +103,24 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
                data-monthly="<?= htmlspecialchars((string)$lp['monthly_eur']) ?>"
                data-annual="<?= htmlspecialchars((string)$lp['annual_eur']) ?>"
                id="card-<?= htmlspecialchars($lp['slug']) ?>">
-            <?php if ($lp['is_popular']): ?><div class="popular-badge"><?= $isGreek ? 'ΠΙΟ ΔΗΜΟΦΙΛΕΣ' : 'MOST POPULAR' ?></div><?php endif; ?>
+            <?php if ($salePrev): ?>
+              <div class="popular-badge" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff;">
+                <?= htmlspecialchars($isGreek ? $salePrev['save_label_el'] : $salePrev['save_label_en']) ?>
+              </div>
+            <?php elseif ($lp['is_popular']): ?>
+              <div class="popular-badge"><?= $isGreek ? 'ΠΙΟ ΔΗΜΟΦΙΛΕΣ' : 'MOST POPULAR' ?></div>
+            <?php endif; ?>
             <h3 class="card-plan-name"><?= htmlspecialchars($lpName) ?></h3>
             <p class="card-plan-desc"><?= htmlspecialchars($lpDesc) ?></p>
             <div class="card-price-wrap">
-              <span class="card-currency">€</span>
-              <span class="card-price" id="price-<?= htmlspecialchars($lp['slug']) ?>"><?= htmlspecialchars($priceStr) ?></span>
+              <?php if ($salePrev): ?>
+                <span style="text-decoration:line-through; color:#64748b; font-size:1.15rem; margin-right:6px;">€<?= htmlspecialchars($salePrev['original_str']) ?></span>
+                <span class="card-currency" style="color:#10b981;">€</span>
+                <span class="card-price" id="price-<?= htmlspecialchars($lp['slug']) ?>" style="color:#10b981;"><?= htmlspecialchars($salePrev['sale_str']) ?></span>
+              <?php else: ?>
+                <span class="card-currency">€</span>
+                <span class="card-price" id="price-<?= htmlspecialchars($lp['slug']) ?>"><?= htmlspecialchars($priceStr) ?></span>
+              <?php endif; ?>
               <span class="card-period" id="period-<?= htmlspecialchars($lp['slug']) ?>">/<?= $isGreek ? 'μήνα' : 'month' ?></span>
             </div>
             <div class="card-rider-limit"><?= htmlspecialchars($lpCap) ?></div>
@@ -121,7 +134,8 @@ $rootDomain   = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu
             </ul>
             <button class="btn <?= $lp['is_popular'] ? 'btn-primary' : 'btn-secondary' ?> open-checkout-btn"
                     data-plan="<?= htmlspecialchars($lp['slug']) ?>"
-                    data-max-members="<?= (int)$lp['max_members'] ?>">
+                    data-max-members="<?= (int)$lp['max_members'] ?>"
+                    <?= $salePrev ? ('data-coupon="' . htmlspecialchars($salePrev['coupon_code']) . '"') : '' ?>>
               <?= $lp['monthly_eur'] <= 0
                   ? ($isGreek ? 'Δωρεάν Έναρξη' : 'Start Free Forever')
                   : (($isGreek ? 'Επιλογή ' : 'Choose ') . htmlspecialchars($lpName)) ?>

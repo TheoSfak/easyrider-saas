@@ -13,6 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/catalog.php';
 require_once __DIR__ . '/coupons.php';
+require_once __DIR__ . '/marketing.php';
 require_once __DIR__ . '/provision_tenant.php';
 require_once __DIR__ . '/mailer.php';
 
@@ -45,6 +46,7 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
             `amount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
             `coupon_code` VARCHAR(64) NOT NULL DEFAULT '',
             `discount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
+            `referred_by_slug` VARCHAR(64) NOT NULL DEFAULT '',
             `currency` VARCHAR(3) NOT NULL DEFAULT 'EUR',
             `gateway` VARCHAR(32) NOT NULL DEFAULT 'bank_deposit',
             `gateway_session_id` VARCHAR(128) NULL,
@@ -52,6 +54,7 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
             `status` ENUM('pending', 'approved', 'cancelled', 'expired') NOT NULL DEFAULT 'pending',
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             `approved_at` DATETIME NULL,
+            `recovery_sent_at` DATETIME NULL,
             INDEX `idx_slug` (`slug`),
             INDEX `idx_status` (`status`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -79,6 +82,12 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
         if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'discount_cents'")->fetch()) {
             $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `discount_cents` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `coupon_code`");
         }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'referred_by_slug'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `referred_by_slug` VARCHAR(64) NOT NULL DEFAULT '' AFTER `discount_cents`");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'recovery_sent_at'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `recovery_sent_at` DATETIME NULL AFTER `approved_at`");
+        }
     } catch (Throwable $e) {
         // Ignore if table doesn't exist yet
     }
@@ -101,8 +110,8 @@ function saas_save_pending_order(array $order): string {
 
     $stmt = $db->prepare("
         INSERT INTO `saas_pending_orders`
-        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `max_members_override`, `max_radar_riders`, `radar_tier_slug`, `modules`, `cycle`, `amount_cents`, `coupon_code`, `discount_cents`, `currency`, `gateway`, `gateway_session_id`, `status`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `max_members_override`, `max_radar_riders`, `radar_tier_slug`, `modules`, `cycle`, `amount_cents`, `coupon_code`, `discount_cents`, `referred_by_slug`, `currency`, `gateway`, `gateway_session_id`, `status`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
         ON DUPLICATE KEY UPDATE
             `club_name` = VALUES(`club_name`),
             `admin_email` = VALUES(`admin_email`),
@@ -115,6 +124,7 @@ function saas_save_pending_order(array $order): string {
             `amount_cents` = VALUES(`amount_cents`),
             `coupon_code` = VALUES(`coupon_code`),
             `discount_cents` = VALUES(`discount_cents`),
+            `referred_by_slug` = VALUES(`referred_by_slug`),
             `gateway` = VALUES(`gateway`),
             `gateway_session_id` = VALUES(`gateway_session_id`),
             `status` = 'pending'
@@ -133,6 +143,7 @@ function saas_save_pending_order(array $order): string {
         (int)$order['amount_cents'],
         saas_normalize_coupon_code((string)($order['coupon_code'] ?? '')),
         max(0, (int)($order['discount_cents'] ?? 0)),
+        trim((string)($order['referred_by_slug'] ?? '')),
         $order['currency'] ?? 'EUR',
         $order['gateway'] ?? 'bank_deposit',
         $order['gateway_session_id'] ?? null,
@@ -398,7 +409,7 @@ function saas_complete_provision_and_login(
         WHERE (`slug` = ? OR `gateway_session_id` = ?) AND `status` = 'pending'
     ")->execute([$slug, $gatewayInvoiceId]);
 
-    // 4b. Record coupon redemption if a promo code was applied
+    // 4b. Record coupon redemption & club-to-club referral reward if applicable
     if ($isNewSettlement && !empty($meta['coupon_code'])) {
         try {
             saas_record_coupon_redemption(
@@ -412,6 +423,23 @@ function saas_complete_provision_and_login(
             );
         } catch (Throwable $e) {
             error_log('[EasyRide Coupons] Redemption log error: ' . $e->getMessage());
+        }
+    }
+    $referredBy = trim((string)($meta['referred_by_slug'] ?? ''));
+    if ($referredBy === '' && !empty($meta['coupon_code']) && str_starts_with(strtoupper((string)$meta['coupon_code']), 'REF-')) {
+        $referredBy = strtolower(substr((string)$meta['coupon_code'], 4));
+    }
+    if ($isNewSettlement && $referredBy !== '') {
+        try {
+            saas_process_referral_reward(
+                $tenantId,
+                $slug,
+                $referredBy,
+                (int)($meta['discount_cents'] ?? 0),
+                $db
+            );
+        } catch (Throwable $e) {
+            error_log('[EasyRide Referrals] Reward error: ' . $e->getMessage());
         }
     }
 

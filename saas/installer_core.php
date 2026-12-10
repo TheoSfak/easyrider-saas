@@ -290,6 +290,8 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
     saas_ensure_catalog_tables($pdo);
     require_once __DIR__ . '/coupons.php';
     saas_ensure_coupon_tables($pdo);
+    require_once __DIR__ . '/marketing.php';
+    saas_ensure_marketing_tables($pdo);
     saas_ensure_payment_tables($pdo);
     saas_ensure_email_tables($pdo);
 

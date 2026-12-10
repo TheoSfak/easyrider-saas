@@ -389,6 +389,7 @@ $tacticalCaps = [
                   ? __('cap_unlim_riders')
                   : ($lp['max_members'] == 1 ? __('cap_1_rider') : (($isGreek ? 'Έως ' : 'Up to ') . $lp['max_members'] . ' ' . __('riders_unit')));
                 $isActivePkg = ($lp['slug'] === $defaultPkgSlug);
+                $salePrev = saas_get_package_sale_preview($lp, $__activeCampaign ?? null);
             ?>
               <div class="pack-card <?= $isActivePkg ? 'active' : '' ?>"
                    data-pack="<?= htmlspecialchars($lp['slug']) ?>"
@@ -399,8 +400,18 @@ $tacticalCaps = [
                    data-cap="<?= htmlspecialchars($lpCap) ?>">
                 <div class="pack-name"><?= htmlspecialchars($lpName) ?></div>
                 <div class="pack-cap"><?= htmlspecialchars($lpCap) ?></div>
-                <div class="pack-price">€<?= rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.') ?><small>/<?= $isGreek ? 'μήνα' : 'mo' ?></small></div>
-                <div class="pack-note"><?= htmlspecialchars($lpNote ?: ($isGreek ? 'Πακέτο Λέσχης' : 'Club Pack')) ?></div>
+                <div class="pack-price">
+                  <?php if ($salePrev): ?>
+                    <span style="text-decoration:line-through; color:#64748b; font-size:0.82rem; margin-right:4px;">€<?= htmlspecialchars($salePrev['original_str']) ?></span>
+                    <span style="color:#10b981;">€<?= htmlspecialchars($salePrev['sale_str']) ?></span>
+                  <?php else: ?>
+                    €<?= rtrim(rtrim(number_format($lp['monthly_eur'], 2, '.', ''), '0'), '.') ?>
+                  <?php endif; ?>
+                  <small>/<?= $isGreek ? 'μήνα' : 'mo' ?></small>
+                </div>
+                <div class="pack-note" style="<?= $salePrev ? 'color:#10b981;font-weight:700;' : '' ?>">
+                  <?= htmlspecialchars($salePrev ? ($isGreek ? $salePrev['save_label_el'] : $salePrev['save_label_en']) : ($lpNote ?: ($isGreek ? 'Πακέτο Λέσχης' : 'Club Pack'))) ?>
+                </div>
               </div>
             <?php endforeach; ?>
           </div>

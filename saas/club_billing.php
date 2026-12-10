@@ -20,6 +20,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/../includes/i18n.php';
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/marketing.php';
 require_once __DIR__ . '/easyride_module_guard.php';
 
 $isEl = (function_exists('site_lang') && site_lang() === 'el');
@@ -864,6 +865,46 @@ $invoices = $invHistoryStmt->fetchAll();
         </div>
       </form>
     </div>
+
+    <?php if (get_saas_setting('referral_enabled', '1') === '1'):
+      saas_ensure_marketing_tables($masterDb);
+      $refStatsStmt = $masterDb->prepare("SELECT COUNT(*) AS cnt, COALESCE(SUM(`reward_days`), 0) AS days FROM `saas_referrals` WHERE `referrer_tenant_id` = ?");
+      $refStatsStmt->execute([$tenantId]);
+      $refStats = $refStatsStmt->fetch() ?: ['cnt' => 0, 'days' => 0];
+      $myRefCode = 'REF-' . strtoupper($slug);
+      $myRefLink = 'https://' . SAAS_ROOT_DOMAIN . '/?ref=' . rawurlencode($slug);
+      $refDiscPct = (int)(get_saas_setting('referral_discount_percent', '20') ?: 20);
+      $refRewardDays = (int)(get_saas_setting('referral_reward_days', '30') ?: 30);
+    ?>
+    <!-- Club-to-Club Referral Program Card -->
+    <div class="card" style="margin-bottom:24px; border-color:rgba(16,185,129,0.35);">
+      <div class="card-title">
+        <span>🤝 <?= $isEl ? 'Πρόγραμμα Σύστασης Λεσχών (+' . $refRewardDays . ' Δωρεάν Ημέρες)' : 'Refer a Brother Club (+' . $refRewardDays . ' Free Days)' ?></span>
+        <span class="status-badge status-active"><?= (int)$refStats['cnt'] ?> <?= $isEl ? 'Συστάσεις' : 'Referred' ?> &bull; +<?= (int)$refStats['days'] ?>d</span>
+      </div>
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:14px;">
+        <?= $isEl
+          ? "Μοιραστείτε τον σύνδεσμο ή τον κωδικό σας με άλλες λέσχες: κερδίζουν <strong>{$refDiscPct}% έκπτωση</strong> στην εγγραφή και εσείς παίρνετε αυτόματα <strong>+{$refRewardDays} δωρεάν ημέρες</strong> συνδρομής!"
+          : "Share your link or referral code with another motorcycle club: they get <strong>{$refDiscPct}% OFF</strong> signup and you automatically earn <strong>+{$refRewardDays} free days</strong> added to your billing period!" ?>
+      </p>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+        <div style="background:#0d1016; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.74rem; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px;"><?= $isEl ? 'Σύνδεσμος Σύστασης' : 'Referral Share Link' ?></div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <code id="clubRefLink" style="flex:1; color:#38bdf8; word-break:break-all; font-size:0.82rem;"><?= htmlspecialchars($myRefLink) ?></code>
+            <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="navigator.clipboard?.writeText(document.getElementById('clubRefLink').textContent); this.textContent='✓';"><?= $isEl ? 'Αντιγραφή' : 'Copy' ?></button>
+          </div>
+        </div>
+        <div style="background:#0d1016; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px 14px;">
+          <div style="font-size:0.74rem; color:var(--text-dim); text-transform:uppercase; margin-bottom:4px;"><?= $isEl ? 'Κωδικός Κουπονιού Σύστασης' : 'Referral Promo Code' ?></div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <code id="clubRefCode" style="flex:1; color:var(--accent-amber); font-weight:800; font-size:0.95rem;"><?= htmlspecialchars($myRefCode) ?></code>
+            <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:0.75rem;" onclick="navigator.clipboard?.writeText(document.getElementById('clubRefCode').textContent); this.textContent='✓';"><?= $isEl ? 'Αντιγραφή' : 'Copy' ?></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Invoices & Billing Receipts History -->
     <div class="card">

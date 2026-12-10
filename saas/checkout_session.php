@@ -128,6 +128,7 @@ $totalCharge         = $quote['final_eur'];
 $totalCents          = $quote['final_cents'];
 $appliedCouponCode   = $quote['coupon_code'];
 $discountCents       = $quote['discount_cents'];
+$referredBySlug      = $quote['referred_by_slug'] ?? '';
 
 // CASE 1: Free Tier or 100%-Covered Coupon (€0) -> Instant Provisioning
 if ($totalCents <= 0) {
@@ -149,6 +150,7 @@ if ($totalCents <= 0) {
             'cycle'                => $cycle,
             'coupon_code'          => $appliedCouponCode,
             'discount_cents'       => $discountCents,
+            'referred_by_slug'     => $referredBySlug,
         ], $settledGateway, 0, $settledRef);
 
         echo json_encode([
@@ -183,6 +185,7 @@ $metadata = [
     'total_cents'          => $totalCents,
     'coupon_code'          => $appliedCouponCode,
     'discount_cents'       => $discountCents,
+    'referred_by_slug'     => $referredBySlug,
 ];
 
 $originBase = saas_public_origin_base();
@@ -214,6 +217,7 @@ if ($gateway === 'bank_deposit') {
         'amount_cents'         => $totalCents,
         'coupon_code'          => $appliedCouponCode,
         'discount_cents'       => $discountCents,
+        'referred_by_slug'     => $referredBySlug,
         'currency'             => 'EUR',
         'gateway'              => 'bank_deposit',
     ]);
@@ -294,6 +298,7 @@ if ($gateway === 'paypal') {
                     'amount_cents'         => $totalCents,
                     'coupon_code'          => $appliedCouponCode,
                     'discount_cents'       => $discountCents,
+                    'referred_by_slug'     => $referredBySlug,
                     'currency'             => $paypalCurrency,
                     'gateway'              => 'paypal',
                     'gateway_session_id'   => $orderId,
@@ -442,6 +447,7 @@ if ($gateway === 'iris') {
         'amount_cents'         => $totalCents,
         'coupon_code'          => $appliedCouponCode,
         'discount_cents'       => $discountCents,
+        'referred_by_slug'     => $referredBySlug,
         'currency'             => 'EUR',
         'gateway'              => 'iris',
     ]);
@@ -495,6 +501,7 @@ if (saas_stripe_has_live_key()) {
             'metadata[total_cents]'                         => (string)$totalCents,
             'metadata[coupon_code]'                         => $appliedCouponCode,
             'metadata[discount_cents]'                      => (string)$discountCents,
+            'metadata[referred_by_slug]'                    => $referredBySlug,
         ];
 
         $stRes = saas_stripe_api('POST', '/checkout/sessions', $stripeParams);
@@ -513,6 +520,7 @@ if (saas_stripe_has_live_key()) {
                 'amount_cents'         => $totalCents,
                 'coupon_code'          => $appliedCouponCode,
                 'discount_cents'       => $discountCents,
+                'referred_by_slug'     => $referredBySlug,
                 'currency'             => 'EUR',
                 'gateway'              => 'stripe',
                 'gateway_session_id'   => $sessionId,

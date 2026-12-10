@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSimulatedRadar();
   initSafariMockupSwitcher();
   initHeroVehicleSlider();
+  initFooterNewsletter();
 });
 
 // Pricing Data
@@ -1216,6 +1217,17 @@ function initCheckoutModal() {
         gpsSelect.value = chosenRadar;
       }
 
+      const prefillCode = (btn.dataset.coupon || window.SAAS_ACTIVE_COUPON || window.SAAS_REF_CODE || '').trim().toUpperCase();
+      if (prefillCode && couponInput) {
+        appliedCouponCode = prefillCode;
+        couponInput.value = prefillCode;
+        if (btnClearCoupon) btnClearCoupon.style.display = 'inline-flex';
+      } else if (couponInput && !appliedCouponCode) {
+        couponInput.value = '';
+        if (couponFeedback) couponFeedback.style.display = 'none';
+        if (btnClearCoupon) btnClearCoupon.style.display = 'none';
+      }
+
       updatePlanUI(plan);
 
       const slugInput = document.getElementById('clubSlugInput');
@@ -2085,6 +2097,52 @@ function initHeroVehicleSlider() {
   card.addEventListener('mouseleave', startAutoSlide);
 
   startAutoSlide();
+}
+
+function initFooterNewsletter() {
+  const form = document.getElementById('footerNewsletterForm');
+  const emailInp = document.getElementById('footerNewsletterEmail');
+  const msgBox = document.getElementById('footerNewsletterMsg');
+  const btn = document.getElementById('btnFooterNewsletter');
+  if (!form || !emailInp) return;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = emailInp.value.trim();
+    if (!email) return;
+    if (btn) btn.disabled = true;
+    const apiBase = (typeof window.SAAS_BASE_PATH === 'string')
+      ? window.SAAS_BASE_PATH
+      : (window.location.pathname.includes('/easyride-saas') ? '/easyride-saas' : '');
+
+    try {
+      const res = await fetch(`${apiBase}/saas/marketing_api.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'subscribe_lead',
+          email,
+          lang: __appIsEl() ? 'el' : 'en',
+          source: 'footer'
+        })
+      });
+      const data = await res.json();
+      if (msgBox) {
+        msgBox.style.display = 'block';
+        msgBox.style.color = data.status === 'success' ? '#10b981' : '#f87171';
+        msgBox.textContent = (data.status === 'success' ? '✓ ' : '✗ ') + (data.message || '');
+      }
+      if (data.status === 'success') emailInp.value = '';
+    } catch (err) {
+      if (msgBox) {
+        msgBox.style.display = 'block';
+        msgBox.style.color = '#f87171';
+        msgBox.textContent = '✗ ' + err.message;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
 }
 
 

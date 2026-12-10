@@ -35,10 +35,12 @@ function saas_ensure_coupon_tables(?PDO $db = null): void {
             `discount_percent` TINYINT UNSIGNED NOT NULL DEFAULT 0,
             `discount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
             `free_module` VARCHAR(64) NOT NULL DEFAULT '',
+            `applies_to_plans` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'Empty = all plans, or CSV slugs e.g. club-300,club-500',
             `applies_to_cycle` ENUM('all', 'monthly', 'annual') NOT NULL DEFAULT 'all',
             `min_amount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
             `max_uses` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '0 = unlimited',
             `used_count` INT UNSIGNED NOT NULL DEFAULT 0,
+            `starts_at` DATETIME NULL,
             `expires_at` DATETIME NULL,
             `is_active` TINYINT(1) NOT NULL DEFAULT 1,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -46,6 +48,17 @@ function saas_ensure_coupon_tables(?PDO $db = null): void {
             INDEX `idx_code_active` (`code`, `is_active`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
+
+    // Idempotent column upgrades for existing installations
+    try {
+        if (!$db->query("SHOW COLUMNS FROM `saas_coupons` LIKE 'applies_to_plans'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_coupons` ADD COLUMN `applies_to_plans` VARCHAR(255) NOT NULL DEFAULT '' AFTER `free_module`");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_coupons` LIKE 'starts_at'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_coupons` ADD COLUMN `starts_at` DATETIME NULL AFTER `used_count`");
+        }
+    } catch (Throwable $ignore) {
+    }
 
     $db->exec("
         CREATE TABLE IF NOT EXISTS `saas_coupon_redemptions` (
@@ -174,23 +187,61 @@ function saas_calculate_checkout_quote(array $input, ?PDO $db = null): array {
     $subtotalCents = $rawQuote['total_cents'];
     $discountCents = 0;
     $finalCents    = $subtotalCents;
-    $couponCode    = saas_normalize_coupon_code((string)($input['coupon_code'] ?? ''));
-    $couponData    = null;
-    $couponError   = null;
-    $couponLabelEn = '';
-    $couponLabelEl = '';
+    $couponCode     = saas_normalize_coupon_code((string)($input['coupon_code'] ?? ''));
+    $reqSlug        = trim(preg_replace('/[^a-z0-9-]/', '', strtolower((string)($input['slug'] ?? ''))), '-');
+    $couponData     = null;
+    $couponError    = null;
+    $couponLabelEn  = '';
+    $couponLabelEl  = '';
+    $referredBySlug = '';
+
+    // Auto-apply active campaign coupon if user did not enter one explicitly
+    if ($couponCode === '' && !isset($input['coupon_code']) && function_exists('saas_get_active_campaign')) {
+        // Explicit auto-campaign handled by caller/modal via coupon_code
+    }
 
     if ($couponCode !== '') {
+        // Check Club-to-Club Referral Code first (`REF-{SLUG}`)
+        if (str_starts_with($couponCode, 'REF-') && file_exists(__DIR__ . '/marketing.php')) {
+            require_once __DIR__ . '/marketing.php';
+            $refTenant = saas_resolve_referrer_tenant($couponCode, $reqSlug, $db);
+            if (!$refTenant) {
+                $couponError = $isEl ? 'Μη έγκυρος κωδικός σύστασης λέσχης.' : 'Referral club code is invalid or inactive.';
+            } else {
+                $refPct = max(1, min(100, (int)(get_saas_setting('referral_discount_percent', '20') ?: 20)));
+                $discountCents  = (int)round($subtotalCents * $refPct / 100);
+                $finalCents     = max(0, $subtotalCents - $discountCents);
+                $referredBySlug = (string)$refTenant['slug'];
+                $couponLabelEn  = "Referral from {$refTenant['club_name']} ({$refPct}% OFF)";
+                $couponLabelEl  = "Σύσταση από {$refTenant['club_name']} (-{$refPct}%)";
+                $couponData     = [
+                    'discount_type' => 'referral',
+                    'description'   => "Club Referral ({$refTenant['slug']})",
+                ];
+            }
+        } else {
         $stmt = $db->prepare("SELECT * FROM `saas_coupons` WHERE `code` = ? LIMIT 1");
         $stmt->execute([$couponCode]);
         $coupon = $stmt->fetch();
 
+        $allowedPlans = [];
+        if ($coupon && trim((string)($coupon['applies_to_plans'] ?? '')) !== '') {
+            $allowedPlans = array_filter(array_map('trim', explode(',', strtolower((string)$coupon['applies_to_plans']))));
+        }
+
         if (!$coupon || ((int)$coupon['is_active']) !== 1) {
             $couponError = $isEl ? 'Ο κωδικός κουπονιού δεν βρέθηκε ή είναι ανενεργός.' : 'Coupon code not found or inactive.';
+        } elseif (!empty($coupon['starts_at']) && strtotime((string)$coupon['starts_at']) > time()) {
+            $couponError = $isEl ? 'Αυτό το κουπόνι δεν έχει ξεκινήσει ακόμα.' : 'This promotional offer has not started yet.';
         } elseif (!empty($coupon['expires_at']) && strtotime((string)$coupon['expires_at']) < time()) {
             $couponError = $isEl ? 'Αυτό το κουπόνι έχει λήξει.' : 'This coupon has expired.';
         } elseif ((int)$coupon['max_uses'] > 0 && (int)$coupon['used_count'] >= (int)$coupon['max_uses']) {
             $couponError = $isEl ? 'Το κουπόνι έχει εξαντλήσει το όριο χρήσεων.' : 'This coupon has reached its redemption limit.';
+        } elseif (!empty($allowedPlans) && !in_array(strtolower($planId), $allowedPlans, true)) {
+            $plansPretty = implode(', ', array_map('strtoupper', $allowedPlans));
+            $couponError = $isEl
+                ? "Το κουπόνι ισχύει μόνο για τα πακέτα: {$plansPretty}."
+                : "This coupon applies only to plan(s): {$plansPretty}.";
         } elseif (($coupon['applies_to_cycle'] ?? 'all') !== 'all' && $coupon['applies_to_cycle'] !== $cycle) {
             $reqCycleLabel = $coupon['applies_to_cycle'] === 'annual'
                 ? ($isEl ? 'ετήσιο κύκλο' : 'annual billing')
@@ -274,6 +325,7 @@ function saas_calculate_checkout_quote(array $input, ?PDO $db = null): array {
                 $couponData = $coupon;
             }
         }
+        }
     }
 
     return [
@@ -297,6 +349,7 @@ function saas_calculate_checkout_quote(array $input, ?PDO $db = null): array {
         'coupon_type'          => $couponData ? (string)$couponData['discount_type'] : '',
         'coupon_label'         => $isEl ? $couponLabelEl : $couponLabelEn,
         'coupon_description'   => $couponData ? (string)($couponData['description'] ?? '') : '',
+        'referred_by_slug'     => $referredBySlug,
     ];
 }
 

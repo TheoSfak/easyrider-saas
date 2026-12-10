@@ -67,6 +67,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 VALUES (?, ?, ?, ?, ?, ?)
             ")->execute([$contactName, $clubName, $email, $riderCount, $message, $isEl ? 'el' : 'en']);
 
+            if (file_exists(__DIR__ . '/saas/marketing.php')) {
+                require_once __DIR__ . '/saas/marketing.php';
+                try {
+                    saas_subscribe_lead($email, $clubName, $isEl ? 'el' : 'en', 'contact_form', $db);
+                } catch (Throwable $ignore) {}
+            }
+
             $adminEmail = get_saas_setting('admin_email', 'admin@easyrider.club') ?: 'admin@easyrider.club';
             $safeBody = saas_wrap_email_layout(
                 'New Contact Inquiry — ' . $contactName,
