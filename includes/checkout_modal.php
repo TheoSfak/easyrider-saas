@@ -99,10 +99,10 @@ $modalDefaultGateway = $modalIsLocalDev && isset($modalGateways['apple_pay'])
         <input type="hidden" id="modalMaxMembers" value="0">
         <div id="modalScaleBadge" style="display:none; font-size:0.8rem; color:var(--accent-amber); margin:-8px 0 12px; padding:6px 10px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px;"></div>
 
-        <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; align-items:end;">
-          <div>
+        <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; align-items:end;">
+          <div id="modalGatewayCol">
             <label class="form-label" for="modalGatewaySelect"><?= __('checkout_payment_method') ?></label>
-            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e; height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" <?= empty($modalGateways) ? 'disabled' : '' ?>>
+            <select id="modalGatewaySelect" class="form-input" data-has-gateways="<?= empty($modalGateways) ? '0' : '1' ?>" style="background:#090b0e; height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" <?= empty($modalGateways) ? 'disabled' : '' ?>>
               <?php if (empty($modalGateways)): ?>
                 <option value="" selected><?= $modalIsEl ? 'Ρύθμιση πυλών πληρωμής σε εξέλιξη' : 'Payment gateways not yet configured' ?></option>
               <?php else: ?>
@@ -118,6 +118,31 @@ $modalDefaultGateway = $modalIsLocalDev && isset($modalGateways['apple_pay'])
               <option value="monthly"><?= __('pricing_monthly') ?></option>
               <option value="annual"><?= __('pricing_annual') ?></option>
             </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="modalCouponInput"><?= $modalIsEl ? 'Κωδικός Κουπονιού / Promo (Προαιρετικό)' : 'Promo / Coupon Code (Optional)' ?></label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="modalCouponInput" class="form-input" placeholder="<?= $modalIsEl ? 'π.χ. WELCOME20, CREDIT100' : 'e.g. WELCOME20, CREDIT100' ?>" style="text-transform:uppercase; font-family:monospace; letter-spacing:0.04em;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnApplyCoupon" style="height:44px; white-space:nowrap; padding:0 16px;"><?= $modalIsEl ? 'Εφαρμογή' : 'Apply' ?></button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearCoupon" style="display:none; height:44px; padding:0 12px;" title="<?= $modalIsEl ? 'Αφαίρεση κουπονιού' : 'Remove coupon' ?>">&times;</button>
+          </div>
+          <div id="modalCouponFeedback" style="display:none; font-size:0.8rem; margin-top:6px; font-weight:600;"></div>
+        </div>
+
+        <div id="modalPriceSummary" style="display:none; background:#090b0e; border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:0.84rem;">
+          <div style="display:flex; justify-content:space-between; color:var(--text-muted);">
+            <span><?= $modalIsEl ? 'Υποσύνολο' : 'Subtotal' ?></span>
+            <span id="modalSummarySubtotal">€0.00</span>
+          </div>
+          <div id="modalSummaryDiscountRow" style="display:none; justify-content:space-between; color:#10b981; margin-top:4px; font-weight:600;">
+            <span id="modalSummaryDiscountLabel"><?= $modalIsEl ? 'Έκπτωση Κουπονιού' : 'Coupon Discount' ?></span>
+            <span id="modalSummaryDiscount">-€0.00</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; color:#fff; font-weight:800; font-size:0.96rem; border-top:1px solid rgba(255,255,255,0.08); margin-top:6px; padding-top:6px;">
+            <span><?= $modalIsEl ? 'Πληρωτέο Σήμερα' : 'Total Due Today' ?></span>
+            <span id="modalSummaryTotal" style="color:var(--accent-amber);">€0.00</span>
           </div>
         </div>
 

@@ -10,12 +10,14 @@ saas_require_admin_login();
 
 require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
+require_once __DIR__ . '/../saas/coupons.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
 require_once __DIR__ . '/../saas/demo_manager.php';
 
 $db = get_saas_master_db();
 saas_ensure_catalog_tables($db);
+saas_ensure_coupon_tables($db);
 saas_ensure_payment_tables($db);
 saas_ensure_email_tables($db);
 $demoCfg = saas_demo_ensure_ready($db);
@@ -70,6 +72,7 @@ $pendingOrders = $db->query("SELECT * FROM `saas_pending_orders` WHERE `status` 
 $packages = saas_get_packages(false);
 $gpsTiers = saas_get_gps_tiers(false);
 $addons = saas_get_addons(false);
+$coupons = saas_get_coupons(false, $db);
 $memberScale = saas_get_member_scale_config();
 $packagesBySlug = [];
 foreach ($packages as $pkg) {
@@ -176,6 +179,7 @@ $emailLogs = $db->query("
     <ul class="sidebar-nav">
       <li><a href="#overview" class="nav-item active">📊 Master Overview</a></li>
       <li><a href="#packages-mgr" class="nav-item">📦 Packages &amp; Plugins (<?= count($packages) ?>)</a></li>
+      <li><a href="#coupons-mgr" class="nav-item">🎟️ Promo Coupons (<?= count($coupons) ?>)</a></li>
       <li><a href="#tenants" class="nav-item">🏍️ Club Customers (<?= $totalClubs ?>)</a></li>
       <li><a href="#invoices" class="nav-item">💳 Payments &amp; Invoices</a></li>
       <li><a href="#gateways" class="nav-item">🅿️ Gateways &amp; Wallets</a></li>
@@ -523,6 +527,78 @@ $emailLogs = $db->query("
                   </td>
                 </tr>
               <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Promo Coupons & Vouchers Manager -->
+      <section class="data-card" id="coupons-mgr" style="margin-bottom:32px;">
+        <div class="data-header" style="flex-wrap:wrap; gap:10px;">
+          <div>
+            <div class="data-title">🎟️ Promo Coupons &amp; Vouchers (<?= count($coupons) ?>)</div>
+            <div style="font-size:0.8rem; color:var(--text-dim);">Create percentage discounts, fixed €100 credit vouchers, or free add-on / GPS module promo codes.</div>
+          </div>
+          <button type="button" class="btn-admin btn-admin-primary" onclick="openCouponModal()">+ New Coupon</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Type</th>
+                <th>Benefit / Value</th>
+                <th>Cycle Scope</th>
+                <th>Uses</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php if (empty($coupons)): ?>
+                <tr><td colspan="8" style="text-align:center; color:var(--text-dim); padding:20px;">No coupons created yet. Click <strong>+ New Coupon</strong> to create a % discount, fixed € credit, or free module code.</td></tr>
+              <?php else: ?>
+                <?php foreach ($coupons as $cp):
+                  $isExpired = !empty($cp['expires_at']) && strtotime((string)$cp['expires_at']) < time();
+                  $typeLabel = $cp['discount_type'] === 'percent' ? 'PERCENTAGE' : ($cp['discount_type'] === 'fixed' ? 'FIXED CREDIT' : 'FREE MODULE');
+                  $valLabel = $cp['discount_type'] === 'percent'
+                    ? ((int)$cp['discount_percent'] . '% OFF')
+                    : ($cp['discount_type'] === 'fixed'
+                        ? ('€' . number_format((float)$cp['discount_eur'], 2) . ' Credit')
+                        : ('Free: ' . htmlspecialchars((string)$cp['free_module'])));
+                  $usesLabel = (int)$cp['used_count'] . ' / ' . ((int)$cp['max_uses'] > 0 ? (int)$cp['max_uses'] : '∞');
+                ?>
+                  <tr>
+                    <td>
+                      <code style="color:var(--accent-amber); font-weight:800; font-size:0.9rem;"><?= htmlspecialchars($cp['code']) ?></code>
+                      <?php if (!empty($cp['description'])): ?>
+                        <br><span style="font-size:0.75rem; color:var(--text-dim);"><?= htmlspecialchars($cp['description']) ?></span>
+                      <?php endif; ?>
+                    </td>
+                    <td><span class="badge" style="background:rgba(56,189,248,0.14); color:#38bdf8;"><?= $typeLabel ?></span></td>
+                    <td><strong style="color:var(--success);"><?= $valLabel ?></strong></td>
+                    <td style="text-transform:uppercase; font-size:0.78rem; color:var(--text-muted);"><?= htmlspecialchars($cp['applies_to_cycle']) ?></td>
+                    <td><code><?= $usesLabel ?></code></td>
+                    <td style="font-size:0.8rem; color:var(--text-dim);"><?= !empty($cp['expires_at']) ? htmlspecialchars(substr((string)$cp['expires_at'], 0, 10)) : 'Never' ?></td>
+                    <td>
+                      <?php if ($isExpired): ?>
+                        <span class="badge badge-suspended">Expired</span>
+                      <?php else: ?>
+                        <span class="badge <?= $cp['is_active'] ? 'badge-active' : 'badge-suspended' ?>"><?= $cp['is_active'] ? 'Active' : 'Paused' ?></span>
+                      <?php endif; ?>
+                    </td>
+                    <td>
+                      <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn-admin" style="padding:4px 8px;" onclick='openCouponModal(<?= json_encode($cp, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>✏️</button>
+                        <button type="button" class="btn-admin" style="padding:4px 8px;" onclick="toggleCoupon(<?= (int)$cp['id'] ?>)" title="Toggle Active">⏯️</button>
+                        <button type="button" class="btn-admin" style="padding:4px 8px; color:#f87171;" onclick="deleteCoupon(<?= (int)$cp['id'] ?>, '<?= htmlspecialchars(addslashes($cp['code'])) ?>')">🗑️</button>
+                      </div>
+                    </td>
+                  </tr>
+                <?php endforeach; ?>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>
@@ -1761,6 +1837,61 @@ $emailLogs = $db->query("
       if (data.status === 'success') location.reload();
       else alert('Error: ' + data.message);
     }
+
+    // 8c. Promo Coupons CRUD
+    function syncCouponTypeFields() {
+      const t = document.getElementById('cpType').value;
+      document.getElementById('cpPctWrap').style.display = (t === 'percent') ? 'block' : 'none';
+      document.getElementById('cpEurWrap').style.display = (t === 'fixed') ? 'block' : 'none';
+      document.getElementById('cpModWrap').style.display = (t === 'free_module') ? 'block' : 'none';
+    }
+    function openCouponModal(cp = null) {
+      document.getElementById('couponModalTitle').textContent = cp ? 'Edit Promo Coupon' : 'Create Promo Coupon';
+      document.getElementById('cpId').value = cp ? cp.id : 0;
+      document.getElementById('cpCode').value = cp ? cp.code : '';
+      document.getElementById('cpDesc').value = cp ? (cp.description || '') : '';
+      document.getElementById('cpType').value = cp ? cp.discount_type : 'percent';
+      document.getElementById('cpPct').value = cp ? (cp.discount_percent || 20) : 20;
+      document.getElementById('cpEur').value = cp ? (cp.discount_eur || 100) : 100;
+      document.getElementById('cpMod').value = cp && cp.free_module ? cp.free_module : 'treasury';
+      document.getElementById('cpCycle').value = cp ? (cp.applies_to_cycle || 'all') : 'all';
+      document.getElementById('cpMaxUses').value = cp ? (cp.max_uses || 0) : 0;
+      document.getElementById('cpMinEur').value = cp ? (cp.min_amount_eur || 0) : 0;
+      document.getElementById('cpExpires').value = (cp && cp.expires_at) ? String(cp.expires_at).slice(0, 10) : '';
+      document.getElementById('cpIsActive').checked = cp ? !!cp.is_active : true;
+      syncCouponTypeFields();
+      document.getElementById('couponModal').style.display = 'flex';
+    }
+    async function saveCouponForm() {
+      const data = await apiCall({
+        action: 'save_coupon',
+        id: parseInt(document.getElementById('cpId').value, 10) || 0,
+        code: document.getElementById('cpCode').value.trim().toUpperCase(),
+        description: document.getElementById('cpDesc').value.trim(),
+        discount_type: document.getElementById('cpType').value,
+        discount_percent: parseInt(document.getElementById('cpPct').value, 10) || 0,
+        discount_eur: parseFloat(document.getElementById('cpEur').value) || 0,
+        free_module: document.getElementById('cpMod').value,
+        applies_to_cycle: document.getElementById('cpCycle').value,
+        max_uses: parseInt(document.getElementById('cpMaxUses').value, 10) || 0,
+        min_amount_eur: parseFloat(document.getElementById('cpMinEur').value) || 0,
+        expires_at: document.getElementById('cpExpires').value,
+        is_active: document.getElementById('cpIsActive').checked ? 1 : 0
+      });
+      if (data.status === 'success') location.reload();
+      else alert('Error: ' + data.message);
+    }
+    async function toggleCoupon(id) {
+      const data = await apiCall({ action: 'toggle_coupon', id });
+      if (data.status === 'success') location.reload();
+      else alert('Error: ' + data.message);
+    }
+    async function deleteCoupon(id, code) {
+      if (!confirm(`Delete coupon "${code}"?`)) return;
+      const data = await apiCall({ action: 'delete_coupon', id });
+      if (data.status === 'success') location.reload();
+      else alert('Error: ' + data.message);
+    }
     async function saveMemberScaleForm() {
       const data = await apiCall({
         action: 'save_member_scale',
@@ -2074,6 +2205,81 @@ $emailLogs = $db->query("
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button class="btn-admin" onclick="document.getElementById('gpsTierModal').style.display='none'">Cancel</button>
         <button class="btn-admin btn-admin-primary" onclick="saveGpsTierForm()">💾 Save GPS Tier</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Promo Coupon Modal -->
+  <div id="couponModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:20px;">
+    <div style="background:#151922; border:1px solid rgba(245,158,11,0.35); border-radius:16px; width:100%; max-width:540px; padding:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 id="couponModalTitle" style="margin:0; color:#f2b134; font-family:'Outfit',sans-serif;">Create Promo Coupon</h3>
+        <button type="button" onclick="document.getElementById('couponModal').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer;">&times;</button>
+      </div>
+      <input type="hidden" id="cpId" value="0">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Coupon Code</label>
+          <input id="cpCode" placeholder="e.g. WELCOME20 or GIFT100" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px; text-transform:uppercase; font-family:monospace;">
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Coupon Type</label>
+          <select id="cpType" onchange="syncCouponTypeFields()" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+            <option value="percent">Percentage Discount (%)</option>
+            <option value="fixed">Fixed Price Voucher (€)</option>
+            <option value="free_module">Free Add-On / GPS Module</option>
+          </select>
+        </div>
+        <div id="cpPctWrap">
+          <label style="font-size:0.75rem; color:#94a3b8;">Discount Percent (1–100%)</label>
+          <input id="cpPct" type="number" min="1" max="100" value="20" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div id="cpEurWrap" style="display:none;">
+          <label style="font-size:0.75rem; color:#94a3b8;">Fixed Credit Amount (EUR)</label>
+          <input id="cpEur" type="number" step="0.01" min="0.50" value="100" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div id="cpModWrap" style="display:none;">
+          <label style="font-size:0.75rem; color:#94a3b8;">Free Module / GPS Pack</label>
+          <select id="cpMod" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+            <?php foreach ($addons as $ad): if ($ad['module_key'] === 'radar') continue; ?>
+              <option value="<?= htmlspecialchars($ad['module_key']) ?>"><?= htmlspecialchars($ad['icon'] . ' ' . $ad['name_en']) ?> (€<?= number_format($ad['monthly_eur'], 2) ?>/mo)</option>
+            <?php endforeach; ?>
+            <?php foreach ($gpsTiers as $gt): ?>
+              <option value="<?= htmlspecialchars($gt['slug']) ?>">📡 <?= htmlspecialchars($gt['name_en']) ?> (€<?= number_format($gt['monthly_eur'], 2) ?>/mo)</option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Billing Cycle Scope</label>
+          <select id="cpCycle" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+            <option value="all">All Cycles (Monthly &amp; Annual)</option>
+            <option value="monthly">Monthly Only</option>
+            <option value="annual">Annual Only</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Max Uses (0 = Unlimited)</label>
+          <input id="cpMaxUses" type="number" min="0" value="0" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Min Order Amount (EUR, 0 = None)</label>
+          <input id="cpMinEur" type="number" step="0.01" min="0" value="0" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Expires On (Optional)</label>
+          <input id="cpExpires" type="date" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div>
+          <label style="font-size:0.75rem; color:#94a3b8;">Description / Note</label>
+          <input id="cpDesc" placeholder="e.g. Launch Partner €100 Credit" style="width:100%; background:#0c0e14; border:1px solid rgba(255,255,255,0.12); color:#fff; padding:8px; border-radius:6px;">
+        </div>
+        <div style="display:flex; align-items:center; padding-top:14px;">
+          <label style="font-size:0.84rem;"><input type="checkbox" id="cpIsActive" checked> Active &amp; Redeemable</label>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn-admin" onclick="document.getElementById('couponModal').style.display='none'">Cancel</button>
+        <button class="btn-admin btn-admin-primary" onclick="saveCouponForm()">💾 Save Coupon</button>
       </div>
     </div>
   </div>

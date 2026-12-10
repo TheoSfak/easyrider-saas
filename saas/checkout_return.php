@@ -90,6 +90,8 @@ try {
                     'modules'              => json_decode((string)$pending['modules'], true) ?: ['core'],
                     'cycle'                => $pending['cycle'],
                     'total_cents'          => (int)$pending['amount_cents'],
+                    'coupon_code'          => (string)($pending['coupon_code'] ?? ''),
+                    'discount_cents'       => (int)($pending['discount_cents'] ?? 0),
                 ];
             }
         }

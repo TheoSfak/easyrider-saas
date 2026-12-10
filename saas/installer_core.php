@@ -285,9 +285,11 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Shared idempotent schemas for DB Pool, Catalog (Packages & Add-ons), Payments & Email Logs
+    // Shared idempotent schemas for DB Pool, Catalog (Packages & Add-ons), Coupons, Payments & Email Logs
     saas_ensure_db_pool_table($pdo);
     saas_ensure_catalog_tables($pdo);
+    require_once __DIR__ . '/coupons.php';
+    saas_ensure_coupon_tables($pdo);
     saas_ensure_payment_tables($pdo);
     saas_ensure_email_tables($pdo);
 

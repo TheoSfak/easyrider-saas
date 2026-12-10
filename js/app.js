@@ -1021,7 +1021,26 @@ function initCheckoutModal() {
   if (!modal) return;
 
   const paymentOptions = document.getElementById('modalPaymentOptions');
+  const gatewayCol = document.getElementById('modalGatewayCol');
+  const gatewaySelect = document.getElementById('modalGatewaySelect');
+  const cycleSelect = document.getElementById('modalCycleSelect');
+  const couponInput = document.getElementById('modalCouponInput');
+  const btnApplyCoupon = document.getElementById('btnApplyCoupon');
+  const btnClearCoupon = document.getElementById('btnClearCoupon');
+  const couponFeedback = document.getElementById('modalCouponFeedback');
+  const priceSummary = document.getElementById('modalPriceSummary');
+  const summarySubtotal = document.getElementById('modalSummarySubtotal');
+  const summaryDiscountRow = document.getElementById('modalSummaryDiscountRow');
+  const summaryDiscountLabel = document.getElementById('modalSummaryDiscountLabel');
+  const summaryDiscount = document.getElementById('modalSummaryDiscount');
+  const summaryTotal = document.getElementById('modalSummaryTotal');
   const submitBtn = document.getElementById('btnSubmitProvision');
+
+  let appliedCouponCode = '';
+
+  const getApiBase = () => (typeof window.SAAS_BASE_PATH === 'string')
+    ? window.SAAS_BASE_PATH
+    : (window.location.pathname.includes('/easyride-saas') ? '/easyride-saas' : '');
 
   function updateScaleBadge(maxMembersVal, optMaxMembers) {
     if (!scaleBadge) return;
@@ -1039,18 +1058,94 @@ function initCheckoutModal() {
     }
   }
 
+  async function refreshCheckoutQuote(showFeedbackOnError = false) {
+    const isEl = __appIsEl();
+    const plan = planSelect ? planSelect.value : 'club-150';
+    const maxMembers = maxMembersInput ? parseInt(maxMembersInput.value || '0', 10) : 0;
+    const radarTier = gpsSelect ? gpsSelect.value : '';
+    const cycle = cycleSelect ? cycleSelect.value : 'monthly';
+    const modsArr = Array.from(customStackState.modules).filter(m => m !== 'radar' && m !== 'live_radar');
+    if (radarTier) modsArr.push('live_radar');
+
+    try {
+      const res = await fetch(`${getApiBase()}/saas/checkout_session.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'validate_coupon',
+          plan,
+          max_members: maxMembers,
+          radar_tier: radarTier,
+          cycle,
+          modules: modsArr,
+          coupon_code: appliedCouponCode,
+          lang: isEl ? 'el' : 'en'
+        })
+      });
+      const q = await res.json();
+
+      if (appliedCouponCode && q.status === 'error') {
+        appliedCouponCode = '';
+        if (btnClearCoupon) btnClearCoupon.style.display = 'none';
+        if (couponFeedback && showFeedbackOnError) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.color = '#f87171';
+          couponFeedback.textContent = '✗ ' + (q.message || (isEl ? 'Μη έγκυρο κουπόνι.' : 'Invalid coupon.'));
+        }
+      } else if (appliedCouponCode && q.coupon_valid) {
+        if (btnClearCoupon) btnClearCoupon.style.display = 'inline-flex';
+        if (couponFeedback) {
+          couponFeedback.style.display = 'block';
+          couponFeedback.style.color = '#10b981';
+          couponFeedback.textContent = `✓ ${q.coupon_code}: ${q.coupon_label}` + (q.coupon_description ? ` — ${q.coupon_description}` : '');
+        }
+      } else if (!appliedCouponCode && couponFeedback && !showFeedbackOnError) {
+        couponFeedback.style.display = 'none';
+      }
+
+      if (priceSummary && q.subtotal_eur !== undefined) {
+        priceSummary.style.display = 'block';
+        if (summarySubtotal) summarySubtotal.textContent = `€${q.subtotal_eur}`;
+        if (summaryDiscountRow) {
+          if ((q.discount_cents || 0) > 0) {
+            summaryDiscountRow.style.display = 'flex';
+            if (summaryDiscountLabel) summaryDiscountLabel.textContent = q.coupon_label || (isEl ? 'Έκπτωση Κουπονιού' : 'Coupon Discount');
+            if (summaryDiscount) summaryDiscount.textContent = `-€${q.discount_eur}`;
+          } else {
+            summaryDiscountRow.style.display = 'none';
+          }
+        }
+        if (summaryTotal) summaryTotal.textContent = `€${q.final_eur}`;
+      }
+
+      const isZeroDue = (q.final_cents !== undefined && Number(q.final_cents) <= 0);
+      const hasLiveGw = !gatewaySelect || gatewaySelect.dataset.hasGateways === '1';
+      if (gatewayCol) gatewayCol.style.display = isZeroDue ? 'none' : 'block';
+      if (paymentOptions) paymentOptions.style.gridTemplateColumns = isZeroDue ? '1fr' : '1fr 1fr';
+      if (submitBtn) {
+        submitBtn.disabled = (!isZeroDue && !hasLiveGw);
+        submitBtn.textContent = isZeroDue
+          ? (isEl ? 'Ενεργοποίηση Λέσχης Δωρεάν (€0)' : 'Activate Club Free (€0)')
+          : (isEl ? 'Δημιουργία Λέσχης & Εκκίνηση' : 'Create Club & Start Instance');
+      }
+    } catch (ignore) {
+      // Fallback to client-side UI check
+    }
+  }
+
   function updatePlanUI(plan) {
     const isEl = __appIsEl();
     const opt = planSelect ? Array.from(planSelect.options).find(o => o.value === plan) : null;
     const isFree = opt && parseFloat(opt.dataset.price || '1') === 0;
     const gpsPrice = gpsSelect ? parseFloat(gpsSelect.selectedOptions[0]?.dataset?.price || '0') : 0;
-    if (isFree && gpsPrice === 0) {
-      if (paymentOptions) paymentOptions.style.display = 'none';
+    if (isFree && gpsPrice === 0 && !appliedCouponCode) {
+      if (gatewayCol) gatewayCol.style.display = 'none';
       if (submitBtn) submitBtn.textContent = isEl ? 'Δημιουργία Δωρεάν Λέσχης' : 'Create Instant Club';
     } else {
-      if (paymentOptions) paymentOptions.style.display = 'grid';
+      if (gatewayCol) gatewayCol.style.display = 'block';
       if (submitBtn) submitBtn.textContent = isEl ? 'Δημιουργία Λέσχης & Εκκίνηση' : 'Create Club & Start Instance';
     }
+    refreshCheckoutQuote(false);
   }
 
   if (planSelect) {
@@ -1065,6 +1160,42 @@ function initCheckoutModal() {
   if (gpsSelect) {
     gpsSelect.addEventListener('change', () => {
       updatePlanUI(planSelect ? planSelect.value : 'club-150');
+    });
+  }
+  if (cycleSelect) {
+    cycleSelect.addEventListener('change', () => {
+      refreshCheckoutQuote(false);
+    });
+  }
+  if (btnApplyCoupon && couponInput) {
+    const applyFn = () => {
+      const code = couponInput.value.trim().toUpperCase();
+      if (!code) {
+        appliedCouponCode = '';
+        if (couponFeedback) couponFeedback.style.display = 'none';
+        if (btnClearCoupon) btnClearCoupon.style.display = 'none';
+        refreshCheckoutQuote(false);
+        return;
+      }
+      appliedCouponCode = code;
+      couponInput.value = code;
+      refreshCheckoutQuote(true);
+    };
+    btnApplyCoupon.addEventListener('click', applyFn);
+    couponInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyFn();
+      }
+    });
+  }
+  if (btnClearCoupon && couponInput) {
+    btnClearCoupon.addEventListener('click', () => {
+      appliedCouponCode = '';
+      couponInput.value = '';
+      if (couponFeedback) couponFeedback.style.display = 'none';
+      btnClearCoupon.style.display = 'none';
+      refreshCheckoutQuote(false);
     });
   }
 
@@ -1119,10 +1250,9 @@ function initCheckoutModal() {
       const maxMembers = maxMembersInput ? parseInt(maxMembersInput.value || '0', 10) : 0;
       const radarTier = gpsSelect ? gpsSelect.value : '';
       const adminEmail = document.getElementById('modalAdminEmail').value;
-      const gatewaySelect = document.getElementById('modalGatewaySelect');
-      const cycleSelect = document.getElementById('modalCycleSelect');
       const gateway = gatewaySelect ? gatewaySelect.value : 'stripe';
       const cycle = cycleSelect ? cycleSelect.value : 'monthly';
+      const couponCode = appliedCouponCode || (couponInput ? couponInput.value.trim().toUpperCase() : '');
 
       // Switch to provisioning view
       formWrap.style.display = 'none';
@@ -1138,9 +1268,7 @@ function initCheckoutModal() {
       const s4 = document.getElementById('step-4');
       const successBox = document.getElementById('provSuccessBox');
 
-      const apiBase = (typeof window.SAAS_BASE_PATH === 'string')
-        ? window.SAAS_BASE_PATH
-        : (window.location.pathname.includes('/easyride-saas') ? '/easyride-saas' : '');
+      const apiBase = getApiBase();
 
       try {
         const modsArr = Array.from(customStackState.modules).filter(m => m !== 'radar' && m !== 'live_radar');
@@ -1155,7 +1283,9 @@ function initCheckoutModal() {
           radar_tier: radarTier,
           gateway: gateway,
           cycle: cycle,
-          modules: modsArr
+          modules: modsArr,
+          coupon_code: couponCode,
+          lang: __appIsEl() ? 'el' : 'en'
         };
 
         const response = await fetch(`${apiBase}/saas/checkout_session.php`, {
@@ -1210,9 +1340,12 @@ function initCheckoutModal() {
 
           const spinner = document.querySelector('.spinner-wrap');
           if (spinner) spinner.style.display = 'none';
+          const headlineTxt = data.coupon_code
+            ? (isEl ? `🎉 Κουπόνι ${data.coupon_code} Ενεργοποιήθηκε!` : `🎉 Club Live via Coupon ${data.coupon_code}!`)
+            : (isEl ? '🎉 Η Δωρεάν Λέσχη σας είναι Ενεργή!' : '🎉 Your Free Club Instance is Live!');
           if (successBox) {
             successBox.style.display = 'block';
-            successBox.innerHTML = renderProvisionedCard(isEl ? '🎉 Η Δωρεάν Λέσχη σας είναι Ενεργή!' : '🎉 Your Free Club Instance is Live!', data.details);
+            successBox.innerHTML = renderProvisionedCard(headlineTxt, data.details);
           }
           return;
         }

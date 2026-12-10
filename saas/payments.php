@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/coupons.php';
 require_once __DIR__ . '/provision_tenant.php';
 require_once __DIR__ . '/mailer.php';
 
@@ -26,6 +27,7 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
 
     $db = $db ?? get_saas_master_db();
     saas_ensure_catalog_tables($db);
+    saas_ensure_coupon_tables($db);
 
     $db->exec("
         CREATE TABLE IF NOT EXISTS `saas_pending_orders` (
@@ -41,6 +43,8 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
             `modules` JSON NOT NULL,
             `cycle` VARCHAR(16) NOT NULL DEFAULT 'monthly',
             `amount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
+            `coupon_code` VARCHAR(64) NOT NULL DEFAULT '',
+            `discount_cents` INT UNSIGNED NOT NULL DEFAULT 0,
             `currency` VARCHAR(3) NOT NULL DEFAULT 'EUR',
             `gateway` VARCHAR(32) NOT NULL DEFAULT 'bank_deposit',
             `gateway_session_id` VARCHAR(128) NULL,
@@ -69,6 +73,12 @@ function saas_ensure_payment_tables(?PDO $db = null): void {
         if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'radar_tier_slug'")->fetch()) {
             $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `radar_tier_slug` VARCHAR(64) NOT NULL DEFAULT '' AFTER `max_radar_riders`");
         }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'coupon_code'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `coupon_code` VARCHAR(64) NOT NULL DEFAULT '' AFTER `amount_cents`");
+        }
+        if (!$db->query("SHOW COLUMNS FROM `saas_pending_orders` LIKE 'discount_cents'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_pending_orders` ADD COLUMN `discount_cents` INT UNSIGNED NOT NULL DEFAULT 0 AFTER `coupon_code`");
+        }
     } catch (Throwable $e) {
         // Ignore if table doesn't exist yet
     }
@@ -91,8 +101,8 @@ function saas_save_pending_order(array $order): string {
 
     $stmt = $db->prepare("
         INSERT INTO `saas_pending_orders`
-        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `max_members_override`, `max_radar_riders`, `radar_tier_slug`, `modules`, `cycle`, `amount_cents`, `currency`, `gateway`, `gateway_session_id`, `status`)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        (`order_ref`, `slug`, `club_name`, `admin_email`, `plan_id`, `max_members_override`, `max_radar_riders`, `radar_tier_slug`, `modules`, `cycle`, `amount_cents`, `coupon_code`, `discount_cents`, `currency`, `gateway`, `gateway_session_id`, `status`)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
         ON DUPLICATE KEY UPDATE
             `club_name` = VALUES(`club_name`),
             `admin_email` = VALUES(`admin_email`),
@@ -103,6 +113,8 @@ function saas_save_pending_order(array $order): string {
             `modules` = VALUES(`modules`),
             `cycle` = VALUES(`cycle`),
             `amount_cents` = VALUES(`amount_cents`),
+            `coupon_code` = VALUES(`coupon_code`),
+            `discount_cents` = VALUES(`discount_cents`),
             `gateway` = VALUES(`gateway`),
             `gateway_session_id` = VALUES(`gateway_session_id`),
             `status` = 'pending'
@@ -119,6 +131,8 @@ function saas_save_pending_order(array $order): string {
         json_encode($modules),
         $order['cycle'] ?? 'monthly',
         (int)$order['amount_cents'],
+        saas_normalize_coupon_code((string)($order['coupon_code'] ?? '')),
+        max(0, (int)($order['discount_cents'] ?? 0)),
         $order['currency'] ?? 'EUR',
         $order['gateway'] ?? 'bank_deposit',
         $order['gateway_session_id'] ?? null,
@@ -383,6 +397,23 @@ function saas_complete_provision_and_login(
         SET `status` = 'approved', `approved_at` = NOW()
         WHERE (`slug` = ? OR `gateway_session_id` = ?) AND `status` = 'pending'
     ")->execute([$slug, $gatewayInvoiceId]);
+
+    // 4b. Record coupon redemption if a promo code was applied
+    if ($isNewSettlement && !empty($meta['coupon_code'])) {
+        try {
+            saas_record_coupon_redemption(
+                (string)$meta['coupon_code'],
+                $tenantId,
+                $slug,
+                $gatewayInvoiceId,
+                (int)($meta['discount_cents'] ?? 0),
+                max(0, $amountCents),
+                $db
+            );
+        } catch (Throwable $e) {
+            error_log('[EasyRide Coupons] Redemption log error: ' . $e->getMessage());
+        }
+    }
 
     // 5. Generate 1-time Road Captain magic login token (valid 30 mins)
     $magicToken = bin2hex(random_bytes(32));

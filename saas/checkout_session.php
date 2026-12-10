@@ -16,6 +16,7 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/catalog.php';
+require_once __DIR__ . '/coupons.php';
 require_once __DIR__ . '/provision_tenant.php';
 require_once __DIR__ . '/payments.php';
 
@@ -55,16 +56,33 @@ if (($input['action'] ?? '') === 'submit_deposit_note') {
     exit;
 }
 
-$addonPriceMap = saas_get_addon_price_map(true);
+// Optional sub-action: validate coupon / compute live checkout quote
+if (($input['action'] ?? '') === 'validate_coupon') {
+    $quote = saas_calculate_checkout_quote($input, $masterDb);
+    echo json_encode([
+        'status'             => $quote['coupon_error'] !== null ? 'error' : 'success',
+        'message'            => $quote['coupon_error'] ?? 'OK',
+        'subtotal_cents'     => $quote['subtotal_cents'],
+        'subtotal_eur'       => number_format($quote['subtotal_eur'], 2, '.', ''),
+        'discount_cents'     => $quote['discount_cents'],
+        'discount_eur'       => number_format($quote['discount_eur'], 2, '.', ''),
+        'final_cents'        => $quote['final_cents'],
+        'final_eur'          => number_format($quote['final_eur'], 2, '.', ''),
+        'coupon_code'        => $quote['coupon_code'],
+        'coupon_valid'       => $quote['coupon_valid'],
+        'coupon_type'        => $quote['coupon_type'],
+        'coupon_label'       => $quote['coupon_label'],
+        'coupon_description' => $quote['coupon_description'],
+        'modules'            => $quote['modules'],
+        'radar_tier_slug'    => $quote['radar_tier_slug'],
+        'max_radar_riders'   => $quote['max_radar_riders'],
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    exit;
+}
 
 $slug          = trim(preg_replace('/[^a-z0-9-]/', '', strtolower(trim((string)($input['slug'] ?? '')))), '-');
 $clubName      = trim((string)($input['name'] ?? ''));
 $adminEmail    = trim((string)($input['email'] ?? ''));
-$planId        = strtolower(trim((string)($input['plan'] ?? 'club-150')));
-$reqMaxMembers = max(0, (int)($input['max_members'] ?? 0));
-$radarTierSlug = strtolower(trim((string)($input['radar_tier'] ?? '')));
-$reqMaxRadar   = max(0, (int)($input['max_radar_riders'] ?? 0));
-$cycle         = strtolower(trim((string)($input['cycle'] ?? 'monthly')));
 $gateway       = strtolower(trim((string)($input['gateway'] ?? 'stripe')));
 
 if ($slug === '' || $clubName === '' || $adminEmail === '') {
@@ -79,11 +97,6 @@ if (saas_is_reserved_slug($slug)) {
     exit;
 }
 
-$tierCalc = saas_calculate_member_tier_price($planId, $reqMaxMembers);
-$pkg = $tierCalc['package'];
-$planId = $tierCalc['plan_id'];
-$effectiveMaxMembers = (int)$tierCalc['max_members'];
-
 // Check if slug is already registered
 try {
     $checkStmt = $masterDb->prepare("SELECT id FROM saas_tenants WHERE slug = ?");
@@ -97,55 +110,33 @@ try {
     // Proceed
 }
 
-// Compute Modules, Live GPS Tier & Total Price dynamically from MySQL catalog
-$selectedModules = $input['modules'] ?? [];
-if (is_string($selectedModules)) {
-    $selectedModules = array_filter(array_map('trim', explode(',', $selectedModules)));
-}
-if (!is_array($selectedModules)) {
-    $selectedModules = [];
+$quote = saas_calculate_checkout_quote($input, $masterDb);
+if (trim((string)($input['coupon_code'] ?? '')) !== '' && $quote['coupon_error'] !== null) {
+    http_response_code(400);
+    echo json_encode(['status' => 'error', 'message' => $quote['coupon_error']]);
+    exit;
 }
 
-$gpsTier = $radarTierSlug !== ''
-    ? saas_get_gps_tier($radarTierSlug)
-    : ($reqMaxRadar > 0 ? saas_get_gps_tier_by_capacity($reqMaxRadar, true) : null);
+$pkg                 = $quote['package'];
+$planId              = $quote['plan_id'];
+$effectiveMaxMembers = $quote['max_members_override'];
+$effectiveMaxRadar   = $quote['max_radar_riders'];
+$effectiveRadarSlug  = $quote['radar_tier_slug'];
+$selectedModules     = $quote['modules'];
+$cycle               = $quote['cycle'];
+$totalCharge         = $quote['final_eur'];
+$totalCents          = $quote['final_cents'];
+$appliedCouponCode   = $quote['coupon_code'];
+$discountCents       = $quote['discount_cents'];
 
-$effectiveRadarSlug = $gpsTier ? $gpsTier['slug'] : '';
-$effectiveMaxRadar  = $gpsTier ? (int)$gpsTier['max_radar_riders'] : 0;
-
-if ($effectiveMaxRadar > 0) {
-    if (!in_array('live_radar', $selectedModules, true) && !in_array('radar', $selectedModules, true)) {
-        $selectedModules[] = 'live_radar';
-    }
-} else {
-    $selectedModules = array_values(array_diff($selectedModules, ['live_radar', 'radar']));
-}
-
-$baseMonthly = (float)$tierCalc['monthly_eur'];
-$baseAnnual  = (float)$tierCalc['annual_eur'];
-
-$addonsMonthly = $gpsTier ? (float)$gpsTier['monthly_eur'] : 0.0;
-$addonsAnnual  = $gpsTier ? (float)$gpsTier['annual_eur'] : 0.0;
-$includedSet   = array_flip($pkg ? $pkg['included_modules'] : ['core']);
-
-foreach ($selectedModules as $mod) {
-    $canonical = ($mod === 'live_radar') ? 'radar' : $mod;
-    if ($canonical === 'core' || $canonical === 'radar' || isset($includedSet[$mod]) || isset($includedSet[$canonical])) {
-        continue;
-    }
-    if (isset($addonPriceMap[$mod])) {
-        $addonsMonthly += (float)$addonPriceMap[$mod];
-        $addonsAnnual  += (float)$addonPriceMap[$mod] * 10;
-    }
-}
-
-$monthlyTotal = $baseMonthly + $addonsMonthly;
-$totalCharge  = ($cycle === 'annual') ? ($baseAnnual + $addonsAnnual) : $monthlyTotal;
-$totalCents   = (int)round($totalCharge * 100);
-
-// CASE 1: Free Tier (€0) -> Instant Provisioning
-if ($baseMonthly <= 0 && $addonsMonthly <= 0) {
+// CASE 1: Free Tier or 100%-Covered Coupon (€0) -> Instant Provisioning
+if ($totalCents <= 0) {
     try {
+        $settledGateway = $appliedCouponCode !== '' ? 'coupon' : 'manual';
+        $settledRef = $appliedCouponCode !== ''
+            ? ('COUPON-' . $appliedCouponCode . '-' . strtoupper($slug) . '-' . time())
+            : ('FREE-' . strtoupper($slug) . '-' . time());
+
         $provisionResult = saas_complete_provision_and_login([
             'slug'                 => $slug,
             'club_name'            => $clubName,
@@ -156,12 +147,18 @@ if ($baseMonthly <= 0 && $addonsMonthly <= 0) {
             'radar_tier_slug'      => $effectiveRadarSlug,
             'modules'              => array_values(array_unique(array_merge($pkg ? $pkg['included_modules'] : ['core'], $selectedModules))),
             'cycle'                => $cycle,
-        ], 'manual', 0, 'FREE-' . strtoupper($slug) . '-' . time());
+            'coupon_code'          => $appliedCouponCode,
+            'discount_cents'       => $discountCents,
+        ], $settledGateway, 0, $settledRef);
 
         echo json_encode([
             'status'       => 'success',
             'type'         => 'free_instant',
-            'message'      => 'Free club instance provisioned instantly!',
+            'coupon_code'  => $appliedCouponCode,
+            'coupon_label' => $quote['coupon_label'],
+            'message'      => $appliedCouponCode !== ''
+                ? "Coupon {$appliedCouponCode} applied — club provisioned instantly!"
+                : 'Free club instance provisioned instantly!',
             'instance_url' => $provisionResult['url'],
             'details'      => $provisionResult
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
@@ -184,6 +181,8 @@ $metadata = [
     'modules'              => implode(',', $selectedModules),
     'cycle'                => $cycle,
     'total_cents'          => $totalCents,
+    'coupon_code'          => $appliedCouponCode,
+    'discount_cents'       => $discountCents,
 ];
 
 $originBase = saas_public_origin_base();
@@ -213,6 +212,8 @@ if ($gateway === 'bank_deposit') {
         'modules'              => $selectedModules,
         'cycle'                => $cycle,
         'amount_cents'         => $totalCents,
+        'coupon_code'          => $appliedCouponCode,
+        'discount_cents'       => $discountCents,
         'currency'             => 'EUR',
         'gateway'              => 'bank_deposit',
     ]);
@@ -291,6 +292,8 @@ if ($gateway === 'paypal') {
                     'modules'              => $selectedModules,
                     'cycle'                => $cycle,
                     'amount_cents'         => $totalCents,
+                    'coupon_code'          => $appliedCouponCode,
+                    'discount_cents'       => $discountCents,
                     'currency'             => $paypalCurrency,
                     'gateway'              => 'paypal',
                     'gateway_session_id'   => $orderId,
@@ -437,6 +440,8 @@ if ($gateway === 'iris') {
         'modules'              => $selectedModules,
         'cycle'                => $cycle,
         'amount_cents'         => $totalCents,
+        'coupon_code'          => $appliedCouponCode,
+        'discount_cents'       => $discountCents,
         'currency'             => 'EUR',
         'gateway'              => 'iris',
     ]);
@@ -488,6 +493,8 @@ if (saas_stripe_has_live_key()) {
             'metadata[modules]'                             => implode(',', $selectedModules),
             'metadata[cycle]'                               => $cycle,
             'metadata[total_cents]'                         => (string)$totalCents,
+            'metadata[coupon_code]'                         => $appliedCouponCode,
+            'metadata[discount_cents]'                      => (string)$discountCents,
         ];
 
         $stRes = saas_stripe_api('POST', '/checkout/sessions', $stripeParams);
@@ -504,6 +511,8 @@ if (saas_stripe_has_live_key()) {
                 'modules'              => $selectedModules,
                 'cycle'                => $cycle,
                 'amount_cents'         => $totalCents,
+                'coupon_code'          => $appliedCouponCode,
+                'discount_cents'       => $discountCents,
                 'currency'             => 'EUR',
                 'gateway'              => 'stripe',
                 'gateway_session_id'   => $sessionId,

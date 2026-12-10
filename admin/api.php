@@ -9,6 +9,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
+require_once __DIR__ . '/../saas/coupons.php';
 require_once __DIR__ . '/../saas/provision_tenant.php';
 require_once __DIR__ . '/../saas/payments.php';
 require_once __DIR__ . '/../saas/mailer.php';
@@ -802,6 +803,8 @@ try {
                 'radar_tier_slug'      => (string)($order['radar_tier_slug'] ?? ''),
                 'modules'              => json_decode((string)$order['modules'], true) ?: ['core'],
                 'cycle'                => $order['cycle'],
+                'coupon_code'          => (string)($order['coupon_code'] ?? ''),
+                'discount_cents'       => (int)($order['discount_cents'] ?? 0),
             ];
 
             $res = saas_complete_provision_and_login(
@@ -982,6 +985,84 @@ try {
                 'message' => "Live Demo sandbox wiped & re-seeded ({$resetRes['tables_created']} demo_ tables). Next auto-reset scheduled in 24h.",
                 'data'    => $resetRes,
             ]);
+            break;
+
+        // 26. Promo Coupons CRUD
+        case 'save_coupon':
+            saas_ensure_coupon_tables($db);
+            $id            = (int)($input['id'] ?? 0);
+            $code          = saas_normalize_coupon_code((string)($input['code'] ?? ''));
+            $description   = trim((string)($input['description'] ?? ''));
+            $discountType  = strtolower(trim((string)($input['discount_type'] ?? 'percent')));
+            $discountPct   = max(0, min(100, (int)($input['discount_percent'] ?? 0)));
+            $discountCents = max(0, (int)round((float)($input['discount_eur'] ?? 0) * 100));
+            $freeModule    = strtolower(trim((string)($input['free_module'] ?? '')));
+            $cycleScope    = strtolower(trim((string)($input['applies_to_cycle'] ?? 'all')));
+            $minCents      = max(0, (int)round((float)($input['min_amount_eur'] ?? 0) * 100));
+            $maxUses       = max(0, (int)($input['max_uses'] ?? 0));
+            $expiresRaw    = trim((string)($input['expires_at'] ?? ''));
+            $expiresAt     = $expiresRaw !== '' ? date('Y-m-d 23:59:59', strtotime($expiresRaw)) : null;
+            $isActive      = isset($input['is_active']) ? (!empty($input['is_active']) ? 1 : 0) : 1;
+
+            if ($code === '') {
+                throw new InvalidArgumentException('Coupon code is required (A-Z, 0-9, -, _).');
+            }
+            if (!in_array($discountType, ['percent', 'fixed', 'free_module'], true)) {
+                throw new InvalidArgumentException('Invalid coupon discount type.');
+            }
+            if (!in_array($cycleScope, ['all', 'monthly', 'annual'], true)) {
+                $cycleScope = 'all';
+            }
+            if ($discountType === 'percent' && ($discountPct < 1 || $discountPct > 100)) {
+                throw new InvalidArgumentException('Percentage discount must be between 1% and 100%.');
+            }
+            if ($discountType === 'fixed' && $discountCents <= 0) {
+                throw new InvalidArgumentException('Fixed coupon amount must be greater than €0.');
+            }
+            if ($discountType === 'free_module' && $freeModule === '') {
+                throw new InvalidArgumentException('Please select which module or GPS tier is free.');
+            }
+
+            if ($id > 0) {
+                $stmt = $db->prepare("
+                    UPDATE `saas_coupons`
+                    SET `code` = ?, `description` = ?, `discount_type` = ?, `discount_percent` = ?, `discount_cents` = ?,
+                        `free_module` = ?, `applies_to_cycle` = ?, `min_amount_cents` = ?, `max_uses` = ?, `expires_at` = ?, `is_active` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $cycleScope, $minCents, $maxUses, $expiresAt, $isActive, $id]);
+                $msg = "Coupon '{$code}' updated.";
+            } else {
+                $stmt = $db->prepare("
+                    INSERT INTO `saas_coupons`
+                    (`code`, `description`, `discount_type`, `discount_percent`, `discount_cents`, `free_module`, `applies_to_cycle`, `min_amount_cents`, `max_uses`, `expires_at`, `is_active`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ");
+                $stmt->execute([$code, $description, $discountType, $discountPct, $discountCents, $freeModule, $cycleScope, $minCents, $maxUses, $expiresAt, $isActive]);
+                $id = (int)$db->lastInsertId();
+                $msg = "Coupon '{$code}' created.";
+            }
+            echo json_encode(['status' => 'success', 'id' => $id, 'message' => $msg]);
+            break;
+
+        case 'toggle_coupon':
+            saas_ensure_coupon_tables($db);
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException('Coupon ID required.');
+            }
+            $db->prepare("UPDATE `saas_coupons` SET `is_active` = 1 - `is_active` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Coupon status updated.']);
+            break;
+
+        case 'delete_coupon':
+            saas_ensure_coupon_tables($db);
+            $id = (int)($input['id'] ?? 0);
+            if ($id <= 0) {
+                throw new InvalidArgumentException('Coupon ID required.');
+            }
+            $db->prepare("DELETE FROM `saas_coupons` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['status' => 'success', 'message' => 'Coupon deleted.']);
             break;
 
         default:
