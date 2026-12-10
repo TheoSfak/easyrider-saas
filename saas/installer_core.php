@@ -228,9 +228,10 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
             `slug` VARCHAR(64) NOT NULL UNIQUE COMMENT 'Club folder slug (e.g. theeasyride.eu/ironriders)',
             `club_name` VARCHAR(128) NOT NULL,
             `admin_email` VARCHAR(128) NOT NULL,
-            `db_name` VARCHAR(64) NOT NULL UNIQUE,
+            `db_name` VARCHAR(64) NOT NULL,
             `db_user` VARCHAR(64) NOT NULL,
             `db_pass` VARCHAR(128) NOT NULL,
+            `table_prefix` VARCHAR(32) NOT NULL DEFAULT '',
             `plan_id` VARCHAR(64) NOT NULL DEFAULT 'club-50',
             `max_members` INT UNSIGNED NOT NULL DEFAULT 50,
             `max_radar_riders` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -248,6 +249,7 @@ function saas_installer_install_schema(PDO $pdo, array $opts): array {
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             INDEX `idx_slug` (`slug`),
+            INDEX `idx_db_name` (`db_name`),
             INDEX `idx_status` (`status`),
             INDEX `idx_custom_domain` (`custom_domain`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci

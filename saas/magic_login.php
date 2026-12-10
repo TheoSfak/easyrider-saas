@@ -54,7 +54,7 @@ $masterDb = get_saas_master_db();
 // 1. Verify token in master database
 $stmt = $masterDb->prepare("
     SELECT m.id AS token_id, m.token, m.tenant_id, m.created_by, m.used, m.expires_at,
-           t.slug, t.club_name, t.admin_email, t.db_name, t.db_user, t.db_pass, t.status, t.plan_id
+           t.slug, t.club_name, t.admin_email, t.db_name, t.db_user, t.db_pass, t.table_prefix, t.status, t.plan_id
     FROM saas_magic_tokens m
     JOIN saas_tenants t ON m.tenant_id = t.id
     WHERE m.token = ?
@@ -80,26 +80,15 @@ $consumeStmt->execute([$record['token_id']]);
 
 // 3. Connect to the Tenant's Isolated Database
 $tenantDbName = $record['db_name'];
-$tenantDbCreds = saas_tenant_db_credentials($record);
 $tenantPdo = null;
 
 try {
-    $tenantPdo = new PDO(
-        "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$tenantDbName};charset=utf8mb4",
-        $tenantDbCreds['user'],
-        $tenantDbCreds['pass'],
-        saas_pdo_options()
-    );
+    $tenantPdo = saas_open_tenant_pdo($record);
 } catch (PDOException $e) {
     // If db doesn't match standard name, fallback to easyride_tenant_[slug]
     $fallbackDb = 'easyride_tenant_' . str_replace('-', '_', $record['slug']);
     try {
-        $tenantPdo = new PDO(
-            "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$fallbackDb};charset=utf8mb4",
-            $tenantDbCreds['user'],
-            $tenantDbCreds['pass'],
-            saas_pdo_options()
-        );
+        $tenantPdo = saas_open_tenant_pdo($record, $fallbackDb);
     } catch (PDOException $e2) {
         render_error_screen("Database Unreachable", "Could not connect to tenant database '{$tenantDbName}': " . $e2->getMessage());
     }

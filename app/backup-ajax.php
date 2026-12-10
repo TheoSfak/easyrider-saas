@@ -97,11 +97,10 @@ function handleInit(): void
         fn($f) => preg_match('/^[a-zA-Z0-9_\-\.]+$/', $f) && !str_contains($f, '/')
     ));
 
-    // Build table list (excluding skipped tables)
-    $allTables = dbFetchAll('SHOW TABLES');
+    // Build table list (excluding skipped tables; scoped to current tenant prefix if shared-DB mode)
+    $allTables = appShowTenantTables(db());
     $tables = [];
-    foreach ($allTables as $row) {
-        $name = array_values($row)[0];
+    foreach ($allTables as $name) {
         if (!in_array($name, $skipTables, true)) {
             $tables[] = $name;
         }

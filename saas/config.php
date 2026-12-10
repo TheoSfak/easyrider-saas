@@ -27,6 +27,66 @@ if (!defined('SAAS_PAYPAL_CLIENT_SECRET')) define('SAAS_PAYPAL_CLIENT_SECRET', g
 if (!defined('SAAS_PAYPAL_WEBHOOK_ID')) define('SAAS_PAYPAL_WEBHOOK_ID', getenv('PAYPAL_WEBHOOK_ID') ?: '');
 
 /**
+ * Ensures `saas_tenants.table_prefix` exists and `db_name` is non-unique (required for shared-DB prefix mode).
+ */
+function saas_ensure_tenant_prefix_column(PDO $db): void {
+    static $ensured = false;
+    if ($ensured) {
+        return;
+    }
+    try {
+        if (!$db->query("SHOW COLUMNS FROM `saas_tenants` LIKE 'table_prefix'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_tenants` ADD COLUMN `table_prefix` VARCHAR(32) NOT NULL DEFAULT '' AFTER `db_pass`");
+        }
+        $idxRows = $db->query("SHOW INDEX FROM `saas_tenants` WHERE Column_name = 'db_name' AND Non_unique = 0")->fetchAll();
+        foreach ($idxRows as $idx) {
+            $keyName = (string)($idx['Key_name'] ?? '');
+            if ($keyName !== '' && $keyName !== 'PRIMARY') {
+                $db->exec("ALTER TABLE `saas_tenants` DROP INDEX `{$keyName}`");
+            }
+        }
+        if (!$db->query("SHOW INDEX FROM `saas_tenants` WHERE Key_name = 'idx_db_name'")->fetch()) {
+            $db->exec("ALTER TABLE `saas_tenants` ADD INDEX `idx_db_name` (`db_name`)");
+        }
+    } catch (Throwable $e) {
+        // Ignore if table doesn't exist yet during installer bootstrap
+    }
+    $ensured = true;
+}
+
+/**
+ * Returns the sanitized table prefix for a tenant record (empty string for dedicated DBs).
+ */
+function saas_tenant_table_prefix(array $tenant): string {
+    $prefix = trim((string)($tenant['table_prefix'] ?? ''));
+    return ($prefix !== '' && preg_match('/^[a-z0-9_]+$/', $prefix)) ? $prefix : '';
+}
+
+/**
+ * Escapes LIKE wildcards (`\`, `%`, `_`) for SHOW TABLES LIKE / INFORMATION_SCHEMA filters.
+ */
+function saas_escape_like(string $value): string {
+    return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
+}
+
+/**
+ * Opens a PDO connection to a tenant vault, wrapping with SaaSPrefixedPDO if `table_prefix` is set.
+ */
+function saas_open_tenant_pdo(array $tenant, ?string $overrideDbName = null): PDO {
+    $dbName = $overrideDbName ?? (string)$tenant['db_name'];
+    $creds  = saas_tenant_db_credentials($tenant);
+    $prefix = saas_tenant_table_prefix($tenant);
+    $dsn    = "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$dbName};charset=utf8mb4";
+
+    if ($prefix !== '') {
+        require_once __DIR__ . '/demo_manager.php';
+        return new SaaSPrefixedPDO($dsn, $creds['user'], $creds['pass'], saas_pdo_options(), $prefix);
+    }
+
+    return new PDO($dsn, $creds['user'], $creds['pass'], saas_pdo_options());
+}
+
+/**
  * Resolves tenant DB credentials (supports pre-created pool users or master MySQL user).
  */
 function saas_tenant_db_credentials(array $tenant): array {

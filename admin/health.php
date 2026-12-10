@@ -19,8 +19,9 @@ $pdoMysqlLoaded = extension_loaded('pdo_mysql');
 $diskFree = disk_free_space(__DIR__);
 $diskFreeMb = round($diskFree / 1024 / 1024, 2);
 
-// Check Hostinger / MySQL provisioning capabilities (CREATE DATABASE grant vs DB pool)
+// Check Hostinger / MySQL provisioning capabilities (CREATE DATABASE grant vs DB pool vs Auto Prefix)
 saas_ensure_db_pool_table($masterDb);
+saas_ensure_tenant_prefix_column($masterDb);
 $canCreateDb = saas_mysql_can_create_db($masterDb);
 
 $poolRows = $masterDb->query("
@@ -46,7 +47,7 @@ $totalIssues = 0;
 
 foreach ($tenants as $t) {
     $dbName = $t['db_name'];
-    $creds = saas_tenant_db_credentials($t);
+    $tPrefix = saas_tenant_table_prefix($t);
     $slug = $t['slug'];
     $isOk = false;
     $errorMsg = null;
@@ -54,13 +55,13 @@ foreach ($tenants as $t) {
     $userCount = 0;
 
     try {
-        $tPdo = new PDO(
-            "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$dbName};charset=utf8mb4",
-            $creds['user'],
-            $creds['pass'],
-            saas_pdo_options()
-        );
-        $tables = $tPdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+        $tPdo = saas_open_tenant_pdo($t);
+        if ($tPrefix !== '') {
+            $like = saas_escape_like($tPrefix) . '%';
+            $tables = $tPdo->query("SHOW TABLES LIKE " . $tPdo->quote($like))->fetchAll(PDO::FETCH_COLUMN);
+        } else {
+            $tables = $tPdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+        }
         $tableCount = count($tables);
 
         $users = $tPdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
@@ -73,11 +74,12 @@ foreach ($tenants as $t) {
     }
 
     $diagnostics[] = [
-        'tenant'      => $t,
-        'is_healthy'  => $isOk,
-        'table_count' => $tableCount,
-        'user_count'  => $userCount,
-        'error'       => $errorMsg,
+        'tenant'       => $t,
+        'table_prefix' => $tPrefix,
+        'is_healthy'   => $isOk,
+        'table_count'  => $tableCount,
+        'user_count'   => $userCount,
+        'error'        => $errorMsg,
     ];
 }
 ?>
@@ -129,8 +131,8 @@ foreach ($tenants as $t) {
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Tenant DB Provisioning</div>
-        <div class="kpi-val" style="font-size:1.15rem; color:<?= ($canCreateDb || $poolAvailable > 0) ? '#10b981' : '#f59e0b' ?>;">
-          <?= $canCreateDb ? 'AUTO CREATE_DB' : "POOL MODE ({$poolAvailable} free)" ?>
+        <div class="kpi-val" style="font-size:1.1rem; color:#10b981;">
+          <?= $canCreateDb ? 'AUTO CREATE_DB' : ($poolAvailable > 0 ? "POOL + AUTO PREFIX ({$poolAvailable} free)" : 'AUTO PREFIX MODE (Shared DB)') ?>
         </div>
       </div>
     </div>
@@ -142,23 +144,23 @@ foreach ($tenants as $t) {
         <span style="font-size:0.8rem; color:var(--text-dim);">
           <?= $canCreateDb
             ? 'Optional on this server (AUTO CREATE_DB is enabled)'
-            : 'Required when hPanel blocks CREATE DATABASE — add pre-created empty DBs below' ?>
+            : 'Optional: pre-created DBs are used first; if empty, new clubs auto-provision via isolated prefixed tables inside ' . htmlspecialchars(SAAS_DB_NAME) ?>
         </span>
       </div>
 
       <div style="padding:18px 22px; border-bottom:1px solid var(--border-color);">
-        <form id="poolAddForm" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
+        <form id="poolAddForm" autocomplete="off" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end;">
           <div>
             <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">Pre-Created DB Name</label>
-            <input type="text" id="poolDbName" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+            <input type="text" id="poolDbName" name="pool_db_name" autocomplete="off" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">MySQL Username</label>
-            <input type="text" id="poolDbUser" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+            <input type="text" id="poolDbUser" name="pool_db_user" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" placeholder="u123456789_club01" required style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
           </div>
           <div>
             <label style="display:block; font-size:0.75rem; color:var(--text-dim); margin-bottom:5px;">MySQL Password</label>
-            <input type="password" id="poolDbPass" placeholder="Database password" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
+            <input type="password" id="poolDbPass" name="pool_db_pass" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')" placeholder="Database password" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:9px 11px; border-radius:6px; font-size:0.85rem;">
           </div>
           <div>
             <button type="submit" class="btn-admin btn-admin-primary" id="btnAddPoolSlot" style="width:100%;">Test &amp; Add Pool DB</button>
@@ -239,7 +241,12 @@ foreach ($tenants as $t) {
                   <strong><?= htmlspecialchars($t['club_name']) ?></strong><br>
                   <code style="font-size:0.75rem;"><?= htmlspecialchars(saas_club_display_url($t['slug'])) ?></code>
                 </td>
-                <td><code><?= htmlspecialchars($t['db_name']) ?></code></td>
+                <td>
+                  <code><?= htmlspecialchars($t['db_name']) ?></code>
+                  <?php if (!empty($d['table_prefix'])): ?>
+                    <br><span class="stat-pill" style="font-size:0.72rem; color:#38bdf8;">prefix: <?= htmlspecialchars($d['table_prefix']) ?></span>
+                  <?php endif; ?>
+                </td>
                 <td>
                   <span class="badge badge-<?= $t['status'] === 'active' ? 'active' : ($t['status'] === 'grace_period' ? 'grace' : 'suspended') ?>">
                     <?= strtoupper($t['status']) ?>

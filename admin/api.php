@@ -638,7 +638,8 @@ try {
             if ($tenantId <= 0) {
                 throw new InvalidArgumentException("Tenant ID is required.");
             }
-            $tStmt = $db->prepare("SELECT `club_name`, `db_name` FROM `saas_tenants` WHERE `id` = ?");
+            saas_ensure_tenant_prefix_column($db);
+            $tStmt = $db->prepare("SELECT `club_name`, `db_name`, `db_user`, `db_pass`, `table_prefix` FROM `saas_tenants` WHERE `id` = ?");
             $tStmt->execute([$tenantId]);
             $tRow = $tStmt->fetch();
             if (!$tRow) {
@@ -647,7 +648,19 @@ try {
 
             $db->prepare("DELETE FROM `saas_tenants` WHERE `id` = ?")->execute([$tenantId]);
 
-            if ($dropDb && !empty($tRow['db_name']) && preg_match('/^easyride_tenant_[a-z0-9_]+$/', $tRow['db_name'])) {
+            $tPrefix = saas_tenant_table_prefix($tRow);
+            if ($dropDb && $tPrefix !== '') {
+                $tPdo = saas_open_tenant_pdo(['db_name' => $tRow['db_name'], 'db_user' => $tRow['db_user'], 'db_pass' => $tRow['db_pass'], 'table_prefix' => '']);
+                $like = saas_escape_like($tPrefix) . '%';
+                $prefixedTables = $tPdo->query("SHOW TABLES LIKE " . $tPdo->quote($like))->fetchAll(PDO::FETCH_COLUMN) ?: [];
+                $tPdo->exec('SET FOREIGN_KEY_CHECKS = 0');
+                foreach ($prefixedTables as $tbl) {
+                    if (str_starts_with((string)$tbl, $tPrefix)) {
+                        $tPdo->exec("DROP TABLE IF EXISTS `{$tbl}`");
+                    }
+                }
+                $tPdo->exec('SET FOREIGN_KEY_CHECKS = 1');
+            } elseif ($dropDb && !empty($tRow['db_name']) && preg_match('/^easyride_tenant_[a-z0-9_]+$/', $tRow['db_name'])) {
                 $rootDb = get_saas_root_db();
                 $rootDb->exec("DROP DATABASE IF EXISTS `{$tRow['db_name']}`");
             }

@@ -43,10 +43,11 @@ function rideSchemaCapabilities(): array {
              WHERE TABLE_SCHEMA = DATABASE()
                AND TABLE_NAME IN ('member_pings', 'ride_events', 'ride_checklist_items', 'ride_rider_checklist', 'participation_requests', 'missions')"
         );
+        $activePrefix = function_exists('appTenantTablePrefix') ? appTenantTablePrefix() : (defined('DEMO_TABLE_PREFIX') ? (string)DEMO_TABLE_PREFIX : '');
         foreach ($rows as $row) {
             $table = (string)$row['TABLE_NAME'];
-            if (defined('DEMO_TABLE_PREFIX') && DEMO_TABLE_PREFIX !== '' && str_starts_with($table, DEMO_TABLE_PREFIX)) {
-                $table = substr($table, strlen(DEMO_TABLE_PREFIX));
+            if ($activePrefix !== '' && str_starts_with($table, $activePrefix)) {
+                $table = substr($table, strlen($activePrefix));
             }
             if (!isset($capabilities[$table])) {
                 continue;

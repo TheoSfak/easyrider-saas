@@ -175,7 +175,7 @@ function saas_demo_rewrite_sql(string $sql, string $prefix = SAAS_DEMO_PREFIX): 
             $nextChar = ($j < $len) ? $sql[$j] : '';
             if (
                 $prevChar !== '.' &&
-                $nextChar !== '(' &&
+                ($nextChar !== '(' || preg_match('/\b(?:REFERENCES|INTO|TABLE|JOIN|FROM|UPDATE)\s+$/i', $out)) &&
                 !str_starts_with($word, $prefix) &&
                 isset($tableSet[$word])
             ) {
@@ -191,6 +191,66 @@ function saas_demo_rewrite_sql(string $sql, string $prefix = SAAS_DEMO_PREFIX): 
     }
 
     return $out;
+}
+
+if (!class_exists('SaaSPrefixedStatement')) {
+    class SaaSPrefixedStatement extends PDOStatement {
+        protected string $tablePrefix = '';
+        protected array $tableSet = [];
+
+        protected function __construct(string $prefix = '', array $tableSet = []) {
+            $this->tablePrefix = $prefix;
+            $this->tableSet    = $tableSet;
+        }
+
+        #[\ReturnTypeWillChange]
+        public function execute(?array $params = null) {
+            if ($params !== null && $this->tablePrefix !== '' && stripos($this->queryString, 'INFORMATION_SCHEMA') !== false) {
+                foreach ($params as $k => $v) {
+                    if (is_string($v) && isset($this->tableSet[$v]) && !str_starts_with($v, $this->tablePrefix)) {
+                        $params[$k] = $this->tablePrefix . $v;
+                    }
+                }
+            }
+            return parent::execute($params);
+        }
+    }
+}
+
+if (!class_exists('SaaSPrefixedPDO')) {
+    class SaaSPrefixedPDO extends PDO {
+        protected string $tablePrefix;
+
+        public function __construct(string $dsn, ?string $username = null, ?string $password = null, ?array $options = null, string $prefix = SAAS_DEMO_PREFIX) {
+            $this->tablePrefix = $prefix;
+            $opts = $options ?? [];
+            if ($this->tablePrefix !== '') {
+                $opts[PDO::ATTR_STATEMENT_CLASS] = [SaaSPrefixedStatement::class, [$this->tablePrefix, array_flip(saas_demo_table_names())]];
+            }
+            parent::__construct($dsn, $username, $password, $opts);
+        }
+
+        #[\ReturnTypeWillChange]
+        public function prepare(string $query, array $options = []) {
+            $rewritten = saas_demo_rewrite_sql($query, $this->tablePrefix);
+            return parent::prepare($rewritten, $options);
+        }
+
+        #[\ReturnTypeWillChange]
+        public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs) {
+            $rewritten = saas_demo_rewrite_sql($query, $this->tablePrefix);
+            if ($fetchMode === null) {
+                return parent::query($rewritten);
+            }
+            return parent::query($rewritten, $fetchMode, ...$fetchModeArgs);
+        }
+
+        #[\ReturnTypeWillChange]
+        public function exec(string $statement) {
+            $rewritten = saas_demo_rewrite_sql($statement, $this->tablePrefix);
+            return parent::exec($rewritten);
+        }
+    }
 }
 
 /**

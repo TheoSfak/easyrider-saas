@@ -19,9 +19,11 @@ if (!empty($boot['is_tenant'])) {
     $tenant = $boot['tenant'];
     $slug   = $tenant['slug'];
 
-    // Define demo table prefix STRICTLY when running inside `/demo`
+    // Define demo table prefix STRICTLY when running inside `/demo`; otherwise apply tenant prefix if shared-DB mode
     if (!empty($tenant['is_demo']) && !defined('DEMO_TABLE_PREFIX')) {
         define('DEMO_TABLE_PREFIX', (string)($tenant['table_prefix'] ?? 'demo_'));
+    } elseif (($tenantTablePrefix = saas_tenant_table_prefix($tenant)) !== '' && !defined('TENANT_TABLE_PREFIX')) {
+        define('TENANT_TABLE_PREFIX', $tenantTablePrefix);
     }
 
     // Override DB credentials dynamically to the tenant's isolated MySQL database

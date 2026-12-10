@@ -201,7 +201,7 @@ function runHealthChecks() {
     ];
     
     try {
-        $actualTables = db()->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+        $actualTables = appShowTenantTables(db());
         $missing = array_diff($expectedTables, $actualTables);
         $extra = array_diff($actualTables, $expectedTables);
         
@@ -230,15 +230,36 @@ function runHealthChecks() {
     // Table sizes
     try {
         $dbName = DB_NAME;
-        $tableSizes = dbFetchAll("
-            SELECT TABLE_NAME, TABLE_ROWS, 
-                   ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024, 2) AS size_mb,
-                   ROUND(DATA_LENGTH / 1024 / 1024, 2) AS data_mb,
-                   ROUND(INDEX_LENGTH / 1024 / 1024, 2) AS index_mb
-            FROM INFORMATION_SCHEMA.TABLES 
-            WHERE TABLE_SCHEMA = ? 
-            ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC
-        ", [$dbName]);
+        $activePrefix = appTenantTablePrefix();
+        if ($activePrefix !== '') {
+            $likePrefix = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $activePrefix) . '%';
+            $tableSizes = dbFetchAll("
+                SELECT TABLE_NAME, TABLE_ROWS, 
+                       ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024, 2) AS size_mb,
+                       ROUND(DATA_LENGTH / 1024 / 1024, 2) AS data_mb,
+                       ROUND(INDEX_LENGTH / 1024 / 1024, 2) AS index_mb
+                FROM INFORMATION_SCHEMA.TABLES 
+                WHERE TABLE_SCHEMA = ? AND TABLE_NAME LIKE ?
+                ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC
+            ", [$dbName, $likePrefix]);
+            foreach ($tableSizes as &$tsRow) {
+                $tName = (string)$tsRow['TABLE_NAME'];
+                if (str_starts_with($tName, $activePrefix)) {
+                    $tsRow['TABLE_NAME'] = substr($tName, strlen($activePrefix));
+                }
+            }
+            unset($tsRow);
+        } else {
+            $tableSizes = dbFetchAll("
+                SELECT TABLE_NAME, TABLE_ROWS, 
+                       ROUND((DATA_LENGTH + INDEX_LENGTH) / 1024 / 1024, 2) AS size_mb,
+                       ROUND(DATA_LENGTH / 1024 / 1024, 2) AS data_mb,
+                       ROUND(INDEX_LENGTH / 1024 / 1024, 2) AS index_mb
+                FROM INFORMATION_SCHEMA.TABLES 
+                WHERE TABLE_SCHEMA = ? 
+                ORDER BY (DATA_LENGTH + INDEX_LENGTH) DESC
+            ", [$dbName]);
+        }
         
         $totalSize = 0;
         $totalRows = 0;
@@ -833,7 +854,7 @@ if (isPost()) {
         redirect('settings.php?tab=health');
 
     } elseif ($action === 'health_optimize') {
-        $tables = db()->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+        $tables = appShowTenantTables(db());
         $optimized = 0;
         foreach ($tables as $table) {
             try {
@@ -846,7 +867,7 @@ if (isPost()) {
         redirect('settings.php?tab=health');
 
     } elseif ($action === 'health_analyze') {
-        $tables = db()->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
+        $tables = appShowTenantTables(db());
         $analyzed = 0;
         foreach ($tables as $table) {
             try {

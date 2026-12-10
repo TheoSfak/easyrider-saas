@@ -222,16 +222,11 @@ class EasyRideTenantRouter {
             'db_user'              => $dbCreds['user'],
             'db_pass'              => $dbCreds['pass'],
             'is_demo'              => !empty($tenant['is_demo']),
-            'table_prefix'         => (string)($tenant['table_prefix'] ?? ''),
+            'table_prefix'         => saas_tenant_table_prefix($tenant),
         ];
 
         // Connect to Tenant Database
-        $tenantPdo = new PDO(
-            "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$tenant['db_name']};charset=utf8mb4",
-            $dbCreds['user'],
-            $dbCreds['pass'],
-            saas_pdo_options()
-        );
+        $tenantPdo = saas_open_tenant_pdo($tenant);
 
         $GLOBALS['pdo'] = $tenantPdo;
 

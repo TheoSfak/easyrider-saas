@@ -87,6 +87,7 @@ class EasyRideProvisioner {
         $masterDb = get_saas_master_db();
         $rootDb   = get_saas_root_db();
         saas_ensure_catalog_tables($masterDb);
+        saas_ensure_tenant_prefix_column($masterDb);
 
         // Prevent overwriting an existing active club & resetting its Road Captain password on duplicate replay
         $allowOverwrite = !empty($params['allow_overwrite']);
@@ -108,6 +109,7 @@ class EasyRideProvisioner {
                 'radar_tier_slug'     => (string)($existingTenant['radar_tier_slug'] ?? ''),
                 'modules'             => $existingMods,
                 'db_name'             => $existingTenant['db_name'],
+                'table_prefix'        => saas_tenant_table_prefix($existingTenant),
                 'admin_email'         => $existingTenant['admin_email'],
                 'admin_temp_pass'     => '(existing account preserved)',
                 'provisioned_at'      => $existingTenant['created_at'] ?? date('Y-m-d H:i:s'),
@@ -154,61 +156,58 @@ class EasyRideProvisioner {
             $tenantId = (int)$check->fetchColumn();
         }
 
-        // 2. Create Isolated Tenant Database (or claim from Hostinger hPanel `saas_db_pool` on Shared/Cloud)
+        // 2. Create Isolated Tenant Database (or claim `saas_db_pool` slot, or fall back to prefixed tables inside Master DB)
         $dbUser = SAAS_DB_USER;
         $dbPass = SAAS_DB_PASS;
+        $tablePrefix = '';
         try {
+            if (!empty($params['force_prefix'])) {
+                throw new PDOException('Forced prefix-mode provisioning');
+            }
             $logs[] = "[2/5] Creating dedicated MySQL database: `{$dbName}`";
             $rootDb->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         } catch (PDOException $dbErr) {
             // Check if a pre-created database pool slot exists (for shared/cloud hPanel plans without CREATE DATABASE)
             $pool = null;
             try {
-                $masterDb->exec("
-                    CREATE TABLE IF NOT EXISTS `saas_db_pool` (
-                        `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                        `db_name` VARCHAR(64) NOT NULL UNIQUE,
-                        `db_user` VARCHAR(64) NOT NULL,
-                        `db_pass` VARCHAR(128) NOT NULL DEFAULT '',
-                        `status` ENUM('available', 'assigned') NOT NULL DEFAULT 'available',
-                        `assigned_slug` VARCHAR(64) NULL,
-                        `assigned_at` DATETIME NULL,
-                        `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-                ");
+                saas_ensure_db_pool_table($masterDb);
                 $pool = $masterDb->query("SELECT * FROM `saas_db_pool` WHERE `status` = 'available' ORDER BY `id` ASC LIMIT 1")->fetch();
             } catch (Throwable $ignore) {
                 $pool = null;
             }
 
-            if (!$pool) {
-                throw new RuntimeException(
-                    "MySQL user lacks CREATE DATABASE privilege and `saas_db_pool` has no available pre-created databases: " . $dbErr->getMessage()
-                );
+            if ($pool) {
+                $dbName = (string)$pool['db_name'];
+                $dbUser = (string)($pool['db_user'] ?: SAAS_DB_USER);
+                $dbPass = (string)($pool['db_pass'] ?: SAAS_DB_PASS);
+                $masterDb->prepare("UPDATE `saas_db_pool` SET `status` = 'assigned', `assigned_slug` = ?, `assigned_at` = NOW() WHERE `id` = ?")
+                         ->execute([$slug, (int)$pool['id']]);
+                $masterDb->prepare("UPDATE `saas_tenants` SET `db_name` = ?, `db_user` = ?, `db_pass` = ?, `table_prefix` = '' WHERE `id` = ?")
+                         ->execute([$dbName, $dbUser, $dbPass, $tenantId]);
+                $logs[] = "    -> Claimed pre-created Hostinger DB pool slot: `{$dbName}`";
+            } else {
+                // Automatic Shared-DB Table-Prefix Fallback (zero manual DB pre-creation required)
+                $tablePrefix = 'c' . $tenantId . '_';
+                $dbName = SAAS_DB_NAME;
+                $dbUser = SAAS_DB_USER;
+                $dbPass = SAAS_DB_PASS;
+                $masterDb->prepare("UPDATE `saas_tenants` SET `db_name` = ?, `db_user` = ?, `db_pass` = ?, `table_prefix` = ? WHERE `id` = ?")
+                         ->execute([$dbName, $dbUser, $dbPass, $tablePrefix, $tenantId]);
+                $logs[] = "    -> CREATE DATABASE unavailable & DB pool empty; auto-provisioned prefixed tables (`{$tablePrefix}*`) inside `{$dbName}`";
             }
-
-            $dbName = (string)$pool['db_name'];
-            $dbUser = (string)($pool['db_user'] ?: SAAS_DB_USER);
-            $dbPass = (string)($pool['db_pass'] ?: SAAS_DB_PASS);
-            $masterDb->prepare("UPDATE `saas_db_pool` SET `status` = 'assigned', `assigned_slug` = ?, `assigned_at` = NOW() WHERE `id` = ?")
-                     ->execute([$slug, (int)$pool['id']]);
-            $masterDb->prepare("UPDATE `saas_tenants` SET `db_name` = ?, `db_user` = ?, `db_pass` = ? WHERE `id` = ?")
-                     ->execute([$dbName, $dbUser, $dbPass, $tenantId]);
-            $logs[] = "    -> Claimed pre-created Hostinger DB pool slot: `{$dbName}`";
         }
 
         // 3. Import Base Template Schema
         $templatePath = __DIR__ . '/easyride_template_schema.sql';
         if (file_exists($templatePath)) {
-            $logs[] = "[3/5] Importing EasyRide base tables into `{$dbName}`";
-            
-            // Connect to the tenant database specifically
-            $tenantPdo = new PDO(
-                "mysql:host=" . SAAS_DB_HOST . ";port=" . SAAS_DB_PORT . ";dbname={$dbName};charset=utf8mb4",
-                $dbUser,
-                $dbPass,
-                saas_pdo_options()
-            );
+            $logs[] = "[3/5] Importing EasyRide base tables into `{$dbName}`" . ($tablePrefix !== '' ? " (prefix `{$tablePrefix}`)" : '');
+
+            $tenantPdo = saas_open_tenant_pdo([
+                'db_name'      => $dbName,
+                'db_user'      => $dbUser,
+                'db_pass'      => $dbPass,
+                'table_prefix' => $tablePrefix,
+            ]);
 
             $schemaSql = file_get_contents($templatePath);
             // Strip DELIMITER trigger blocks cleanly (supports both ;; and $$ delimiters)
@@ -300,6 +299,7 @@ class EasyRideProvisioner {
             'radar_tier_slug'  => $radarTierSlug,
             'modules'          => $modules,
             'db_name'         => $dbName,
+            'table_prefix'    => $tablePrefix,
             'admin_email'     => $adminEmail,
             'admin_temp_pass' => $tempPassword,
             'provisioned_at'  => date('Y-m-d H:i:s'),
