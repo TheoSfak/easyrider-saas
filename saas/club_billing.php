@@ -603,19 +603,21 @@ $invoices = $invHistoryStmt->fetchAll();
             <?php endif; ?>
           </p>
         </div>
+        <?php if ($isSuperadmin || saas_is_local_dev()): ?>
         <form method="POST" style="margin:0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
           <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="resolve_payment">
           <select name="gateway" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:9px 12px; border-radius:8px; font-size:0.88rem;">
-            <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
-            <option value="google_pay">🌐 Google Pay (1-Click)</option>
+            <option value="stripe" selected>💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
             <option value="paypal">🅿️ PayPal Express</option>
-            <option value="stripe">💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
+            <option value="apple_pay">🍎 Apple Pay (FaceID)</option>
+            <option value="google_pay">🌐 Google Pay (1-Click)</option>
             <option value="iris">🇬🇷 <?= $isEl ? 'Ελληνικό IRIS QR' : 'Greek IRIS QR' ?></option>
           </select>
           <button type="submit" class="btn btn-primary" style="box-shadow:0 4px 15px rgba(242,177,52,0.3); white-space:nowrap;">
             💳 <?= $isEl ? 'Πληρωμή €' . number_format($monthlyTotal, 2) . ' &amp; Ενεργοποίηση' : 'Pay €' . number_format($monthlyTotal, 2) . ' &amp; Activate Now' ?>
           </button>
         </form>
+        <?php endif; ?>
       </div>
     <?php endif; ?>
 
@@ -765,11 +767,11 @@ $invoices = $invHistoryStmt->fetchAll();
             <div style="display:flex; align-items:center; gap:12px;">
               <span style="font-size:1.8rem;">💳</span>
               <div>
-                <div style="font-weight:700; font-size:0.95rem;">Stripe <?= $isEl ? 'Χρέωση Κάρτας / Visa' : 'Direct Debit / Visa' ?></div>
-                <div style="font-size:0.8rem; color:var(--text-dim);"><?= $isEl ? 'Λήγει σε •••• 4242 (Ισχύς 12/28)' : 'Ending in •••• 4242 (Expires 12/28)' ?></div>
+                <div style="font-weight:700; font-size:0.95rem;">Stripe <?= $isEl ? 'Κάρτες, Apple Pay & Google Pay' : 'Cards, Apple Pay & Google Pay' ?></div>
+                <div style="font-size:0.8rem; color:var(--text-dim);"><?= !empty($tenant['stripe_customer_id']) ? (($isEl ? 'Συνδεδεμένος Πελάτης: ' : 'Connected Customer: ') . htmlspecialchars((string)$tenant['stripe_customer_id'])) : ($isEl ? 'Ασφαλείς πληρωμές καρτών & ψηφιακών πορτοφολιών' : 'Secure card & digital wallet processing') ?></div>
               </div>
             </div>
-            <span class="status-badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);"><?= $isEl ? 'Διαθέσιμο' : 'Available' ?></span>
+            <span class="status-badge <?= get_saas_setting('stripe_enabled', '1') === '1' ? 'status-active' : '' ?>" style="<?= get_saas_setting('stripe_enabled', '1') === '1' ? '' : 'background:rgba(255,255,255,0.06); color:var(--text-muted);' ?>"><?= get_saas_setting('stripe_enabled', '1') === '1' ? ($isEl ? 'Ενεργό' : 'Enabled') : ($isEl ? 'Ανενεργό' : 'Disabled') ?></span>
           </div>
         </div>
 
@@ -792,20 +794,24 @@ $invoices = $invHistoryStmt->fetchAll();
           <div style="margin-top:4px;"><?= $isEl ? 'Email Επικοινωνίας Χρέωσης:' : 'Billing Contact:' ?> <strong><?= htmlspecialchars($tenant['admin_email']) ?></strong></div>
         </div>
 
-        <?php if ($tenant['status'] !== 'active'): ?>
+        <?php if ($tenant['status'] !== 'active' && ($isSuperadmin || saas_is_local_dev())): ?>
           <form method="POST" style="margin-top:20px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
             <input type="hidden" name="_csrf" value="<?= htmlspecialchars($billingCsrf) ?>"><input type="hidden" name="action" value="resolve_payment">
             <select name="gateway" style="background:#0d1016; color:#fff; border:1px solid var(--card-border); padding:9px 12px; border-radius:8px; font-size:0.88rem; flex:1;">
-              <option value="apple_pay" selected>🍎 Apple Pay (FaceID)</option>
-              <option value="google_pay">🌐 Google Pay (1-Click)</option>
+              <option value="stripe" selected>💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
               <option value="paypal">🅿️ PayPal Express</option>
-              <option value="stripe">💳 Stripe <?= $isEl ? 'Κάρτες' : 'Cards' ?></option>
+              <option value="apple_pay">🍎 Apple Pay (FaceID)</option>
+              <option value="google_pay">🌐 Google Pay (1-Click)</option>
               <option value="iris">🇬🇷 <?= $isEl ? 'Ελληνικό IRIS QR' : 'Greek IRIS QR' ?></option>
             </select>
             <button type="submit" class="btn btn-primary" style="flex:2; justify-content:center;">
               ⚡ <?= $isEl ? 'Επανενεργοποίηση / Πληρωμή' : 'Reactivate / Pay' ?> (€<?= number_format($monthlyTotal, 2) ?>)
             </button>
           </form>
+        <?php elseif ($tenant['status'] !== 'active'): ?>
+          <div style="margin-top:18px; padding:12px 14px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.28); border-radius:10px; font-size:0.84rem; color:var(--text-muted);">
+            <?= $isEl ? 'Για επανενεργοποίηση συνδρομής, ολοκληρώστε την πληρωμή σας μέσω τραπεζικής κατάθεσης / IRIS με αναφορά' : 'To reactivate your subscription, complete settlement via bank transfer / IRIS quoting slug' ?> <code><?= htmlspecialchars($slug) ?></code> <?= $isEl ? 'ή επικοινωνήστε με την υποστήριξη.' : 'or contact platform support.' ?>
+          </div>
         <?php endif; ?>
       </div>
 

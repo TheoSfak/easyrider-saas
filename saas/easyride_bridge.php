@@ -33,7 +33,7 @@ if (!empty($boot['is_tenant'])) {
 
     // Folder-based tenant BASE_URL (e.g. https://theeasyride.eu/creteriders)
     if (!defined('BASE_URL')) {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $scheme = saas_is_https_request() ? 'https' : 'http';
         $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
         define('BASE_URL', $scheme . '://' . $host . saas_club_href($slug));
     }

@@ -4,11 +4,36 @@
  */
 require_once __DIR__ . '/../saas/config.php';
 require_once __DIR__ . '/../saas/catalog.php';
+require_once __DIR__ . '/../saas/payments.php';
 $modalRootDomain = defined('SAAS_ROOT_DOMAIN') ? SAAS_ROOT_DOMAIN : 'theeasyride.eu';
 $modalPackages = saas_get_packages(true);
 $modalGpsTiers = saas_get_gps_tiers(true);
 $modalScale    = saas_get_member_scale_config();
 $modalIsEl     = (function_exists('site_lang') && site_lang() === 'el');
+
+$modalIsLocalDev = saas_is_local_dev();
+$modalGateways   = [];
+if (get_saas_setting('stripe_enabled', '1') === '1' && ($modalIsLocalDev || saas_stripe_has_live_key())) {
+    $modalGateways['stripe'] = '💳 Stripe (' . ($modalIsEl ? 'Κάρτες, Apple Pay & Google Pay' : 'Cards, Apple Pay & Google Pay') . ')';
+}
+if (get_saas_setting('paypal_enabled', '1') === '1' && ($modalIsLocalDev || saas_paypal_has_live_creds())) {
+    $modalGateways['paypal'] = '🅿️ PayPal (' . ($modalIsEl ? 'Κάρτες / Λογαριασμός' : 'Express / Cards') . ')';
+}
+if ($modalIsLocalDev && get_saas_setting('apple_pay_enabled', '1') === '1') {
+    $modalGateways['apple_pay'] = '🍎 Apple Pay (' . ($modalIsEl ? 'Άμεσα' : 'Instant') . ')';
+}
+if ($modalIsLocalDev && get_saas_setting('google_pay_enabled', '1') === '1') {
+    $modalGateways['google_pay'] = '🌐 Google Pay (Wallet)';
+}
+if (get_saas_setting('bank_deposit_enabled', '1') === '1' && ($modalIsLocalDev || trim((string)get_saas_setting('bank_iban', '')) !== '')) {
+    $modalGateways['bank_deposit'] = '🏦 ' . ($modalIsEl ? 'Τραπεζική Κατάθεση (IBAN)' : 'Bank Deposit (IBAN)');
+}
+if ($modalIsEl && get_saas_setting('iris_enabled', '1') === '1' && ($modalIsLocalDev || trim((string)get_saas_setting('iris_merchant_id', '')) !== '')) {
+    $modalGateways['iris'] = '🇬🇷 Ελληνικό IRIS QR';
+}
+$modalDefaultGateway = $modalIsLocalDev && isset($modalGateways['apple_pay'])
+    ? 'apple_pay'
+    : (array_key_first($modalGateways) ?? '');
 ?>
 <!-- Interactive Provisioning & Setup Modal -->
 <div class="modal-overlay" id="checkoutModal">
@@ -77,14 +102,13 @@ $modalIsEl     = (function_exists('site_lang') && site_lang() === 'el');
         <div id="modalPaymentOptions" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; align-items:end;">
           <div>
             <label class="form-label" for="modalGatewaySelect"><?= __('checkout_payment_method') ?></label>
-            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e; height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-              <option value="apple_pay" selected>🍎 Apple Pay (<?= $modalIsEl ? 'Άμεσα' : 'Instant' ?>)</option>
-              <option value="google_pay">🌐 Google Pay (Wallet)</option>
-              <option value="paypal">🅿️ PayPal (<?= $modalIsEl ? 'Κάρτες / Λογαριασμός' : 'Express / Cards' ?>)</option>
-              <option value="stripe">💳 Stripe (<?= $modalIsEl ? 'Κάρτες' : 'Cards' ?>)</option>
-              <option value="bank_deposit">🏦 <?= $modalIsEl ? 'Τραπεζική Κατάθεση (IBAN)' : 'Bank Deposit (IBAN)' ?></option>
-              <?php if ($modalIsEl): ?>
-                <option value="iris">🇬🇷 Ελληνικό IRIS QR</option>
+            <select id="modalGatewaySelect" class="form-input" style="background:#090b0e; height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" <?= empty($modalGateways) ? 'disabled' : '' ?>>
+              <?php if (empty($modalGateways)): ?>
+                <option value="" selected><?= $modalIsEl ? 'Ρύθμιση πυλών πληρωμής σε εξέλιξη' : 'Payment gateways not yet configured' ?></option>
+              <?php else: ?>
+                <?php foreach ($modalGateways as $gwKey => $gwLabel): ?>
+                  <option value="<?= htmlspecialchars($gwKey) ?>" <?= $gwKey === $modalDefaultGateway ? 'selected' : '' ?>><?= htmlspecialchars($gwLabel) ?></option>
+                <?php endforeach; ?>
               <?php endif; ?>
             </select>
           </div>
@@ -102,7 +126,7 @@ $modalIsEl     = (function_exists('site_lang') && site_lang() === 'el');
           <input type="email" id="modalAdminEmail" class="form-input" placeholder="president@yourclub.com" required>
         </div>
 
-        <button type="submit" class="btn btn-primary" id="btnSubmitProvision" style="width:100%; margin-top:12px;"><?= __('checkout_btn_submit') ?></button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitProvision" style="width:100%; margin-top:12px;" <?= empty($modalGateways) ? 'disabled' : '' ?>><?= __('checkout_btn_submit') ?></button>
       </form>
     </div>
 

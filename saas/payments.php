@@ -303,8 +303,7 @@ function saas_paypal_api(string $method, string $path, ?array $payload = null): 
  * Builds the current request's absolute origin + base path for return/cancel URLs.
  */
 function saas_public_origin_base(): string {
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
-    $scheme = $isHttps ? 'https' : 'http';
+    $scheme = saas_is_https_request() ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? SAAS_ROOT_DOMAIN;
     return $scheme . '://' . $host . saas_base_path();
 }

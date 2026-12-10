@@ -56,6 +56,9 @@ $bankHolder = $settings['bank_account_holder'] ?? 'EasyRide Clubs SaaS';
 $bankName = $settings['bank_name'] ?? 'Eurobank / SEPA Business';
 $bankIban = $settings['bank_iban'] ?? 'GR1601401010101002320000123';
 $bankBic = $settings['bank_bic'] ?? 'ERBKGRAA';
+$irisEnabled = (int)($settings['iris_enabled'] ?? 1);
+$irisMerchantId = $settings['iris_merchant_id'] ?? '';
+$irisRecipientName = $settings['iris_recipient_name'] ?? 'EasyRide Clubs SaaS';
 
 // SMTP Transactional Email Settings
 $smtpCfg = saas_get_smtp_config($db);
@@ -643,7 +646,7 @@ $emailLogs = $db->query("
                   <span>🌐</span> PayPal Instant Webhook Listener URL:
                 </div>
                 <code id="ppWebhookUrlDisplay" style="color:var(--text-main); font-size:0.85rem; font-family:monospace; word-break:break-all;">
-                  <?= (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8090') . (strpos($_SERVER['REQUEST_URI'] ?? '', '/easyride-saas') !== false ? '/easyride-saas' : '') . '/saas/webhook_paypal.php' ?>
+                  <?= htmlspecialchars((saas_is_https_request() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? SAAS_ROOT_DOMAIN) . saas_base_path() . '/saas/webhook_paypal.php') ?>
                 </code>
               </div>
               <button type="button" class="btn-admin" onclick="copyWebhookUrl()" style="font-size:0.8rem; padding:8px 14px; background:rgba(0,121,193,0.15); border-color:#0079c1; color:#38bdf8;">
@@ -802,6 +805,9 @@ $emailLogs = $db->query("
               <div><label style="font-size:0.75rem; color:var(--text-dim);">Publishable Key</label><input id="stPubKey" value="<?= htmlspecialchars($stripePubKey) ?>" placeholder="pk_test_..." style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace; font-size:0.82rem;"></div>
               <div><label style="font-size:0.75rem; color:var(--text-dim);">Secret Key</label><input id="stSecKey" type="password" value="<?= htmlspecialchars($stripeSecKey) ?>" placeholder="sk_test_..." style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace; font-size:0.82rem;"></div>
               <div><label style="font-size:0.75rem; color:var(--text-dim);">Webhook Signing Secret</label><input id="stWhSecret" type="password" value="<?= htmlspecialchars($stripeWhSecret) ?>" placeholder="whsec_..." style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace; font-size:0.82rem;"></div>
+              <div style="background:#090b0e; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:8px 10px; font-size:0.76rem; color:var(--text-dim);">
+                Webhook URL: <code style="color:#f59e0b; word-break:break-all;"><?= htmlspecialchars((saas_is_https_request() ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? SAAS_ROOT_DOMAIN) . saas_base_path() . '/saas/webhook_stripe.php') ?></code>
+              </div>
             </div>
           </div>
 
@@ -815,6 +821,18 @@ $emailLogs = $db->query("
               <div><label style="font-size:0.75rem; color:var(--text-dim);">Bank Name</label><input id="bkName" value="<?= htmlspecialchars($bankName) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px;"></div>
               <div><label style="font-size:0.75rem; color:var(--text-dim);">IBAN</label><input id="bkIban" value="<?= htmlspecialchars($bankIban) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace;"></div>
               <div><label style="font-size:0.75rem; color:var(--text-dim);">BIC / SWIFT</label><input id="bkBic" value="<?= htmlspecialchars($bankBic) ?>" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace;"></div>
+            </div>
+          </div>
+
+          <div style="background:#0c0f16; border:1px solid rgba(56,189,248,0.22); border-radius:12px; padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+              <strong style="color:#fff;">🇬🇷 Greek IRIS Payments</strong>
+              <label style="font-size:0.82rem;"><input type="checkbox" id="irisEnabled" <?= $irisEnabled ? 'checked' : '' ?>> Enabled</label>
+            </div>
+            <div style="display:grid; gap:10px;">
+              <div><label style="font-size:0.75rem; color:var(--text-dim);">IRIS Merchant ID / AFM / Mobile</label><input id="irisMerchantId" value="<?= htmlspecialchars($irisMerchantId) ?>" placeholder="e.g. AFM or Business IRIS ID" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px; font-family:monospace;"></div>
+              <div><label style="font-size:0.75rem; color:var(--text-dim);">IRIS Beneficiary Name</label><input id="irisRecipientName" value="<?= htmlspecialchars($irisRecipientName) ?>" placeholder="EasyRide Clubs SaaS" style="width:100%; background:var(--bg-input); border:1px solid var(--border-color); color:#fff; padding:8px; border-radius:6px;"></div>
+              <div style="font-size:0.76rem; color:var(--text-dim); line-height:1.45;">Used for Greek IRIS QR checkout orders queued for Backoffice approval.</div>
             </div>
           </div>
         </div>
@@ -1852,7 +1870,10 @@ $emailLogs = $db->query("
         bank_account_holder: document.getElementById('bkHolder').value.trim(),
         bank_name: document.getElementById('bkName').value.trim(),
         bank_iban: document.getElementById('bkIban').value.trim(),
-        bank_bic: document.getElementById('bkBic').value.trim()
+        bank_bic: document.getElementById('bkBic').value.trim(),
+        iris_enabled: document.getElementById('irisEnabled').checked ? 1 : 0,
+        iris_merchant_id: document.getElementById('irisMerchantId').value.trim(),
+        iris_recipient_name: document.getElementById('irisRecipientName').value.trim()
       });
       if (data.status === 'success') alert('✓ ' + data.message);
       else alert('Error: ' + data.message);

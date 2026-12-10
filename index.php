@@ -4,6 +4,13 @@
  * Pure PHP & Native MySQL
  */
 
+require_once __DIR__ . '/saas/tenant_router.php';
+$customDomainSlug = EasyRideTenantRouter::resolveCustomDomainSlug();
+if ($customDomainSlug !== null) {
+    header('Location: ' . saas_club_href($customDomainSlug));
+    exit;
+}
+
 require_once __DIR__ . '/includes/i18n.php';
 $isGreek   = (site_lang() === 'el');
 $pageTitle = $isGreek

@@ -221,6 +221,16 @@ function saas_is_local_dev(): bool {
         || in_array($httpHost, ['localhost', '127.0.0.1'], true);
 }
 
+function saas_is_https_request(): bool {
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    if ((string)($_SERVER['SERVER_PORT'] ?? '') === '443') {
+        return true;
+    }
+    return strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
 /**
  * Starts a session scoped to a specific tenant slug (matching EasyRide app's SESSION_NAME).
  */
@@ -230,7 +240,7 @@ if (!function_exists('saas_start_tenant_session')) {
             session_write_close();
         }
         $sessionName = 'EZR_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $slug);
-        $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $isSecure = saas_is_https_request();
         session_set_cookie_params([
             'lifetime' => 7200,
             'path'     => '/',

@@ -9,7 +9,9 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../saas/config.php';
 
 $error = '';
-$isLocalDev = in_array(strtolower($_SERVER['SERVER_NAME'] ?? ''), ['localhost', '127.0.0.1'], true);
+$isLocalDev = saas_is_local_dev();
+$hasCustomHash = get_saas_setting('admin_password_hash', '') !== '';
+$prefillDefault = ($isLocalDev && !$hasCustomHash);
 
 if (isset($_GET['logout'])) {
     $_SESSION['saas_superadmin_authenticated'] = false;
@@ -103,12 +105,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <form method="POST">
       <div class="form-group">
         <label class="form-label">Admin Email</label>
-        <input type="email" name="email" class="form-input" value="admin@easyrider.club" required>
+        <input type="email" name="email" class="form-input" value="<?= $prefillDefault ? 'admin@easyrider.club' : '' ?>" placeholder="admin@theeasyride.eu" required>
       </div>
 
       <div class="form-group">
         <label class="form-label">Password</label>
-        <input type="password" name="password" class="form-input" value="easyrider2026" required>
+        <input type="password" name="password" class="form-input" value="<?= $prefillDefault ? 'easyrider2026' : '' ?>" placeholder="Enter Superadmin password" required>
       </div>
 
       <button type="submit" class="btn-admin btn-admin-primary" style="width:100%; padding:12px; font-size:1rem; margin-top:8px;">

@@ -1500,10 +1500,12 @@ function initCheckoutModal() {
 
             } else if (gateway === 'iris') {
               if (s3) { s3.className = 'step-item done'; s3.innerHTML = `✓ ${isEl ? 'Εκδόθηκε Κωδικός IRIS:' : 'IRIS Reference Issued:'} <strong>${data.payment_ref}</strong>`; }
-              if (s4) { s3.className = 'step-item current'; s4.innerHTML = `● ${isEl ? 'Αναμονή Επιβεβαίωσης Πληρωμής IRIS' : 'Awaiting IRIS Transfer Confirmation'}`; }
+              if (s4) { s4.className = 'step-item current'; s4.innerHTML = `● ${isEl ? 'Αναμονή Επιβεβαίωσης Πληρωμής IRIS' : 'Awaiting IRIS Transfer Confirmation'}`; }
               successBox.innerHTML = `
                 <div style="background:#090b0e; border:1px solid rgba(56,189,248,0.4); border-radius:14px; padding:18px; margin-bottom:14px; text-align:left; font-size:0.86rem; line-height:1.65;">
                   <div style="font-weight:800; color:#38bdf8; font-size:1rem; margin-bottom:10px;">🇬🇷 ${isEl ? 'Πληρωμή μέσω Ελληνικού IRIS QR' : 'Greek IRIS Instant Payment'}</div>
+                  ${data.recipient_name ? `<div><strong>${isEl ? 'Δικαιούχος:' : 'Beneficiary:'}</strong> ${data.recipient_name}</div>` : ''}
+                  ${data.merchant_id ? `<div><strong>${isEl ? 'IRIS ID / ΑΦΜ:' : 'IRIS ID:'}</strong> <code>${data.merchant_id}</code></div>` : ''}
                   <div><strong>${isEl ? 'Ποσό:' : 'Amount:'}</strong> <strong style="color:var(--success);">€${data.amount_eur}</strong> (${cycleLabel})</div>
                   <div><strong>${isEl ? 'Κωδικός Αναφοράς:' : 'Payment Reference:'}</strong> <code style="color:var(--accent-amber); font-weight:700;">${data.payment_ref}</code></div>
                   <div style="margin-top:6px; font-size:0.8rem; color:var(--text-muted);">${data.instructions || ''}</div>

@@ -748,6 +748,9 @@ try {
                 'bank_name'              => trim((string)($input['bank_name'] ?? '')),
                 'bank_iban'              => strtoupper(preg_replace('/\s+/', '', (string)($input['bank_iban'] ?? ''))),
                 'bank_bic'               => strtoupper(trim((string)($input['bank_bic'] ?? ''))),
+                'iris_enabled'           => !empty($input['iris_enabled']) ? '1' : '0',
+                'iris_merchant_id'       => trim((string)($input['iris_merchant_id'] ?? '')),
+                'iris_recipient_name'    => trim((string)($input['iris_recipient_name'] ?? 'EasyRide Clubs SaaS')),
             ];
             $up = $db->prepare("
                 INSERT INTO `saas_settings` (`setting_key`, `setting_value`)

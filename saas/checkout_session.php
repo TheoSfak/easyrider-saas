@@ -195,6 +195,12 @@ if ($gateway === 'bank_deposit') {
         echo json_encode(['status' => 'error', 'message' => 'Bank Deposit is currently disabled by administrator.']);
         exit;
     }
+    $bankIban = trim((string)get_saas_setting('bank_iban', saas_is_local_dev() ? 'GR1601401010101002320000123' : ''));
+    if ($bankIban === '' && !saas_is_local_dev()) {
+        http_response_code(503);
+        echo json_encode(['status' => 'error', 'message' => 'Bank Deposit IBAN is not configured yet.']);
+        exit;
+    }
 
     $orderRef = saas_save_pending_order([
         'slug'                 => $slug,
@@ -220,7 +226,7 @@ if ($gateway === 'bank_deposit') {
         'cycle'          => $cycle,
         'bank_name'      => get_saas_setting('bank_name', 'Eurobank / SEPA Business'),
         'account_holder' => get_saas_setting('bank_account_holder', 'EasyRide Clubs SaaS'),
-        'iban'           => get_saas_setting('bank_iban', 'GR1601401010101002320000123'),
+        'iban'           => $bankIban,
         'bic'            => get_saas_setting('bank_bic', 'ERBKGRAA'),
         'metadata'       => $metadata,
         'message'        => 'Bank deposit order created. Transfer with the reference code to activate your club.'
@@ -314,6 +320,11 @@ if ($gateway === 'paypal') {
     }
 
     // Sandbox / Demo Fallback when PayPal REST Client Secret isn't configured yet
+    if (!saas_is_local_dev()) {
+        http_response_code(503);
+        echo json_encode(['status' => 'error', 'message' => 'Live PayPal REST credentials are not configured yet.']);
+        exit;
+    }
     $orderId = 'ORDER-EZR-' . strtoupper(bin2hex(random_bytes(6)));
     $approvalUrl = ($paypalMode === 'live')
         ? "https://www.paypal.com/checkoutnow?token={$orderId}"
@@ -338,6 +349,11 @@ if ($gateway === 'paypal') {
 
 // CASE 4: Apple Pay
 if ($gateway === 'apple_pay') {
+    if (!saas_is_local_dev()) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Apple Pay is processed securely via Stripe Checkout in production.']);
+        exit;
+    }
     if (get_saas_setting('apple_pay_enabled', '1') !== '1') {
         http_response_code(400);
         echo json_encode(['status' => 'error', 'message' => 'Apple Pay is currently disabled by administrator.']);
@@ -364,6 +380,11 @@ if ($gateway === 'apple_pay') {
 
 // CASE 5: Google Pay
 if ($gateway === 'google_pay') {
+    if (!saas_is_local_dev()) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Google Pay is processed securely via Stripe Checkout in production.']);
+        exit;
+    }
     if (get_saas_setting('google_pay_enabled', '1') !== '1') {
         http_response_code(400);
         echo json_encode(['status' => 'error', 'message' => 'Google Pay is currently disabled by administrator.']);
@@ -390,6 +411,21 @@ if ($gateway === 'google_pay') {
 
 // CASE 6: Greek IRIS QR (Greek UI) -> Pending Approval Queue
 if ($gateway === 'iris') {
+    if (get_saas_setting('iris_enabled', '1') !== '1') {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Greek IRIS payment is currently disabled by administrator.']);
+        exit;
+    }
+    $irisMerchantId = trim((string)get_saas_setting('iris_merchant_id', ''));
+    if ($irisMerchantId === '') {
+        if (!saas_is_local_dev()) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'Greek IRIS Merchant ID is not configured yet.']);
+            exit;
+        }
+        $irisMerchantId = SAAS_IRIS_MERCHANT_ID;
+    }
+    $irisRecipientName = trim((string)get_saas_setting('iris_recipient_name', 'EasyRide Clubs SaaS')) ?: 'EasyRide Clubs SaaS';
     $irisRef = saas_save_pending_order([
         'slug'                 => $slug,
         'club_name'            => $clubName,
@@ -404,17 +440,19 @@ if ($gateway === 'iris') {
         'currency'             => 'EUR',
         'gateway'              => 'iris',
     ]);
-    $qrPayload = 'IRIS://PAY?MERCHANT=' . SAAS_IRIS_MERCHANT_ID . '&AMOUNT=' . number_format($totalCharge, 2, '.', '') . "&REF={$irisRef}";
+    $qrPayload = 'IRIS://PAY?MERCHANT=' . rawurlencode($irisMerchantId) . '&AMOUNT=' . number_format($totalCharge, 2, '.', '') . "&REF={$irisRef}";
 
     echo json_encode([
-        'status'       => 'checkout_ready',
-        'gateway'      => 'iris',
-        'order_ref'    => $irisRef,
-        'payment_ref'  => $irisRef,
-        'amount_eur'   => number_format($totalCharge, 2, '.', ''),
-        'qr_data'      => $qrPayload,
-        'metadata'     => $metadata,
-        'instructions' => 'Scan via your Greek Banking App (Alpha Bank, Eurobank, NBG, Piraeus) using IRIS Payments.'
+        'status'         => 'checkout_ready',
+        'gateway'        => 'iris',
+        'order_ref'      => $irisRef,
+        'payment_ref'    => $irisRef,
+        'merchant_id'    => $irisMerchantId,
+        'recipient_name' => $irisRecipientName,
+        'amount_eur'     => number_format($totalCharge, 2, '.', ''),
+        'qr_data'        => $qrPayload,
+        'metadata'       => $metadata,
+        'instructions'   => 'Scan via your Greek Banking App (Alpha Bank, Eurobank, NBG, Piraeus) using IRIS Payments.'
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -491,6 +529,12 @@ if (saas_stripe_has_live_key()) {
         echo json_encode(['status' => 'error', 'message' => 'Stripe API Error: ' . $e->getMessage()]);
         exit;
     }
+}
+
+if (!saas_is_local_dev()) {
+    http_response_code(503);
+    echo json_encode(['status' => 'error', 'message' => 'Live Stripe API keys are not configured yet.']);
+    exit;
 }
 
 $sessionId = 'cs_ezr_' . bin2hex(random_bytes(10));
